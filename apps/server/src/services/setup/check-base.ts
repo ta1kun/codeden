@@ -13,6 +13,7 @@ const LABELS: Record<SetupToolId, string> = {
   cursor: "Cursor",
   gemini: "Gemini CLI",
   gh: "GitHub CLI",
+  tea: "Gitea CLI",
   git: "git",
   browser: "Browser",
   node: "Node.js",
@@ -49,6 +50,15 @@ export function installFix(id: SetupToolId, platform: NodeJS.Platform): SetupCom
               ? "brew install gh"
               : "See https://github.com/cli/cli#installation",
         url: "https://cli.github.com",
+      };
+    case "tea":
+      return {
+        kind: "install",
+        command:
+          platform === "darwin"
+            ? "brew install tea"
+            : "See https://gitea.com/gitea/tea#installation",
+        url: "https://gitea.com/gitea/tea",
       };
     case "git":
       return {

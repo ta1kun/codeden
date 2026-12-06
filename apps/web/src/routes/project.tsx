@@ -19,6 +19,7 @@ import { ProjectGithub } from "@/components/github/project-github";
 import { ArchivedSessionsList, SessionsList } from "@/components/project/lists";
 import { NowNext } from "@/components/project/now-next";
 import { ProjectExecution } from "@/components/project/project-execution";
+import { ProjectForge } from "@/components/project/project-forge";
 import { ProjectSettings } from "@/components/project/project-settings";
 import { ProjectTile } from "@/components/shell/sidebar/project-group";
 import { Button } from "@/components/ui/button";
@@ -143,7 +144,9 @@ export function ProjectPage({
               tab === t && "border-primary text-foreground",
             )}
           >
-            {TAB_LABELS[t]}
+            {t === "github" && project.kind === "github" && project.github.forge === "gitea"
+              ? "Gitea"
+              : TAB_LABELS[t]}
           </button>
         ))}
       </div>
@@ -154,6 +157,7 @@ export function ProjectPage({
           ) : tab === "settings" ? (
             <div className="max-w-3xl">
               <ProjectSettings project={project} />
+              <ProjectForge project={project} />
               <ProjectExecution project={project} />
             </div>
           ) : (

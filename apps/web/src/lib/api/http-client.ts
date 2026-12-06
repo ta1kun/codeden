@@ -18,6 +18,7 @@ import {
   LoginCommandResponse,
   Project,
   ProjectChecksResponse,
+  ProjectForgeResponse,
   ProjectModelsResponse,
   ProviderHistoryResponse,
   RefreshModelsResponse,
@@ -36,6 +37,7 @@ import {
   SessionFileList,
   SessionSnapshot,
   SessionTranscriptExport,
+  SetProjectForgeResponse,
   Settings,
   SetupStatus,
   SlashCommandList,
@@ -193,6 +195,9 @@ export function createHttpClient(origin: string, opts: HttpClientOptions = {}): 
       post(`/projects/${enc(id)}/refresh`, {}, (v) => RefreshProjectResponse.parse(v)),
     disconnectGithub: (id) =>
       post(`/projects/${enc(id)}/disconnect-github`, {}, (v) => DisconnectGithubResponse.parse(v)),
+    projectForge: (id) => get(`/projects/${enc(id)}/forge`, (v) => ProjectForgeResponse.parse(v)),
+    setProjectForge: (id, forge) =>
+      call("PUT", `/projects/${enc(id)}/forge`, { forge }, (v) => SetProjectForgeResponse.parse(v)),
     async archiveProject(id) {
       await call("DELETE", `/projects/${enc(id)}`);
     },

@@ -13,6 +13,8 @@ type MockProjectApi = Pick<
   | "reorderProjects"
   | "refreshProject"
   | "disconnectGithub"
+  | "projectForge"
+  | "setProjectForge"
   | "archiveProject"
 >;
 
@@ -167,6 +169,34 @@ export function mockProjectApi(world: MockWorld): MockProjectApi {
       const project: Project = { ...rest, kind: "local", updatedAt: new Date().toISOString() };
       world.emitDomain({ type: "project.updated", sessionId: null, payload: { project } });
       return later({ project }, 80);
+    },
+
+    async projectForge(id) {
+      const project = find(id);
+      const current = project.kind === "github" ? (project.github.forge ?? "github") : "none";
+      return later({ current, suggested: current, detected: null }, 80);
+    },
+
+    async setProjectForge(id, forge) {
+      const current = find(id);
+      // The mock folders have no tea login to match: only GitHub and none are possible.
+      if (forge === "gitea") {
+        throw new ApiRequestError(
+          409,
+          "gitea_remote_missing",
+          "origin isn't on a Gitea server you're logged in to with tea",
+        );
+      }
+      if (forge === "github" && current.kind !== "github") {
+        throw new ApiRequestError(409, "github_remote_missing", "origin isn't on GitHub");
+      }
+      if (forge === "github" || current.kind !== "github") {
+        return later({ project: current, detected: null }, 80);
+      }
+      const { github: _github, remoteWarning: _warning, ...rest } = current;
+      const project: Project = { ...rest, kind: "local", updatedAt: new Date().toISOString() };
+      world.emitDomain({ type: "project.updated", sessionId: null, payload: { project } });
+      return later({ project, detected: null }, 80);
     },
 
     async archiveProject(id) {

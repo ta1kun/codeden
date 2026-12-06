@@ -598,7 +598,8 @@ export type InboxCounts = z.infer<typeof InboxCounts>;
 
 /**
  * A first-run check (§14): the agent CLIs (`claude`, `codex`, `opencode`, `cursor`: the Cursor
- * CLI, `agent`; `gemini`: Gemini CLI), then `gh`, `git`, the browser and Node.js.
+ * CLI, `agent`; `gemini`: Gemini CLI), then `gh`, `git`, the browser and Node.js. `tea` (the Gitea
+ * CLI and its logins) is optional: only Gitea projects need it (§9 Forges).
  */
 export const SetupToolId = z.enum([
   "claude",
@@ -607,6 +608,7 @@ export const SetupToolId = z.enum([
   "cursor",
   "gemini",
   "gh",
+  "tea",
   "git",
   "browser",
   "node",
