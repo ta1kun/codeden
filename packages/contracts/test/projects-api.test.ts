@@ -2,9 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   DisconnectGithubResponse,
   EventEnvelope,
+  forgeOf,
+  GithubTokenSource,
   Project,
+  ProjectDetection,
+  ProjectForgeChoice,
+  ProjectForgeResponse,
   ProjectRefreshOutcome,
   RefreshProjectResponse,
+  SetProjectForgeRequest,
+  SetProjectForgeResponse,
 } from "../src";
 import { sampleProject, ts } from "./fixtures";
 
@@ -86,5 +93,52 @@ describe("project re-detection", () => {
 
   it("round-trips the disconnect response", () => {
     expect(roundTrip(DisconnectGithubResponse, { project: local }).project.kind).toBe("local");
+  });
+});
+
+describe("forges", () => {
+  const gitea = {
+    owner: "acme",
+    repo: "codeden",
+    remoteUrl: "ssh://git@git.example.com:2222/acme/codeden.git",
+    defaultBranch: "main",
+    forge: "gitea",
+    serverUrl: "https://example.com/git",
+  };
+
+  it("reads projects and detections written before forges existed as GitHub", () => {
+    const project = roundTrip(Project, sampleProject);
+    // Nothing is added to a GitHub project: it serializes exactly as before.
+    expect(project).toEqual(Project.parse(sampleProject));
+    expect(JSON.stringify(project)).not.toContain("forge");
+    expect(project.kind === "github" && forgeOf(project.github)).toBe("github");
+    expect(roundTrip(ProjectDetection, detected).gitea).toBeUndefined();
+  });
+
+  it("round-trips a Gitea project and detection", () => {
+    const project = roundTrip(Project, { ...sampleProject, github: gitea });
+    expect(project.kind === "github" && project.github.forge).toBe("gitea");
+    expect(roundTrip(ProjectDetection, { ...detected, github: null, gitea }).gitea).toEqual(gitea);
+    expect(
+      Project.safeParse({ ...sampleProject, github: { ...gitea, forge: "gitlab" } }).success,
+    ).toBe(false);
+    expect(
+      Project.safeParse({ ...sampleProject, github: { ...gitea, serverUrl: "file:///etc" } })
+        .success,
+    ).toBe(false);
+  });
+
+  it("round-trips the forge requests and responses", () => {
+    for (const forge of ProjectForgeChoice.options) {
+      roundTrip(SetProjectForgeRequest, { forge });
+      roundTrip(ProjectForgeResponse, { current: forge, suggested: "gitea", detected: null });
+    }
+    expect(SetProjectForgeRequest.safeParse({ forge: "gitlab" }).success).toBe(false);
+    // The request carries no server: extra keys are dropped.
+    expect(
+      SetProjectForgeRequest.parse({ forge: "gitea", serverUrl: "https://evil.example" }),
+    ).toEqual({ forge: "gitea" });
+    roundTrip(SetProjectForgeResponse, { project: local, detected });
+    expect(GithubTokenSource.parse("tea")).toBe("tea");
   });
 });

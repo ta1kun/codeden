@@ -72,6 +72,13 @@ export const ProjectDetection = z.object({
   gitRoot: z.string().nullable(),
   remoteUrl: z.string().nullable(),
   github: GitHubRepo.nullable(),
+  /**
+   * Gitea coordinates (`forge: "gitea"`) when `origin` is on a server the user is logged in to
+   * with `tea`; the server URL is the login's. Only a suggestion: the project becomes a Gitea
+   * project when the user picks it (`PUT /api/projects/:id/forge`). Null otherwise, and in
+   * detections made before Gitea support.
+   */
+  gitea: GitHubRepo.nullable().optional(),
   defaultBranch: z.string().nullable(),
   currentBranch: z.string().nullable(),
   packageManager: PackageManager.nullable(),
