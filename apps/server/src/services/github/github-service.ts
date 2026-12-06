@@ -27,6 +27,7 @@ import type { ArtifactService } from "../artifacts";
 import { badRequest, conflict, errorMessage } from "../errors";
 import type { Exec } from "../exec";
 import type { GitBroker } from "../git-broker";
+import { GiteaForges } from "../gitea/forges";
 import type { InboxService } from "../inbox-service";
 import type { ProjectService } from "../projects/project-service";
 import type { RunnerDeps } from "../runner-port";
@@ -66,6 +67,10 @@ export interface GithubServiceDeps extends RunnerDeps {
   /** `fetch` for Octokit and the API base URL (tests point them at a fake GitHub). */
   fetch?: typeof fetch;
   baseUrl?: string;
+  /** `fetch` for Gitea servers (tests point it at a fake Gitea). */
+  giteaFetch?: typeof fetch;
+  /** The Gitea servers, shared with project detection (made here when absent). */
+  gitea?: GiteaForges;
   /** Poll intervals (ms): idle (default 60 s) and while a session PR is open (default 15 s). */
   idleIntervalMs?: number;
   activeIntervalMs?: number;
@@ -81,6 +86,8 @@ export interface GithubServiceDeps extends RunnerDeps {
 export class GithubService {
   readonly auth: GithubAuth;
   readonly client: GithubClient;
+  /** Gitea servers, with the user's `tea` logins (projects whose forge is `gitea`). */
+  readonly gitea: GiteaForges;
   readonly data: GithubStore;
   readonly sync: GithubSync;
   private readonly followUp: PrFollowUp;
@@ -91,6 +98,7 @@ export class GithubService {
   constructor(private readonly deps: GithubServiceDeps) {
     this.auth = new GithubAuth({ exec: deps.exec, secrets: deps.secrets });
     this.client = new GithubClient({ auth: this.auth, fetch: deps.fetch, baseUrl: deps.baseUrl });
+    this.gitea = deps.gitea ?? new GiteaForges({ exec: deps.exec, fetch: deps.giteaFetch });
     this.data = new GithubStore(deps.db);
     this.sync = new GithubSync({
       forgeOf: (repo) => this.forgeFor(repo),

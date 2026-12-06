@@ -6,6 +6,7 @@ import {
   ProjectCommandsQuery,
   ReorderProjectsRequest,
   type SessionFileList,
+  SetProjectForgeRequest,
   type SlashCommandList,
   UpdateProjectRequest,
 } from "@codeden/contracts";
@@ -25,6 +26,8 @@ import { jsonBody, queryOf } from "./validate";
  * `commands` and `files` feed the composer's `/` and `@` menus in the New session draft, before
  * the session and its worktree exist: they read the project folder. `checks` lists the project's
  * checks a new session would freeze, for "Keep going until checks pass" (§9 Project checks).
+ * `forge` reads and sets the repository host the user picks in the project's settings (§9
+ * Forges); only the UI calls it, no MCP tool reaches it.
  */
 export function projectRoutes(s: AppServices) {
   return new Hono()
@@ -69,6 +72,12 @@ export function projectRoutes(s: AppServices) {
     .post("/:id/disconnect-github", async (c) =>
       c.json(await s.projects.disconnectGithub(c.req.param("id"))),
     )
+    .get("/:id/forge", async (c) => c.json(await s.projects.forgeInfo(c.req.param("id"))))
+    .put("/:id/forge", jsonBody(SetProjectForgeRequest), async (c) => {
+      const result = await s.projects.setForge(c.req.param("id"), c.req.valid("json").forge);
+      s.github.sync.soon(result.project.id, { now: true });
+      return c.json(result);
+    })
     .delete("/:id", (c) => {
       s.projects.archive(c.req.param("id"));
       return c.json({ ok: true as const });
