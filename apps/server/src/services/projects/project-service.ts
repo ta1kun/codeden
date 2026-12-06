@@ -8,8 +8,8 @@ import {
   DEFAULT_VISION_PATH,
   type DisconnectGithubResponse,
   FactoryLimits,
-  forgeOf,
   isFactoryMode,
+  onGithub,
   type Project,
   type ProjectDetection,
   type ProjectForgeChoice,
@@ -151,10 +151,7 @@ export class ProjectService {
     if (patch.agentCiEnv !== undefined) next.agentCiEnv = patch.agentCiEnv;
     // Applies to sessions started from now on; running ones stay where they run.
     if (patch.execution !== undefined) {
-      if (
-        patch.execution.backend === "docker" &&
-        (current.kind !== "github" || forgeOf(current.github) !== "github")
-      ) {
+      if (patch.execution.backend === "docker" && !onGithub(current)) {
         throw badRequest(
           "Docker sandboxes need a GitHub project: each container clones the repository from GitHub",
           "backend_unavailable",

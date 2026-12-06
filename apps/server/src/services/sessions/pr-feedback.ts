@@ -1,4 +1,5 @@
 import type {
+  Forge,
   GithubPr,
   GithubReview,
   RawEventEnvelope,
@@ -9,6 +10,7 @@ import type {
 } from "@codeden/contracts";
 import type { EventStore } from "../../events/store";
 import { errorMessage } from "../errors";
+import { forgeCli } from "../github/forge-cli";
 import {
   isTrustedReviewEvent,
   PR_COMMENTS_ARE_INPUT,
@@ -81,7 +83,10 @@ export function receivesPrFeedback(session: Session): boolean {
 export function prFeedbackFor(
   event: RawEventEnvelope,
   trustedAuthors: readonly string[] = [],
+  /** The project's forge, for the CLI hints (default GitHub). */
+  forge?: Forge,
 ): PrFeedback[] {
+  const cli = forgeCli(forge);
   if (!PR_EVENTS.has(event.type)) return [];
   const { pr, review, viewer } = event.payload as {
     pr: GithubPr;
@@ -96,14 +101,14 @@ export function prFeedbackFor(
     const failed = failingChecks(pr);
     const list = failed.length
       ? failed.map((c) => `- ${c.name} (${c.conclusion})${c.url ? `: ${c.url}` : ""}`).join("\n")
-      : "- (GitHub did not say which)";
+      : `- (${cli.host} did not say which)`;
     out.push({
       kind: "checks_failed",
       key: `checks_failed:${head}`,
       text: [
         `CI failed on your pull request #${pr.number} (commit ${short}). Failing checks:`,
         list,
-        "Read the failure logs (for GitHub Actions: `gh run view <run-id> --log-failed`), fix the cause, and push.",
+        `Read the failure logs (${cli.failedLogs}), fix the cause, and push.`,
       ].join("\n"),
     });
   }
@@ -117,7 +122,7 @@ export function prFeedbackFor(
     out.push({
       kind: "changes_requested",
       key: `changes_requested:${head}`,
-      text: `${who} requested changes on your pull request #${pr.number}.${body}\n\nRead the review and its comments (\`gh pr view ${pr.number} --comments\`), address them, and push. ${PR_COMMENTS_ARE_INPUT}`,
+      text: `${who} requested changes on your pull request #${pr.number}.${body}\n\nRead the review and its comments (\`${cli.prView(pr.number)}\`), address them, and push. ${PR_COMMENTS_ARE_INPUT}`,
     });
   }
   if (pr.mergeable === "conflicting") {
@@ -138,6 +143,8 @@ export interface PrFeedbackDeps {
   send: (sessionId: string, input: UserInput) => Promise<unknown>;
   /** The project's trusted authors, whose reviews count without write access. Default: none. */
   trustedAuthors?: TrustedAuthors;
+  /** A project's forge, for the CLI hints in the messages (absent: GitHub). */
+  forgeOf?: (projectId: string) => Forge | undefined;
   log?: (message: string) => void;
 }
 
@@ -166,6 +173,14 @@ export class PrFeedbackService {
     this.unsubscribe?.();
   }
 
+  private forgeOf(projectId: string): Forge | undefined {
+    try {
+      return this.deps.forgeOf?.(projectId);
+    } catch {
+      return undefined;
+    }
+  }
+
   /** Resolves once the events seen so far are handled (tests). */
   idle(): Promise<void> {
     return this.chain;
@@ -176,7 +191,11 @@ export class PrFeedbackService {
     for (const event of events) {
       if (!PR_EVENTS.has(event.type)) continue;
       const { pr } = event.payload as { pr: GithubPr };
-      const feedback = prFeedbackFor(event, this.deps.trustedAuthors?.(pr.projectId));
+      const feedback = prFeedbackFor(
+        event,
+        this.deps.trustedAuthors?.(pr.projectId),
+        this.forgeOf(pr.projectId),
+      );
       if (feedback.length === 0) continue;
       const found = pr.sessionId ? this.deps.repo.find(pr.sessionId) : undefined;
       if (!found || !receivesPrFeedback(found.session)) continue;

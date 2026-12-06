@@ -364,6 +364,7 @@ async function reviseAfterRevert(
       failed,
       revertPr: revert?.pr?.number ?? null,
       revertSha: revert?.mergeSha ?? null,
+      forge: project.kind === "github" ? project.github.forge : undefined,
     }),
   );
   ctx.store.updateItem(item.id, (i) => ({

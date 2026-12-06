@@ -215,7 +215,11 @@ export class TriageService {
     decision?: TriageDecisionRequest["conflict"],
   ): Promise<StartSessionResponse> {
     const title = issue.title ?? `Issue #${issue.number}`;
-    const prompt = issueSessionPrompt(issue, summary);
+    const prompt = issueSessionPrompt(
+      issue,
+      summary,
+      project.kind === "github" ? project.github.forge : undefined,
+    );
     return this.deps.sessions.start(
       StartSessionRequest.parse({
         projectId: project.id,

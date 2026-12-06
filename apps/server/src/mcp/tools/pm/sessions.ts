@@ -96,7 +96,9 @@ export const startSession = defineTool({
       input.issueNumber && project.kind === "github"
         ? {
             number: input.issueNumber,
-            url: `https://github.com/${project.github.owner}/${project.github.repo}/issues/${input.issueNumber}`,
+            url: services.github
+              .forgeFor(project.github)
+              .issueUrl(project.github, input.issueNumber),
           }
         : undefined;
     const req = StartSessionRequest.parse({

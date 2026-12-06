@@ -147,6 +147,14 @@ export const Project = z.discriminatedUnion("kind", [
 export type Project = z.infer<typeof Project>;
 export type ProjectKind = Project["kind"];
 
+/**
+ * Whether a project's repository is on GitHub itself (not a Gitea server): what GitHub-only
+ * features need (Docker sandboxes clone from GitHub, the evidence branch).
+ */
+export function onGithub(project: Project): boolean {
+  return project.kind === "github" && forgeOf(project.github) === "github";
+}
+
 type Orderable = Pick<Project, "id" | "name" | "pinned" | "sortOrder">;
 
 /**

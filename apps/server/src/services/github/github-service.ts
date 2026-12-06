@@ -316,18 +316,11 @@ export class GithubService {
   /** `attach_evidence`: files to the evidence branch plus a comment on the PR or issue. */
   attachEvidence(sessionId: string, input: AttachEvidenceInput): Promise<AttachEvidenceResult> {
     const session = this.deps.repo.get(sessionId);
-    const repo = this.githubRepo(session.projectId);
-    if (!this.forgeFor(repo).evidence) {
-      throw conflict(
-        "attach_evidence isn't available for Gitea projects yet: put the test output in the pull request's description (a ## Test results section) instead",
-        "evidence_unavailable",
-      );
-    }
     return attachEvidence(
-      this.client,
+      this,
       this.deps.artifacts,
       session,
-      repo,
+      this.githubRepo(session.projectId),
       input,
       this.deps.home,
       remoteWorkspaceFs(this.deps, session),

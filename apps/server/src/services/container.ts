@@ -534,6 +534,10 @@ export function createServices(opts: ServicesOptions): AppServices {
       settings: () => opts.settings.get(),
       send: (id, input) => sessions.send(id, { input, whenBusy: "queue" }, "codeden"),
       trustedAuthors,
+      forgeOf: (projectId) => {
+        const project = projects.get(projectId);
+        return project.kind === "github" ? project.github.forge : undefined;
+      },
       log: opts.log,
     }),
     providerHistory,

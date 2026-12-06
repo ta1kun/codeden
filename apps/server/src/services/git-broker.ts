@@ -1,4 +1,4 @@
-import type { GitCredential, Project } from "@codeden/contracts";
+import { type GitCredential, onGithub, type Project } from "@codeden/contracts";
 import type { Exec } from "./exec";
 import { parseGitHubRemote } from "./projects/detect";
 import { isRemoteRunner, type RunnerPort } from "./runner-port";
@@ -71,7 +71,7 @@ export function createGitBroker(deps: GitBrokerDeps): GitBroker {
     async cloneUrl(project) {
       // A GitHub project clones over https, so the brokered token works whatever its remote is
       // locally (ssh, scp-style).
-      if (project.kind === "github") {
+      if (project.kind === "github" && onGithub(project)) {
         return githubCloneUrl(project.github.owner, project.github.repo);
       }
       const result = await deps.exec("git", ["-C", project.path, "remote", "get-url", "origin"], {

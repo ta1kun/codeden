@@ -182,6 +182,10 @@ export class FactoryService {
           backoffs: new ProviderBackoffStore(deps.db),
           log: deps.log,
         }),
+        forgeOf: (projectId) => {
+          const project = deps.projects.get(projectId);
+          return project.kind === "github" ? project.github.forge : undefined;
+        },
         log: deps.log,
       }),
       projects: deps.projects,
