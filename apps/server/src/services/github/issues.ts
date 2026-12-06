@@ -9,12 +9,13 @@ import {
   type TriageIssueResult,
 } from "@codeden/contracts";
 import type { EventStore } from "../../events/store";
-import type { GithubClient } from "./client";
 import { diffIssue, type RestIssue, toGithubIssue } from "./diff";
+import type { Forge } from "./forge";
 import type { GithubStore } from "./store";
 
 export interface IssueDeps {
-  client: GithubClient;
+  /** The project's forge (GitHub, or the Gitea server the user chose). */
+  forge: Forge;
   store: GithubStore;
   events: EventStore;
 }
@@ -27,35 +28,16 @@ function project(deps: IssueDeps, projectId: string, raw: RestIssue): GithubIssu
   return deps.store.issue(projectId, raw.number) ?? next;
 }
 
-async function readIssue(deps: IssueDeps, repo: GitHubRepo, number: number): Promise<RestIssue> {
-  return deps.client.run(async (octokit) => {
-    const res = await octokit.rest.issues.get({
-      owner: repo.owner,
-      repo: repo.repo,
-      issue_number: number,
-    });
-    return res.data as RestIssue;
-  });
-}
-
-/** An issue fresh from GitHub with its latest comments. */
+/** An issue fresh from the forge with its latest comments. */
 export async function getIssueDetails(
   deps: IssueDeps,
   projectId: string,
   repo: GitHubRepo,
   number: number,
 ): Promise<GithubIssueDetails> {
-  const raw = await readIssue(deps, repo, number);
+  const raw = await deps.forge.getIssue(repo, number);
   const issue = project(deps, projectId, raw);
-  const comments = await deps.client.run(async (octokit) => {
-    const res = await octokit.rest.issues.listComments({
-      owner: repo.owner,
-      repo: repo.repo,
-      issue_number: number,
-      per_page: 100,
-    });
-    return res.data.slice(-20);
-  });
+  const comments = (await deps.forge.listComments(repo, number)).slice(-20);
   const recentComments: GithubIssueComment[] = comments.map((c) => ({
     id: c.id,
     author: c.user?.login ?? null,
@@ -72,15 +54,10 @@ export async function createIssue(
   repo: GitHubRepo,
   req: CreateGithubIssueRequest,
 ): Promise<GithubIssue> {
-  const raw = await deps.client.run(async (octokit) => {
-    const res = await octokit.rest.issues.create({
-      owner: repo.owner,
-      repo: repo.repo,
-      title: req.title,
-      body: req.body,
-      labels: req.labels,
-    });
-    return res.data as RestIssue;
+  const raw = await deps.forge.createIssue(repo, {
+    title: req.title,
+    body: req.body,
+    labels: req.labels,
   });
   return project(deps, projectId, raw);
 }
@@ -104,20 +81,16 @@ export function withoutMarker(body: string): string {
 }
 
 export async function commentOnIssue(
-  deps: Pick<IssueDeps, "client">,
+  deps: Pick<IssueDeps, "forge">,
   repo: GitHubRepo,
   number: number,
   body: string,
 ): Promise<{ id: number; url: string }> {
-  return deps.client.run(async (octokit) => {
-    const res = await octokit.rest.issues.createComment({
-      owner: repo.owner,
-      repo: repo.repo,
-      issue_number: number,
-      body: isCodedenComment(body) ? body : `${body}${MARKER_SUFFIX}`,
-    });
-    return { id: res.data.id, url: res.data.html_url };
-  });
+  return deps.forge.comment(
+    repo,
+    number,
+    isCodedenComment(body) ? body : `${body}${MARKER_SUFFIX}`,
+  );
 }
 
 export async function labelIssue(
@@ -127,30 +100,9 @@ export async function labelIssue(
   number: number,
   req: GithubLabelRequest,
 ): Promise<GithubIssue> {
-  await deps.client.run(async (octokit) => {
-    if (req.add.length > 0) {
-      await octokit.rest.issues.addLabels({
-        owner: repo.owner,
-        repo: repo.repo,
-        issue_number: number,
-        labels: req.add,
-      });
-    }
-    for (const name of req.remove) {
-      try {
-        await octokit.rest.issues.removeLabel({
-          owner: repo.owner,
-          repo: repo.repo,
-          issue_number: number,
-          name,
-        });
-      } catch (error) {
-        // Removing a label the issue doesn't have is not an error for us.
-        if ((error as { status?: number }).status !== 404) throw error;
-      }
-    }
-  });
-  return project(deps, projectId, await readIssue(deps, repo, number));
+  if (req.add.length > 0) await deps.forge.addLabels(repo, number, req.add);
+  for (const name of req.remove) await deps.forge.removeLabel(repo, number, name);
+  return project(deps, projectId, await deps.forge.getIssue(repo, number));
 }
 
 /** Apply a triage decision (§10): labels, comment, and optionally close. */
@@ -166,17 +118,13 @@ export async function triageIssue(
   }
   const comment = req.comment ? await commentOnIssue(deps, repo, number, req.comment) : null;
   if (req.close) {
-    await deps.client.run((octokit) =>
-      octokit.rest.issues.update({
-        owner: repo.owner,
-        repo: repo.repo,
-        issue_number: number,
-        state: "closed",
-        state_reason: req.decision === "ready" ? "completed" : "not_planned",
-      }),
+    await deps.forge.closeIssue(
+      repo,
+      number,
+      req.decision === "ready" ? "completed" : "not_planned",
     );
   }
-  const issue = project(deps, projectId, await readIssue(deps, repo, number));
+  const issue = project(deps, projectId, await deps.forge.getIssue(repo, number));
   return {
     issue,
     decision: req.decision,

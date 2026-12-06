@@ -11,6 +11,7 @@ import { readOutgoingFile } from "../workspace-fs/outgoing";
 import type { WorkspaceFs } from "../workspace-fs/workspace-fs";
 import type { GithubClient } from "./client";
 import { commitEvidence, type EvidenceFile, evidenceComment, evidenceFileNames } from "./evidence";
+import { forgeFor } from "./forge";
 import { commentOnIssue } from "./issues";
 
 /** One evidence file: a path in the session's worktree, or an artifact (e.g. a screenshot). */
@@ -182,7 +183,12 @@ export async function attachEvidence(
       ? `CodeDen session ${session.title} (\`${session.id}\`)`
       : `CodeDen session \`${session.id}\``,
   });
-  const comment = await commentOnIssue({ client }, repo, target.number, body);
+  const comment = await commentOnIssue(
+    { forge: forgeFor({ client }, repo) },
+    repo,
+    target.number,
+    body,
+  );
   return {
     target,
     commentUrl: comment.url,

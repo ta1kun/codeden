@@ -9,14 +9,16 @@ import {
 } from "@codeden/contracts";
 import type { EventStore } from "../../events/store";
 import { errorMessage } from "../errors";
-import { type GithubClient, GithubNotConnectedError, GithubRateLimitError } from "./client";
+import { GithubNotConnectedError, GithubRateLimitError } from "./client";
 import { diffIssue, diffPr, type RestIssue, toGithubIssue } from "./diff";
-import { fetchPullRequests, type GqlPullRequest, toGithubPr } from "./graphql";
+import type { Forge } from "./forge";
+import { type GqlPullRequest, toGithubPr } from "./graphql";
 import { isCodedenComment, withoutMarker } from "./issues";
 import type { GithubStore, SyncState } from "./store";
 
 export interface GithubSyncDeps {
-  client: GithubClient;
+  /** The forge of a project's repository (GitHub, or the Gitea server the user chose). */
+  forgeOf: (repo: GitHubRepo) => Forge;
   store: GithubStore;
   events: EventStore;
   /** Projects to sync (only `github` projects that are not archived are used). */
@@ -40,7 +42,6 @@ interface Schedule {
 
 const ENDED = new Set(["completed", "failed", "stopped"]);
 const MAX_BACKOFF_MS = 15 * 60_000;
-const BASELINE_OPEN_PAGES = 5;
 const BASELINE_CLOSED_DAYS = 30;
 const BODY_LIMIT = 20_000;
 const MAX_NEW_COMMENTS = 10;
@@ -163,35 +164,12 @@ export class GithubSync {
 
   /** First import: open issues and PRs plus recently closed ones, as one silent event. */
   private async baseline(projectId: string, repo: GitHubRepo, state: SyncState): Promise<void> {
-    const listed: RestIssue[] = [];
-    await this.deps.client.run(async (octokit) => {
-      for (let page = 1; page <= BASELINE_OPEN_PAGES; page++) {
-        const res = await octokit.rest.issues.listForRepo({
-          owner: repo.owner,
-          repo: repo.repo,
-          state: "open",
-          per_page: 100,
-          page,
-        });
-        listed.push(...(res.data as RestIssue[]));
-        if (res.data.length < 100) break;
-      }
-      const since = new Date(this.now() - BASELINE_CLOSED_DAYS * 86_400_000).toISOString();
-      const closed = await octokit.rest.issues.listForRepo({
-        owner: repo.owner,
-        repo: repo.repo,
-        state: "closed",
-        sort: "updated",
-        since,
-        per_page: 100,
-      });
-      listed.push(...(closed.data as RestIssue[]));
-    });
+    const forge = this.deps.forgeOf(repo);
+    const closedSince = new Date(this.now() - BASELINE_CLOSED_DAYS * 86_400_000).toISOString();
+    const listed = await forge.baselineIssues(repo, closedSince);
     const issues = listed.filter((i) => !i.pull_request).map((i) => this.issueOf(projectId, i));
-    const prNodes = await fetchPullRequests(
-      this.deps.client,
-      repo.owner,
-      repo.repo,
+    const prNodes = await forge.pullRequests(
+      repo,
       listed.filter((i) => i.pull_request).map((i) => i.number),
     );
     const prs = prNodes.map(({ node }) => this.prOf(projectId, node, undefined));
@@ -222,19 +200,8 @@ export class GithubSync {
     tick: number,
   ): Promise<void> {
     const key = `issues?since=${state.since ?? ""}`;
-    const res = await this.deps.client.conditionalGet<RestIssue[]>(
-      "GET /repos/{owner}/{repo}/issues",
-      {
-        owner: repo.owner,
-        repo: repo.repo,
-        state: "all",
-        sort: "updated",
-        direction: "asc",
-        per_page: 100,
-        ...(state.since ? { since: state.since } : {}),
-      },
-      state.etags[key],
-    );
+    const forge = this.deps.forgeOf(repo);
+    const res = await forge.changedIssues(repo, state.since, state.etags[key]);
     const events: NewEvent[] = [];
     const changedPrs = new Set<number>();
     if (res.status === 200) {
@@ -263,9 +230,7 @@ export class GithubSync {
       if (unsettled || linkable || pr.sessionId !== null || tick % 4 === 0) refresh.add(pr.number);
     }
     if (refresh.size > 0) {
-      const fetched = await fetchPullRequests(this.deps.client, repo.owner, repo.repo, [
-        ...refresh,
-      ]);
+      const fetched = await forge.pullRequests(repo, [...refresh]);
       for (const { node, viewer } of fetched) {
         const prev = this.deps.store.pr(projectId, node.number);
         const next = this.prOf(projectId, node, prev);
@@ -284,16 +249,9 @@ export class GithubSync {
       const prev = this.deps.store.issue(payload.issue.projectId, payload.issue.number);
       const added = Math.max(1, payload.issue.comments - (prev?.comments ?? 0));
       try {
-        const listed = await this.deps.client.run(async (octokit) => {
-          const res = await octokit.rest.issues.listComments({
-            owner: repo.owner,
-            repo: repo.repo,
-            issue_number: payload.issue.number,
-            per_page: 100,
-            ...(prev ? { since: prev.updatedAt } : {}),
-          });
-          return res.data;
-        });
+        const listed = await this.deps
+          .forgeOf(repo)
+          .listComments(repo, payload.issue.number, prev ? { since: prev.updatedAt } : {});
         payload.comments = listed.slice(-Math.min(added, MAX_NEW_COMMENTS)).map((c) => {
           const raw = c.body ?? "";
           const body = withoutMarker(raw);

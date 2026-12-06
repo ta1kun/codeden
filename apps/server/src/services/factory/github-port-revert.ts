@@ -1,5 +1,5 @@
-import type { GitHubPrRef } from "@codeden/contracts";
-import type { GithubService } from "../github/github-service";
+import type { GitHubPrRef, GitHubRepo } from "@codeden/contracts";
+import type { GithubClient } from "../github/client";
 
 /**
  * The GitHub calls behind the factory's automatic reverts (§10.1, Merge): opening the revert of
@@ -18,12 +18,11 @@ export function revertTestResults(branch: string, prNumber: number): string {
  * writes the revert) or the commit isn't a squash merge.
  */
 export async function revertMerge(
-  github: GithubService,
-  projectId: string,
+  client: GithubClient,
+  { owner, repo: name, defaultBranch }: GitHubRepo,
   merge: { sha: string; prNumber: number; title: string },
 ): Promise<GitHubPrRef | null> {
-  const { owner, repo: name, defaultBranch } = github.githubRepo(projectId);
-  return github.client.run(async (o) => {
+  return client.run(async (o) => {
     const head = (await o.rest.git.getRef({ owner, repo: name, ref: `heads/${defaultBranch}` }))
       .data.object.sha;
     if (head !== merge.sha) return null;
@@ -54,7 +53,6 @@ export async function revertMerge(
       title: `Revert "${merge.title}"`,
       body: `Reverts #${merge.prNumber} (${merge.sha}).\n\nCI on \`${defaultBranch}\` failed after the merge, so the CodeDen factory opened this revert and paused its loop. It merges first, once its own CI is green; the loop resumes when \`${defaultBranch}\` is green again.\n\n${revertTestResults(defaultBranch, merge.prNumber)}`,
     });
-    github.sync.soon(projectId);
     return { number: pr.data.number, url: pr.data.html_url, state: "open", title: pr.data.title };
   });
 }
@@ -65,12 +63,11 @@ export async function revertMerge(
  * revert that had conflicts to resolve, sits on a later main, or changes anything else isn't.
  */
 export async function revertMatches(
-  github: GithubService,
-  projectId: string,
+  client: GithubClient,
+  { owner, repo }: GitHubRepo,
   revert: { headSha: string; mergeSha: string },
 ): Promise<boolean> {
-  const { owner, repo } = github.githubRepo(projectId);
-  return github.client.run(async (o) => {
+  return client.run(async (o) => {
     const head = (await o.rest.git.getCommit({ owner, repo, commit_sha: revert.headSha })).data;
     if (head.parents.length !== 1 || head.parents[0]?.sha !== revert.mergeSha) return false;
     const merge = (await o.rest.git.getCommit({ owner, repo, commit_sha: revert.mergeSha })).data;

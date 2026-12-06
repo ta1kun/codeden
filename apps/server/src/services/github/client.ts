@@ -63,6 +63,11 @@ export class GithubClient {
 
   constructor(private readonly deps: GithubClientDeps) {}
 
+  /** Where the token comes from (`gh`, the keychain). */
+  get auth(): GithubAuth {
+    return this.deps.auth;
+  }
+
   /** Run `fn` with an authenticated Octokit. */
   async run<T>(fn: (octokit: Octokit) => Promise<T>): Promise<T> {
     const token = await this.deps.auth.token();
