@@ -2,6 +2,7 @@ import {
   type ChecksState,
   type GitHubIssueRef,
   type GitHubPrRef,
+  type GitHubRepo,
   type GithubAuthorAssociation,
   type GithubIssue,
   githubPrId,
@@ -10,11 +11,9 @@ import {
 } from "@codeden/contracts";
 import { errorMessage } from "../errors";
 import { EVIDENCE_HEADING } from "../github/evidence";
+import { type Forge, forgeFor } from "../github/forge";
 import type { GithubService } from "../github/github-service";
-import { authorAssociation } from "../github/graphql";
-import * as commentOps from "./github-port-comments";
 import * as prOps from "./github-port-prs";
-import * as revertOps from "./github-port-revert";
 
 /** A pull request as the merge checks read it. */
 export interface FactoryPr {
@@ -105,7 +104,7 @@ export type Commenter = IssueAuthor;
 export interface FactoryGithub {
   isGithubProject(projectId: string): boolean;
   /** The login of the account CodeDen uses on GitHub (always trusted); null when unknown. */
-  viewerLogin(): Promise<string | null>;
+  viewerLogin(projectId?: string): Promise<string | null>;
   /** An issue's author and their association with the repository (one API call). */
   issueAuthor(projectId: string, number: number): Promise<IssueAuthor>;
   /**
@@ -193,46 +192,52 @@ export interface FactoryGithub {
 }
 
 /** Branch the vision editor commits to. */
-export const VISION_BRANCH = "codeden/vision";
+export { VISION_BRANCH } from "../github/forge-github-factory";
 
 const IMAGE_LINK = /\.(png|jpe?g|gif|webp)\?raw=true/i;
 const TEST_OUTPUT = /<summary>Test output<\/summary>/i;
 const LOGIN_TTL_MS = 10 * 60_000;
 
-/** `FactoryGithub` over the real `GithubService` (Octokit, the PR/issue projections). */
+/**
+ * `FactoryGithub` over the real `GithubService` (the PR/issue projections) and the project's
+ * forge (`forgeFor`): GitHub, or the Gitea server the user chose.
+ */
 export class GithubFactoryPort implements FactoryGithub {
-  private login: { value: string | null; at: number } | null = null;
+  /** The account CodeDen uses, per forge (a Gitea server has its own login). */
+  private readonly logins = new Map<Forge, { value: string | null; at: number }>();
   /** `diffKeyAt`'s fingerprints per head commit. */
   private readonly diffKeys = new Map<string, string | null>();
 
   constructor(private readonly github: GithubService) {}
 
-  async viewerLogin(): Promise<string | null> {
-    if (this.login && Date.now() - this.login.at < LOGIN_TTL_MS) return this.login.value;
-    const value = await this.github
+  private forge(projectId: string): { forge: Forge; repo: GitHubRepo } {
+    const repo = this.github.githubRepo(projectId);
+    return { forge: forgeFor(this.github, repo), repo };
+  }
+
+  async viewerLogin(projectId?: string): Promise<string | null> {
+    const forge = projectId
+      ? this.forge(projectId).forge
+      : forgeFor(this.github, { forge: "github" });
+    const known = this.logins.get(forge);
+    if (known && Date.now() - known.at < LOGIN_TTL_MS) return known.value;
+    const value = await forge
       .connection()
       .then((c) => c.login)
       .catch(() => null);
-    // Remember a failure only briefly, so trust comes back as soon as GitHub does.
-    this.login = { value, at: value ? Date.now() : Date.now() - LOGIN_TTL_MS + 30_000 };
+    // Remember a failure only briefly, so trust comes back as soon as the forge does.
+    this.logins.set(forge, { value, at: value ? Date.now() : Date.now() - LOGIN_TTL_MS + 30_000 });
     return value;
   }
 
-  async issueAuthor(projectId: string, number: number): Promise<IssueAuthor> {
-    const repo = this.github.githubRepo(projectId);
-    const data = await this.github.client.run(
-      async (o) =>
-        (await o.rest.issues.get({ owner: repo.owner, repo: repo.repo, issue_number: number }))
-          .data,
-    );
-    return {
-      login: data.user?.login ?? null,
-      association: authorAssociation(data.author_association),
-    };
+  issueAuthor(projectId: string, number: number): Promise<IssueAuthor> {
+    const { forge, repo } = this.forge(projectId);
+    return forge.issueAuthor(repo, number);
   }
 
   commenters(projectId: string, number: number, opts: { pr: boolean }): Promise<Commenter[]> {
-    return commentOps.commenters(this.github, projectId, number, opts.pr);
+    const { forge, repo } = this.forge(projectId);
+    return forge.commenters(repo, number, opts.pr);
   }
 
   isGithubProject(projectId: string): boolean {
@@ -290,9 +295,10 @@ export class GithubFactoryPort implements FactoryGithub {
 
   async prDetails(projectId: string, number: number): Promise<FactoryPr> {
     const pr = await this.github.getPrDetails(githubPrId(projectId, number));
+    const { forge, repo } = this.forge(projectId);
     // Read pinned to this read's head commit, so it is that head's (`diffKeyAt`).
     const diffKey = pr.headSha
-      ? await prOps.diffKeyAt(this.github, projectId, pr.baseBranch, pr.headSha, this.diffKeys)
+      ? await prOps.diffKeyAt(forge, repo, pr.baseBranch, pr.headSha, this.diffKeys)
       : null;
     return {
       diffKey,
@@ -325,18 +331,13 @@ export class GithubFactoryPort implements FactoryGithub {
     prNumber: number,
     issueNumber: number | null,
   ): Promise<PrEvidence> {
-    const repo = this.github.githubRepo(projectId);
+    const { forge, repo } = this.forge(projectId);
+    // No evidence branch on this forge: nothing to look for, so the checks don't wait for it.
+    if (!forge.evidence) throw new Error("attach_evidence isn't available on this forge");
     const found: PrEvidence = { screenshots: false, testOutput: false };
-    const viewer = (await this.viewerLogin())?.toLowerCase() ?? null;
+    const viewer = (await this.viewerLogin(projectId))?.toLowerCase() ?? null;
     for (const number of [prNumber, ...(issueNumber ? [issueNumber] : [])]) {
-      const comments = await this.github.client.run(async (o) =>
-        o.paginate(o.rest.issues.listComments, {
-          owner: repo.owner,
-          repo: repo.repo,
-          issue_number: number,
-          per_page: 100,
-        }),
-      );
+      const comments = await forge.listComments(repo, number, { all: true });
       // Only CodeDen's own evidence comments count (anyone can comment on a public repo).
       for (const c of comments) {
         const body = c.body ?? "";
@@ -367,165 +368,78 @@ export class GithubFactoryPort implements FactoryGithub {
   }
 
   async mainHead(projectId: string) {
-    const repo = this.github.githubRepo(projectId);
-    const branch = await this.github.client.run(
-      async (o) =>
-        (
-          await o.rest.repos.getBranch({
-            owner: repo.owner,
-            repo: repo.repo,
-            branch: repo.defaultBranch,
-          })
-        ).data,
-    );
-    const { state, failed } = await this.checksFor(projectId, branch.commit.sha);
-    return { sha: branch.commit.sha, checks: state, failed };
+    const { forge, repo } = this.forge(projectId);
+    const sha = await forge.branchHead(repo, repo.defaultBranch);
+    const { state, failed } = await this.checksFor(projectId, sha);
+    return { sha, checks: state, failed };
   }
 
   async mainHeadAt(projectId: string, at: string): Promise<MainHead | null> {
-    const sha = await prOps.mainShaAt(this.github, projectId, at);
+    const { forge, repo } = this.forge(projectId);
+    const sha = await forge.mainShaAt(repo, at);
     if (!sha) return null;
     const { state, failed } = await this.checksFor(projectId, sha);
     return { sha, checks: state, failed };
   }
 
   behindBy(projectId: string, _number: number, headSha: string): Promise<number> {
-    return prOps.behindBy(this.github, projectId, headSha);
+    const { forge, repo } = this.forge(projectId);
+    return forge.behindBy(repo, headSha);
   }
 
   mainSince(projectId: string, _number: number, headSha: string): Promise<MainSince> {
-    return prOps.mainSince(this.github, projectId, headSha);
+    const { forge, repo } = this.forge(projectId);
+    return forge.mainSince(repo, headSha);
   }
 
-  updateBranch(projectId: string, number: number, expectedHeadSha: string): Promise<void> {
-    return prOps.updateBranch(this.github, projectId, number, expectedHeadSha);
+  async updateBranch(projectId: string, number: number, expectedHeadSha: string): Promise<void> {
+    const { forge, repo } = this.forge(projectId);
+    await forge.updateBranch(repo, number, expectedHeadSha);
+    this.github.sync.soon(projectId);
   }
 
-  closePr(projectId: string, number: number, comment: string): Promise<void> {
-    return prOps.closePr(this.github, projectId, number, comment);
+  async closePr(projectId: string, number: number, comment: string): Promise<void> {
+    const { forge, repo } = this.forge(projectId);
+    await this.github.commentOnIssue(projectId, number, comment);
+    await forge.updatePr(repo, number, { state: "closed" });
+    this.github.sync.soon(projectId);
   }
 
-  actionsAvailable(projectId: string): Promise<boolean | null> {
-    return prOps.actionsAvailable(this.github, projectId);
+  async actionsAvailable(projectId: string): Promise<boolean | null> {
+    const { forge, repo } = this.forge(projectId);
+    try {
+      return await forge.actionsAvailable(repo);
+    } catch {
+      return null;
+    }
   }
 
   async shareVision(projectId: string, path: string, contents: string) {
-    const { owner, repo: name, defaultBranch } = this.github.githubRepo(projectId);
-    const ref = (pr: { number: number; html_url: string; title: string }): GitHubPrRef => ({
-      number: pr.number,
-      url: pr.html_url,
-      state: "open",
-      title: pr.title,
-    });
-    const result = await this.github.client.run(async (o) => {
-      const open = (
-        await o.rest.pulls.list({
-          owner,
-          repo: name,
-          head: `${owner}:${VISION_BRANCH}`,
-          state: "open",
-          per_page: 1,
-        })
-      ).data[0];
-      const parentRef = open ? `heads/${VISION_BRANCH}` : `heads/${defaultBranch}`;
-      const parent = (await o.rest.git.getRef({ owner, repo: name, ref: parentRef })).data.object
-        .sha;
-      const parentTree = (await o.rest.git.getCommit({ owner, repo: name, commit_sha: parent }))
-        .data.tree.sha;
-      const tree = await o.rest.git.createTree({
-        owner,
-        repo: name,
-        base_tree: parentTree,
-        tree: [{ path, mode: "100644", type: "blob", content: contents }],
-      });
-      if (tree.data.sha === parentTree) return open ? ref(open) : null;
-      const commit = await o.rest.git.createCommit({
-        owner,
-        repo: name,
-        message: "docs: update the project vision\n\nSaved from the CodeDen vision editor.",
-        tree: tree.data.sha,
-        parents: [parent],
-      });
-      if (open) {
-        await o.rest.git.updateRef({
-          owner,
-          repo: name,
-          ref: `heads/${VISION_BRANCH}`,
-          sha: commit.data.sha,
-        });
-        return ref(open);
-      }
-      // A stale branch from a merged or closed vision PR is reset onto the new commit.
-      await o.rest.git
-        .createRef({ owner, repo: name, ref: `refs/heads/${VISION_BRANCH}`, sha: commit.data.sha })
-        .catch(() =>
-          o.rest.git.updateRef({
-            owner,
-            repo: name,
-            ref: `heads/${VISION_BRANCH}`,
-            sha: commit.data.sha,
-            force: true,
-          }),
-        );
-      const pr = await o.rest.pulls.create({
-        owner,
-        repo: name,
-        head: VISION_BRANCH,
-        base: defaultBranch,
-        title: "Update the project vision",
-        body: `Commits \`${path}\`, saved from the CodeDen vision editor. The factory reads the vision from the local checkout right away; merging this shares it with agent worktrees, which start from \`${defaultBranch}\`.`,
-      });
-      return ref(pr.data);
-    });
+    const { forge, repo } = this.forge(projectId);
+    const result = await forge.shareVision(repo, path, contents);
     this.github.sync.soon(projectId);
     return result;
   }
 
-  revertMerge(projectId: string, merge: { sha: string; prNumber: number; title: string }) {
-    return revertOps.revertMerge(this.github, projectId, merge);
+  async revertMerge(projectId: string, merge: { sha: string; prNumber: number; title: string }) {
+    const { forge, repo } = this.forge(projectId);
+    const pr = await forge.revertMerge(repo, merge);
+    if (pr) this.github.sync.soon(projectId);
+    return pr;
   }
 
   revertMatches(projectId: string, revert: { headSha: string; mergeSha: string }) {
-    return revertOps.revertMatches(this.github, projectId, revert);
+    const { forge, repo } = this.forge(projectId);
+    return forge.revertMatches(repo, revert);
   }
 
   private async checksFor(
     projectId: string,
     sha: string,
   ): Promise<{ state: CommitChecks; failed: string[] }> {
-    const repo = this.github.githubRepo(projectId);
+    const { forge, repo } = this.forge(projectId);
     try {
-      return await this.github.client.run(async (o) => {
-        const [combined, runs] = await Promise.all([
-          o.rest.repos.getCombinedStatusForRef({ owner: repo.owner, repo: repo.repo, ref: sha }),
-          o.rest.checks.listForRef({ owner: repo.owner, repo: repo.repo, ref: sha, per_page: 100 }),
-        ]);
-        const states: Array<{ name: string; state: "success" | "failure" | "pending" }> = [
-          ...combined.data.statuses.map((s) => ({
-            name: s.context,
-            state:
-              s.state === "success"
-                ? ("success" as const)
-                : s.state === "pending"
-                  ? ("pending" as const)
-                  : ("failure" as const),
-          })),
-          ...runs.data.check_runs.map((r) => ({
-            name: r.name,
-            state:
-              r.status !== "completed"
-                ? ("pending" as const)
-                : ["success", "neutral", "skipped"].includes(r.conclusion ?? "")
-                  ? ("success" as const)
-                  : ("failure" as const),
-          })),
-        ];
-        const failed = states.filter((s) => s.state === "failure").map((s) => s.name);
-        if (states.length === 0) return { state: "none" as const, failed };
-        if (failed.length > 0) return { state: "failure" as const, failed };
-        if (states.some((s) => s.state === "pending")) return { state: "pending" as const, failed };
-        return { state: "success" as const, failed };
-      });
+      return await forge.commitChecks(repo, sha);
     } catch (error) {
       throw new Error(`checks for ${sha.slice(0, 7)}: ${errorMessage(error)}`);
     }

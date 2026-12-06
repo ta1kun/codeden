@@ -55,6 +55,7 @@ function locations(ctx: PathContext, home: string): Record<string, string[]> {
     GH_CONFIG_DIR: set("GH_CONFIG_DIR", p.join(config[0] as string, "gh")),
     CURSOR_CONFIG_DIR: set("CURSOR_CONFIG_DIR", p.join(home, ".cursor")),
     APPDATA: set("APPDATA", p.join(home, "AppData", "Roaming")),
+    LOCALAPPDATA: set("LOCALAPPDATA", p.join(home, "AppData", "Local")),
   };
 }
 
@@ -79,6 +80,11 @@ export function providerLoginFolders(ctx: PathContext): string[] {
     ...under("APPDATA", "GitHub CLI"),
     ...under("CURSOR_CONFIG_DIR"),
     ...under("XDG_CONFIG_HOME", "cursor"),
+    // The Gitea CLI's logins (`tea/config.yml` in the XDG config folder of each platform).
+    ...under("XDG_CONFIG_HOME", "tea"),
+    p.join(home, "Library", "Application Support", "tea"),
+    ...under("LOCALAPPDATA", "tea"),
+    p.join(home, ".tea"),
   ];
   return folders.map((dir) => resolveAgainst(dir, ctx));
 }

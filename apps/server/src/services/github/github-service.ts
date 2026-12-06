@@ -24,9 +24,10 @@ import {
 import type { Db } from "../../db/client";
 import type { EventStore } from "../../events/store";
 import type { ArtifactService } from "../artifacts";
-import { badRequest, conflict, errorMessage, ServiceError } from "../errors";
+import { badRequest, conflict, errorMessage } from "../errors";
 import type { Exec } from "../exec";
 import type { GitBroker } from "../git-broker";
+import { GiteaForges } from "../gitea/forges";
 import type { InboxService } from "../inbox-service";
 import type { ProjectService } from "../projects/project-service";
 import type { RunnerDeps } from "../runner-port";
@@ -37,8 +38,9 @@ import { type AttachEvidenceInput, type AttachEvidenceResult, attachEvidence } f
 import { GithubAuth } from "./auth";
 import { GithubClient } from "./client";
 import { PrFollowUp } from "./follow-up";
+import { type Forge, forgeFor } from "./forge";
 import * as issues from "./issues";
-import { PrFilesCache, readPrInfo, withoutPatch } from "./pr-files";
+import { PrFilesCache, withoutPatch } from "./pr-files";
 import {
   type CreatePullRequestInput,
   type CreatePullRequestResult,
@@ -66,6 +68,10 @@ export interface GithubServiceDeps extends RunnerDeps {
   /** `fetch` for Octokit and the API base URL (tests point them at a fake GitHub). */
   fetch?: typeof fetch;
   baseUrl?: string;
+  /** `fetch` for Gitea servers (tests point it at a fake Gitea). */
+  giteaFetch?: typeof fetch;
+  /** The Gitea servers, shared with project detection (made here when absent). */
+  gitea?: GiteaForges;
   /** Poll intervals (ms): idle (default 60 s) and while a session PR is open (default 15 s). */
   idleIntervalMs?: number;
   activeIntervalMs?: number;
@@ -81,20 +87,22 @@ export interface GithubServiceDeps extends RunnerDeps {
 export class GithubService {
   readonly auth: GithubAuth;
   readonly client: GithubClient;
+  /** Gitea servers, with the user's `tea` logins (projects whose forge is `gitea`). */
+  readonly gitea: GiteaForges;
   readonly data: GithubStore;
   readonly sync: GithubSync;
   private readonly followUp: PrFollowUp;
   private readonly reviewInbox: PrReviewInbox;
   private readonly prFiles: PrFilesCache;
   private unsubscribe: (() => void) | undefined;
-  private login: { value: string; token: string } | null = null;
 
   constructor(private readonly deps: GithubServiceDeps) {
     this.auth = new GithubAuth({ exec: deps.exec, secrets: deps.secrets });
     this.client = new GithubClient({ auth: this.auth, fetch: deps.fetch, baseUrl: deps.baseUrl });
+    this.gitea = deps.gitea ?? new GiteaForges({ exec: deps.exec, fetch: deps.giteaFetch });
     this.data = new GithubStore(deps.db);
     this.sync = new GithubSync({
-      client: this.client,
+      forgeOf: (repo) => this.forgeFor(repo),
       store: this.data,
       events: deps.store,
       projects: () => deps.projects.list(),
@@ -103,7 +111,7 @@ export class GithubService {
       log: deps.log,
     });
     this.followUp = new PrFollowUp({
-      client: this.client,
+      forgeOf: (repo) => this.forgeFor(repo),
       repo: deps.repo,
       runner: deps.runner,
       runners: deps.runners,
@@ -112,7 +120,7 @@ export class GithubService {
       log: deps.log,
     });
     this.reviewInbox = new PrReviewInbox({ inbox: deps.inbox, repo: deps.repo });
-    this.prFiles = new PrFilesCache(this.client);
+    this.prFiles = new PrFilesCache((repo) => this.forgeFor(repo));
   }
 
   /**
@@ -169,33 +177,22 @@ export class GithubService {
   }
 
   /** Whether GitHub is reachable with the user's `gh` login or keychain token. */
-  async connection(): Promise<GithubConnection> {
-    const token = await this.auth.token();
-    if (!token) {
-      return {
-        connected: false,
-        source: null,
-        login: null,
-        message: this.auth.lastReason() ?? "GitHub is not connected",
-      };
-    }
-    if (this.login?.token !== token.value) {
-      try {
-        const login = await this.client.run(
-          async (o) => (await o.rest.users.getAuthenticated()).data.login,
-        );
-        this.login = { value: login, token: token.value };
-      } catch (error) {
-        const message = error instanceof ServiceError ? error.message : errorMessage(error);
-        return { connected: false, source: token.source, login: null, message };
-      }
-    }
-    return {
-      connected: true,
-      source: token.source,
-      login: this.login?.value ?? null,
-      message: null,
-    };
+  connection(): Promise<GithubConnection> {
+    return forgeFor(this, { forge: "github" }).connection();
+  }
+
+  /**
+   * Whether a project's forge is reachable: GitHub's connection, or the Gitea server's through
+   * the user's `tea` login.
+   */
+  connectionFor(projectId: string): Promise<GithubConnection> {
+    const repo = this.repoOrNull(projectId);
+    return repo ? this.forgeFor(repo).connection() : this.connection();
+  }
+
+  /** The forge behind a repository (`forgeFor`). */
+  forgeFor(repo: GitHubRepo): Forge {
+    return forgeFor(this, repo);
   }
 
   // ------------------------------------------------------------ issues (PM tools, UI)
@@ -217,7 +214,8 @@ export class GithubService {
 
   /** One issue, fresh from GitHub, with its latest comments. */
   getIssue(projectId: string, number: number): Promise<GithubIssueDetails> {
-    return issues.getIssueDetails(this.issueDeps(), projectId, this.githubRepo(projectId), number);
+    const repo = this.githubRepo(projectId);
+    return issues.getIssueDetails(this.issueDeps(repo), projectId, repo, number);
   }
 
   triageIssue(
@@ -225,11 +223,13 @@ export class GithubService {
     number: number,
     req: TriageIssueRequest,
   ): Promise<TriageIssueResult> {
-    return issues.triageIssue(this.issueDeps(), projectId, this.githubRepo(projectId), number, req);
+    const repo = this.githubRepo(projectId);
+    return issues.triageIssue(this.issueDeps(repo), projectId, repo, number, req);
   }
 
   createIssue(projectId: string, req: CreateGithubIssueRequest): Promise<GithubIssue> {
-    return issues.createIssue(this.issueDeps(), projectId, this.githubRepo(projectId), req);
+    const repo = this.githubRepo(projectId);
+    return issues.createIssue(this.issueDeps(repo), projectId, repo, req);
   }
 
   commentOnIssue(
@@ -237,11 +237,13 @@ export class GithubService {
     number: number,
     body: string,
   ): Promise<{ id: number; url: string }> {
-    return issues.commentOnIssue(this.issueDeps(), this.githubRepo(projectId), number, body);
+    const repo = this.githubRepo(projectId);
+    return issues.commentOnIssue(this.issueDeps(repo), repo, number, body);
   }
 
   labelIssue(projectId: string, number: number, req: GithubLabelRequest): Promise<GithubIssue> {
-    return issues.labelIssue(this.issueDeps(), projectId, this.githubRepo(projectId), number, req);
+    const repo = this.githubRepo(projectId);
+    return issues.labelIssue(this.issueDeps(repo), projectId, repo, number, req);
   }
 
   // ------------------------------------------------------------ pull requests
@@ -260,16 +262,16 @@ export class GithubService {
     const repo = this.githubRepo(projectId);
     const cached = this.data.pr(projectId, number);
     if (opts.cached && cached) return cached;
-    return refreshPr(this.prDeps(), projectId, repo, number);
+    return refreshPr(this.prDeps(repo), projectId, repo, number);
   }
 
   /** `/api/prs/:id`: status plus body, size and every changed file (without patches). */
   async getPrDetails(prId: string): Promise<GithubPrDetails> {
     const { projectId, number } = this.parsePrId(prId);
     const repo = this.githubRepo(projectId);
-    const pr = await refreshPr(this.prDeps(), projectId, repo, number);
+    const pr = await refreshPr(this.prDeps(repo), projectId, repo, number);
     const [info, files] = await Promise.all([
-      readPrInfo(this.client, repo, number),
+      this.forgeFor(repo).prInfo(repo, number),
       this.prFiles.get(repo, number, pr),
     ]);
     return {
@@ -287,7 +289,7 @@ export class GithubService {
   async getPrDiff(prId: string): Promise<GithubPrDiff> {
     const { projectId, number } = this.parsePrId(prId);
     const repo = this.githubRepo(projectId);
-    const info = await readPrInfo(this.client, repo, number);
+    const info = await this.forgeFor(repo).prInfo(repo, number);
     const files = await this.prFiles.get(repo, number, info);
     return { headSha: info.headSha, changedFiles: info.changedFiles, files };
   }
@@ -296,21 +298,11 @@ export class GithubService {
   async mergePr(prId: string, req: MergePrRequest): Promise<MergePrResponse> {
     const { projectId, number } = this.parsePrId(prId);
     const repo = this.githubRepo(projectId);
-    const res = await this.client.run((octokit) =>
-      octokit.rest.pulls.merge({
-        owner: repo.owner,
-        repo: repo.repo,
-        pull_number: number,
-        merge_method: req.method,
-        ...(req.sha ? { sha: req.sha } : {}),
-        ...(req.commitTitle ? { commit_title: req.commitTitle } : {}),
-        ...(req.commitMessage ? { commit_message: req.commitMessage } : {}),
-      }),
-    );
-    await refreshPr(this.prDeps(), projectId, repo, number).catch((error: unknown) =>
+    const res = await this.forgeFor(repo).mergePr(repo, number, req);
+    await refreshPr(this.prDeps(repo), projectId, repo, number).catch((error: unknown) =>
       this.deps.log?.(`github: refresh after merge: ${errorMessage(error)}`),
     );
-    return { merged: res.data.merged, sha: res.data.sha ?? null };
+    return res;
   }
 
   // ------------------------------------------------------------ agent tools
@@ -328,7 +320,7 @@ export class GithubService {
       );
     }
     const repo = this.githubRepo(session.projectId);
-    const result = await createPullRequest(this.prDeps(), session, repo, input);
+    const result = await createPullRequest(this.prDeps(repo), session, repo, input);
     if (session.projectId) this.sync.soon(session.projectId);
     return result;
   }
@@ -337,7 +329,7 @@ export class GithubService {
   attachEvidence(sessionId: string, input: AttachEvidenceInput): Promise<AttachEvidenceResult> {
     const session = this.deps.repo.get(sessionId);
     return attachEvidence(
-      this.client,
+      this,
       this.deps.artifacts,
       session,
       this.githubRepo(session.projectId),
@@ -362,7 +354,7 @@ export class GithubService {
           login: null,
           message: "Local-only project: GitHub features are off",
         }
-      : await this.connection();
+      : await this.connectionFor(session.projectId as string);
     return { connection, issue: session.issue, pr };
   }
 
@@ -376,7 +368,7 @@ export class GithubService {
     const project = this.deps.projects.get(projectId);
     if (project.kind !== "github") return { connection: localConnection(), sync: null, issues: [] };
     return {
-      connection: await this.connection(),
+      connection: await this.connectionFor(projectId),
       sync: this.sync.status(projectId),
       issues: this.data.issues(projectId, state, limit),
     };
@@ -390,7 +382,7 @@ export class GithubService {
     const project = this.deps.projects.get(projectId);
     if (project.kind !== "github") return { connection: localConnection(), sync: null, prs: [] };
     return {
-      connection: await this.connection(),
+      connection: await this.connectionFor(projectId),
       sync: this.sync.status(projectId),
       prs: this.data.prs(projectId, state, limit),
     };
@@ -435,13 +427,13 @@ export class GithubService {
     return parsed;
   }
 
-  private issueDeps() {
-    return { client: this.client, store: this.data, events: this.deps.store };
+  private issueDeps(repo: GitHubRepo) {
+    return { forge: this.forgeFor(repo), store: this.data, events: this.deps.store };
   }
 
-  private prDeps() {
-    const { runner, runners, repo, git } = this.deps;
-    return { ...this.issueDeps(), runner, runners, repo, git };
+  private prDeps(repo: GitHubRepo) {
+    const { runner, runners, repo: sessions, git } = this.deps;
+    return { ...this.issueDeps(repo), runner, runners, repo: sessions, git };
   }
 }
 

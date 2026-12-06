@@ -9,9 +9,13 @@ import {
   type DisconnectGithubResponse,
   FactoryLimits,
   isFactoryMode,
+  onGithub,
   type Project,
   type ProjectDetection,
+  type ProjectForgeChoice,
+  type ProjectForgeResponse,
   type RefreshProjectResponse,
+  type SetProjectForgeResponse,
   sortProjects,
   type UpdateProjectRequest,
 } from "@codeden/contracts";
@@ -26,11 +30,13 @@ import { cloneDestination } from "./clone-destination";
 import {
   detectPlainFolder,
   detectProject,
+  type GiteaMatcher,
   isDirectory,
   normalizeCloneUrl,
   redactUrls,
   sameRealPath,
 } from "./detect";
+import { applyForgeChoice, currentForge, suggestedForge } from "./forge-choice";
 import { type Reconciled, reconcileProject } from "./reconcile";
 
 export { redactUrls };
@@ -41,6 +47,8 @@ export interface ProjectServiceDeps {
   exec: Exec;
   /** Where clones go when the user doesn't pick a folder (`~/codeden-projects`). */
   projectsDir: string;
+  /** Finds an `origin` on one of the user's Gitea servers (`tea` logins), for suggestions. */
+  gitea?: GiteaMatcher;
 }
 
 const CLONE_TIMEOUT_MS = 10 * 60_000;
@@ -111,7 +119,7 @@ export class ProjectService {
     }
     if (!stat.isDirectory()) throw badRequest(`Not a folder: ${folder}`, "not_a_folder");
 
-    const detected = await detectProject(this.deps.exec, folder);
+    const detected = await this.detect(folder);
     const path = detected.gitRoot ?? folder;
     const existing = this.list({ includeArchived: true }).find((p) => samePath(p.path, path));
     if (existing && existing.archivedAt === null) {
@@ -144,7 +152,7 @@ export class ProjectService {
     if (patch.agentCiEnv !== undefined) next.agentCiEnv = patch.agentCiEnv;
     // Applies to sessions started from now on; running ones stay where they run.
     if (patch.execution !== undefined) {
-      if (patch.execution.backend === "docker" && current.kind !== "github") {
+      if (patch.execution.backend === "docker" && !onGithub(current)) {
         throw badRequest(
           "Docker sandboxes need a GitHub project: each container clones the repository from GitHub",
           "backend_unavailable",
@@ -230,7 +238,7 @@ export class ProjectService {
         detected: null,
       };
     }
-    const detected = await detectProject(this.deps.exec, before.path);
+    const detected = await this.detect(before.path);
     // Re-read: another change (a rename, a pin) may have landed while git ran.
     return this.apply(id, detected);
   }
@@ -274,9 +282,7 @@ export class ProjectService {
         "factory_mode",
       );
     }
-    const detected = isDirectory(project.path)
-      ? await detectProject(this.deps.exec, project.path)
-      : null;
+    const detected = isDirectory(project.path) ? await this.detect(project.path) : null;
     if (detected?.github) {
       const { owner, repo } = detected.github;
       throw conflict(
@@ -298,6 +304,35 @@ export class ProjectService {
       { type: "project.updated", sessionId: null, payload: { project: next } },
     ]);
     return { project: next };
+  }
+
+  /**
+   * The user's pick of repository host from the project's settings (`applyForgeChoice`). Only
+   * the UI route calls this; no MCP tool can.
+   */
+  async setForge(id: string, choice: ProjectForgeChoice): Promise<SetProjectForgeResponse> {
+    const before = this.get(id);
+    const detected = isDirectory(before.path) ? await this.detect(before.path) : null;
+    // Re-read: another change may have landed while git and tea ran.
+    const current = this.get(id);
+    const next = applyForgeChoice(current, choice, detected, new Date().toISOString());
+    if (next !== current) {
+      this.deps.store.append([
+        { type: "project.updated", sessionId: null, payload: { project: next } },
+      ]);
+    }
+    return { project: next, detected };
+  }
+
+  /** The host a project uses and the one its folder suggests, for the settings' select. */
+  async forgeInfo(id: string): Promise<ProjectForgeResponse> {
+    const project = this.get(id);
+    const detected = isDirectory(project.path) ? await this.detect(project.path) : null;
+    return { current: currentForge(project), suggested: suggestedForge(detected), detected };
+  }
+
+  private detect(path: string): Promise<ProjectDetection> {
+    return detectProject(this.deps.exec, path, this.deps.gitea);
   }
 
   private reconcile(project: Project, detected: ProjectDetection, now: string): Reconciled {

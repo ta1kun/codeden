@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import {
   type BackendStatus,
   CODEDEN_VERSION,
+  onGithub,
   type Project,
   type ProjectExecutionBackend,
   type ProviderInfo,
@@ -132,7 +133,7 @@ export class SandboxService {
         fix: null,
       }),
     );
-    if (status.available && project && project.kind !== "github") {
+    if (status.available && project && !onGithub(project)) {
       return { ...status, available: false, code: "unsupported_project", reason: NOT_GITHUB };
     }
     return status;
@@ -160,7 +161,7 @@ export class SandboxService {
    */
   assertStartable(role: Role, project: Project | null, provider: ProviderInfo | undefined): void {
     if (!project || !this.sandboxed(role, project)) return;
-    if (project.kind !== "github") throw new ServiceError(400, "backend_unavailable", NOT_GITHUB);
+    if (!onGithub(project)) throw new ServiceError(400, "backend_unavailable", NOT_GITHUB);
     if (provider && !provider.capabilities.credentialFree) {
       throw new ServiceError(400, "sandbox_credentials_unavailable", CREDENTIALS_UNAVAILABLE);
     }

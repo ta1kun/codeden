@@ -14,6 +14,8 @@
  * - Cursor CLI: `auth.json` in a `cursor` config folder, and any credential-like name in
  *   `.cursor` (its file credential store has no documented name).
  * - GitHub CLI: `hosts.yml` in `gh` or `GitHub CLI`.
+ * - Gitea CLI: `config.yml` in `tea` (its logins and their tokens), and the older `tea.yml` in
+ *   `.tea`.
  */
 
 /** Names that are a login wherever they are. Compared lowercased. */
@@ -32,6 +34,8 @@ const IN_FOLDER: Record<string, RegExp> = {
   cursor: /^auth\.json$/,
   gh: /^hosts\.ya?ml$/,
   "github cli": /^hosts\.ya?ml$/,
+  tea: /^config\.ya?ml$/,
+  ".tea": /^tea\.ya?ml$/,
 };
 
 /**
@@ -56,6 +60,8 @@ export const LOGIN_FILE_NAMES = [
   "mcp-auth.json",
   "opencode.db",
   "hosts.yml",
+  "config.yml",
+  "tea.yml",
 ];
 
 /**

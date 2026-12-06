@@ -9,8 +9,11 @@ import { GitHubIssueRef, GitHubPrRef, Id, Timestamp } from "./common";
 
 // ---------------------------------------------------------------- connection
 
-/** Where the GitHub token came from: `gh auth token` at runtime, or the OS keychain. */
-export const GithubTokenSource = z.enum(["gh", "keychain"]);
+/**
+ * Where the token came from: `gh auth token` at runtime or the OS keychain (GitHub), or the
+ * user's `tea` login, read at runtime through `tea login helper get` (Gitea).
+ */
+export const GithubTokenSource = z.enum(["gh", "keychain", "tea"]);
 export type GithubTokenSource = z.infer<typeof GithubTokenSource>;
 
 /** Whether CodeDen can reach GitHub. The token itself never leaves the server. */

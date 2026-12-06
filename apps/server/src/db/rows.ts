@@ -2,6 +2,7 @@ import {
   Artifact,
   Automation,
   type AutomationRun,
+  forgeOf,
   InboxItem,
   type ItemRecord,
   inboxAttempts,
@@ -31,10 +32,16 @@ type InboxRow = typeof inboxItems.$inferSelect;
 type RunRow = typeof automationRuns.$inferSelect;
 type AutomationRow = typeof automations.$inferSelect;
 
+/**
+ * Projects are stored as they are, except Gitea ones (§9 Forges): their row says `local` and
+ * keeps the coordinates in `github`. A build without Gitea support then reads such a project as
+ * local-only (it ignores `github` on local rows) instead of sending its owner/repo to GitHub.
+ */
 export function projectToRow(p: Project): ProjectRow {
+  const gitea = p.kind === "github" && forgeOf(p.github) === "gitea";
   return {
     id: p.id,
-    kind: p.kind,
+    kind: gitea ? "local" : p.kind,
     name: p.name,
     slug: p.slug,
     path: p.path,
@@ -65,11 +72,13 @@ export function projectToRow(p: Project): ProjectRow {
 
 export function rowToProject(r: ProjectRow): Project {
   const { github, factoryLimits, remoteWarning, executionBackend, ...rest } = r;
+  const gitea = r.kind === "local" && github !== null && forgeOf(github) === "gitea";
   return Project.parse({
     ...rest,
+    kind: gitea ? "github" : r.kind,
     execution: { backend: executionBackend },
     factoryLimits: factoryLimits ?? undefined,
-    ...(r.kind === "github" ? { github } : {}),
+    ...(r.kind === "github" || gitea ? { github } : {}),
     ...(remoteWarning ? { remoteWarning } : {}),
   });
 }

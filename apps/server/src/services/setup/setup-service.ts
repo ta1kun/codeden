@@ -53,6 +53,7 @@ const ORDER: SetupToolId[] = [
   "cursor",
   "gemini",
   "gh",
+  "tea",
   "git",
   "browser",
   "node",

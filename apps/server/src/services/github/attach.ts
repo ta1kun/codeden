@@ -3,14 +3,15 @@ import { tmpdir } from "node:os";
 import { basename, isAbsolute, relative, resolve } from "node:path";
 import type { GitHubRepo, Session } from "@codeden/contracts";
 import { type ArtifactService, MAX_ATTACHMENT_BYTES } from "../artifacts";
-import { badRequest, forbidden, notFound } from "../errors";
+import { badRequest, conflict, forbidden, notFound } from "../errors";
 import { realPathOf } from "../files/path-guard";
 import { assertNotSecret } from "../secret-files";
 import { sessionWorkdir } from "../sessions/workdir";
 import { readOutgoingFile } from "../workspace-fs/outgoing";
 import type { WorkspaceFs } from "../workspace-fs/workspace-fs";
-import type { GithubClient } from "./client";
+
 import { commitEvidence, type EvidenceFile, evidenceComment, evidenceFileNames } from "./evidence";
+import { type ForgeSource, forgeFor } from "./forge";
 import { commentOnIssue } from "./issues";
 
 /** One evidence file: a path in the session's worktree, or an artifact (e.g. a screenshot). */
@@ -138,10 +139,11 @@ function readLocalEvidence(
 
 /**
  * `attach_evidence` (§9): commit files to `codeden/evidence` under `<pr-N|issue-N>/<session>/`
- * and post one comment that embeds them (images inline) with the summary and test output.
+ * and post one comment that embeds them (images inline) with the summary and test output. A
+ * forge without the evidence branch (Gitea) takes the summary and test output only.
  */
 export async function attachEvidence(
-  client: GithubClient,
+  source: ForgeSource,
   artifacts: ArtifactService,
   session: Session,
   repo: GitHubRepo,
@@ -159,6 +161,13 @@ export async function attachEvidence(
   if (!target) {
     throw badRequest("This session has no pull request or issue yet; pass target", "no_target");
   }
+  const forge = forgeFor(source, repo);
+  if (!forge.evidence && (input.files ?? []).length > 0) {
+    throw conflict(
+      "Gitea projects have no evidence branch, so files and screenshots can't be attached: describe them in the pull request instead. A summary and test output can still be attached.",
+      "evidence_unavailable",
+    );
+  }
   const files = await readEvidence(session, artifacts, input.files ?? [], home, remote);
   if (files.length === 0 && !input.summary && !input.testOutput) {
     throw badRequest("Pass files, a summary or test output");
@@ -167,7 +176,7 @@ export async function attachEvidence(
   const published =
     files.length > 0
       ? await commitEvidence(
-          client,
+          source.client,
           repo,
           folder,
           files,
@@ -182,7 +191,7 @@ export async function attachEvidence(
       ? `CodeDen session ${session.title} (\`${session.id}\`)`
       : `CodeDen session \`${session.id}\``,
   });
-  const comment = await commentOnIssue({ client }, repo, target.number, body);
+  const comment = await commentOnIssue({ forge }, repo, target.number, body);
   return {
     target,
     commentUrl: comment.url,

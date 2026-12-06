@@ -1,4 +1,5 @@
-import type { GithubService } from "../github/github-service";
+import type { GitHubRepo } from "@codeden/contracts";
+import type { GithubClient } from "../github/client";
 import { authorAssociation } from "../github/graphql";
 import type { Commenter } from "./github-port";
 
@@ -23,13 +24,12 @@ const commenter = (c: Authored): Commenter => ({
  * (`pr`), per review and review comment.
  */
 export async function commenters(
-  github: GithubService,
-  projectId: string,
+  client: GithubClient,
+  { owner, repo }: GitHubRepo,
   number: number,
   pr: boolean,
 ): Promise<Commenter[]> {
-  const { owner, repo } = github.githubRepo(projectId);
-  return github.client.run(async (o) => {
+  return client.run(async (o) => {
     const page = { owner, repo, per_page: 100 } as const;
     const conversation = await o.paginate(o.rest.issues.listComments, {
       ...page,

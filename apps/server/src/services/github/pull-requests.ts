@@ -1,4 +1,5 @@
 import {
+  forgeOf,
   type GitCredential,
   type GitHubRepo,
   GithubPr,
@@ -12,9 +13,9 @@ import { type RunnerDeps, type RunnerPort, runnerForSession, toServiceError } fr
 import { ownBranch } from "../sessions/own-branch";
 import type { SessionRepo } from "../sessions/repo";
 import { sessionWorkdir } from "../sessions/workdir";
-import type { GithubClient } from "./client";
 import { diffPr } from "./diff";
-import { fetchPullRequests, toGithubPr } from "./graphql";
+import type { Forge } from "./forge";
+import { toGithubPr } from "./graphql";
 import type { GithubStore } from "./store";
 
 /** What `create_pull_request` asks for. */
@@ -43,7 +44,8 @@ export interface CreatePullRequestResult {
 }
 
 export interface PullRequestDeps extends RunnerDeps {
-  client: GithubClient;
+  /** The project's forge (GitHub, or the Gitea server the user chose). */
+  forge: Forge;
   store: GithubStore;
   events: EventStore;
   repo: SessionRepo;
@@ -137,73 +139,55 @@ export async function createPullRequest(
         await runner.request({ name: "git.commit", cwd, message: input.commitMessage }, 5 * 60_000)
       ).commit;
     }
-    // A runner in a sandbox gets the token for this push only (§9.2); others use their own git.
-    const credential = await deps.git?.credentialFor(runner, githubCloneUrl(repo.owner, repo.repo));
+    // A runner in a sandbox gets the GitHub token for this push only (§9.2); others use their
+    // own git. Sandboxes are GitHub-only, so no other host's credential is ever brokered.
+    const credential =
+      forgeOf(repo) === "github"
+        ? await deps.git?.credentialFor(runner, githubCloneUrl(repo.owner, repo.repo))
+        : undefined;
     await pushBranch(runner, session, cwd, branch, credential);
   } catch (error) {
     throw toServiceError(error);
   }
 
   const issue = input.issue ?? session.issue?.number ?? null;
-  const existing = await deps.client.run(async (octokit) => {
-    const res = await octokit.rest.pulls.list({
-      owner: repo.owner,
-      repo: repo.repo,
-      head: `${repo.owner}:${branch}`,
-      state: "open",
-      per_page: 1,
-    });
-    return res.data[0];
-  });
+  const existing = await deps.forge.openPrFor(repo, branch);
   let number: number;
   if (existing) {
     number = existing.number;
-    await deps.client.run((octokit) =>
-      octokit.rest.pulls.update({
-        owner: repo.owner,
-        repo: repo.repo,
-        pull_number: existing.number,
-        title: input.title,
-        ...(input.body !== undefined ? { body: pullRequestBody(input.body, issue, session) } : {}),
-      }),
-    );
+    await deps.forge.updatePr(repo, existing.number, {
+      title: input.title,
+      ...(input.body !== undefined ? { body: pullRequestBody(input.body, issue, session) } : {}),
+    });
   } else {
-    const created = await deps.client.run((octokit) =>
-      octokit.rest.pulls.create({
-        owner: repo.owner,
-        repo: repo.repo,
-        title: input.title,
-        body: pullRequestBody(input.body ?? "", issue, session),
-        head: branch,
-        base,
-        draft: input.draft ?? false,
-      }),
-    );
-    number = created.data.number;
+    const created = await deps.forge.createPr(repo, {
+      title: input.title,
+      body: pullRequestBody(input.body ?? "", issue, session),
+      head: branch,
+      base,
+      draft: input.draft ?? false,
+    });
+    number = created.number;
   }
 
   const pr = await refreshPr(deps, session.projectId ?? "", repo, number, session.id);
   deps.repo.update(session.id, (s) => ({
     ...s,
     pr: { number: pr.number, url: pr.url, state: pr.state, title: pr.title },
-    issue:
-      s.issue ??
-      (issue
-        ? { number: issue, url: `https://github.com/${repo.owner}/${repo.repo}/issues/${issue}` }
-        : null),
+    issue: s.issue ?? (issue ? { number: issue, url: deps.forge.issueUrl(repo, issue) } : null),
   }));
   return { number, url: pr.url, state: pr.state, created: !existing, branch, base, commit };
 }
 
 /** Re-read one PR with GraphQL and append the events for what changed. */
 export async function refreshPr(
-  deps: Pick<PullRequestDeps, "client" | "store" | "events">,
+  deps: Pick<PullRequestDeps, "forge" | "store" | "events">,
   projectId: string,
   repo: GitHubRepo,
   number: number,
   sessionId?: string | null,
 ): Promise<GithubPr> {
-  const [fetched] = await fetchPullRequests(deps.client, repo.owner, repo.repo, [number]);
+  const [fetched] = await deps.forge.pullRequests(repo, [number]);
   if (!fetched)
     throw notFound(`No pull request #${number} in ${repo.owner}/${repo.repo}`, "pr_not_found");
   const prev = deps.store.pr(projectId, number);
