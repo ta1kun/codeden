@@ -222,7 +222,7 @@ function AddProjectBlurb() {
     }).data?.servers.length,
   );
   return hasGitea
-    ? "GitHub and Gitea repos get issues and PRs (evidence on GitHub). Local folders work too."
+    ? "GitHub and Gitea repos get issues, PRs and evidence. Local folders work too."
     : "GitHub repos get issues, PRs and evidence. Local folders work too.";
 }
 
