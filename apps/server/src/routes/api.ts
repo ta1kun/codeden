@@ -22,7 +22,13 @@ import { automationRoutes, projectAutomationRoutes } from "./automations";
 import { browserRoutes, sessionBrowserRoutes } from "./browser";
 import { executionRoutes } from "./execution";
 import { factoryRoutes, projectFactoryRoutes } from "./factory";
-import { githubRoutes, projectGithubRoutes, prRoutes, sessionGithubRoutes } from "./github";
+import {
+  giteaRoutes,
+  githubRoutes,
+  projectGithubRoutes,
+  prRoutes,
+  sessionGithubRoutes,
+} from "./github";
 import { imageRoutes } from "./images";
 import { inboxRoutes } from "./inbox";
 import { authRoutes, type NetworkRouteContext, networkRoutes } from "./network";
@@ -83,6 +89,7 @@ export function createApi(ctx: ApiContext) {
       .route("/factory", factoryRoutes(s))
       .route("/prs", prRoutes(s))
       .route("/github", githubRoutes(s))
+      .route("/gitea", giteaRoutes(s))
       .route("/sessions", sessionGithubRoutes(s))
       .route("/sessions", sessionRoutes(s, ctx.network.token))
       .route("/sessions", workbenchRoutes(s))

@@ -8,6 +8,7 @@ import { Markdown } from "@/components/thread/markdown";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useClient } from "@/lib/api";
+import { hostOfUrl } from "@/lib/forge-host";
 import { ago } from "@/lib/format";
 import { platform } from "@/lib/platform";
 import { useSession } from "@/lib/queries";
@@ -52,7 +53,7 @@ function MergeButton({ pr }: { pr: GithubPrDetails }) {
       client.github.merge(pr.id, { method: "squash", sha: pr.headSha ?? undefined }),
     onSuccess: (r) => {
       if (r.merged) toast.success(`Merged #${pr.number}`);
-      else toast.error("GitHub did not merge the pull request");
+      else toast.error(`${hostOfUrl(pr.url)} did not merge the pull request`);
       void queryClient.invalidateQueries({ queryKey: ["github"] });
     },
     onError: (e) => toast.error("Couldn't merge", { description: e.message }),

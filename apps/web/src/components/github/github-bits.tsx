@@ -149,16 +149,22 @@ export function GithubUnavailable({
   localOnly,
   className,
   action,
+  host = "GitHub",
 }: {
   connection?: GithubConnection | null;
   localOnly?: boolean;
   className?: string;
   action?: ReactNode;
+  /** The project's host, for the "not connected" wording (default GitHub). */
+  host?: string;
 }) {
-  const title = localOnly ? "Local-only project" : "GitHub is not connected";
+  const title = localOnly ? "Local-only project" : `${host} is not connected`;
   const body = localOnly
-    ? "This project has no GitHub remote. Sessions, worktrees, diffs and automations work; issues, pull requests and evidence need a GitHub repository."
-    : (connection?.message ?? "Run `gh auth login` in a terminal, then refresh.");
+    ? "This project has no GitHub remote. Sessions, worktrees, diffs and automations work; issues and pull requests need a GitHub or Gitea repository."
+    : (connection?.message ??
+      (host === "Gitea"
+        ? "Log in to the server with the Gitea CLI (gt auth login), then refresh."
+        : "Run `gh auth login` in a terminal, then refresh."));
   return (
     <div
       className={cn(

@@ -10,6 +10,7 @@ import {
   ForkSessionResponse,
   FsListResponse,
   GitCommitResponse,
+  GiteaServersResponse,
   GitPushResponse,
   GitStatusResponse,
   HandoffSessionResponse,
@@ -18,6 +19,7 @@ import {
   LoginCommandResponse,
   Project,
   ProjectChecksResponse,
+  ProjectDetection,
   ProjectForgeResponse,
   ProjectModelsResponse,
   ProviderHistoryResponse,
@@ -196,6 +198,8 @@ export function createHttpClient(origin: string, opts: HttpClientOptions = {}): 
     disconnectGithub: (id) =>
       post(`/projects/${enc(id)}/disconnect-github`, {}, (v) => DisconnectGithubResponse.parse(v)),
     projectForge: (id) => get(`/projects/${enc(id)}/forge`, (v) => ProjectForgeResponse.parse(v)),
+    giteaServers: () => get("/gitea/servers", (v) => GiteaServersResponse.parse(v)),
+    detectFolder: (path) => post("/projects/detect", { path }, (v) => ProjectDetection.parse(v)),
     setProjectForge: (id, forge) =>
       call("PUT", `/projects/${enc(id)}/forge`, { forge }, (v) => SetProjectForgeResponse.parse(v)),
     async archiveProject(id) {

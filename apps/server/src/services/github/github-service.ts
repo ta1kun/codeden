@@ -352,7 +352,7 @@ export class GithubService {
           connected: false,
           source: null,
           login: null,
-          message: "Local-only project: GitHub features are off",
+          message: "Local-only project: GitHub and Gitea features are off",
         }
       : await this.connectionFor(session.projectId as string);
     return { connection, issue: session.issue, pr };
@@ -402,7 +402,7 @@ export class GithubService {
     const project: Project = this.deps.projects.get(projectId);
     if (project.kind !== "github") {
       throw conflict(
-        `${project.name} is a local-only project; GitHub features are off`,
+        `${project.name} is a local-only project; GitHub and Gitea features are off`,
         "not_a_github_project",
       );
     }
@@ -442,6 +442,6 @@ function localConnection(): GithubConnection {
     connected: false,
     source: null,
     login: null,
-    message: "Local-only project: GitHub features are off",
+    message: "Local-only project: GitHub and Gitea features are off",
   };
 }

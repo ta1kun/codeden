@@ -3,7 +3,7 @@ import type { Exec } from "../src/services/exec";
 import { GiteaAuth } from "../src/services/gitea/auth";
 import { GiteaForges } from "../src/services/gitea/forges";
 import { parseGtAccounts } from "../src/services/gitea/gt";
-import { forgeCli } from "../src/services/github/forge-cli";
+import { forgeCli, prWebUrl, repoWebUrl } from "../src/services/github/forge-cli";
 import { fakeGitea, fakeGt, fakeTea, SERVER, TOKEN } from "./support/fake-gitea";
 
 /**
@@ -110,5 +110,21 @@ describe("GiteaAuth", () => {
       `The Gitea CLI is not installed. Install gitea-cli (command \`gt\`), then run \`gt auth login --host ${SERVER} --oauth\`.`,
     );
     expect(await auth.loginCommand(SERVER)).toBe(`gt auth login --host ${SERVER} --oauth`);
+  });
+});
+
+describe("links built without asking the forge", () => {
+  it("go to the project's Gitea server, and to github.com for GitHub", () => {
+    const gitea = {
+      owner: "admin",
+      repo: "klaudy",
+      forge: "gitea" as const,
+      serverUrl: `${SERVER}/`,
+    };
+    expect(repoWebUrl(gitea)).toBe(`${SERVER}/admin/klaudy`);
+    expect(prWebUrl(gitea, 5)).toBe(`${SERVER}/admin/klaudy/pulls/5`);
+    const github = { owner: "acme", repo: "app" };
+    expect(repoWebUrl(github)).toBe("https://github.com/acme/app");
+    expect(prWebUrl(github, 5)).toBe("https://github.com/acme/app/pull/5");
   });
 });

@@ -22,6 +22,7 @@ import { githubIssues } from "../../db/schema";
 import { badRequest, conflict } from "../errors";
 import type { FactoryGithub } from "../factory/github-port";
 import { hasWriteAccess, isTrustedAuthor, trustedLogins } from "../factory/trust";
+import { repoWebUrl } from "../github/forge-cli";
 import { rowToIssue } from "../github/rows";
 import type { InboxService } from "../inbox-service";
 import type { OrchestrationService } from "../orchestration/orchestration-service";
@@ -106,7 +107,9 @@ export class TriageService {
     run: AutomationRun,
     issue: GithubIssue | GitHubIssueRef,
   ): Promise<string> {
-    if (project.kind !== "github") throw badRequest("Triage needs a GitHub project", "not_github");
+    if (project.kind !== "github") {
+      throw badRequest("Triage needs a GitHub or Gitea project", "not_github");
+    }
     const policy = policyOf(automation);
     const canStart = policy.autoStart && project.autonomyMode !== "manual";
     const text = triageRequestText({ automation, run, issue, policy, canStart });
@@ -310,8 +313,10 @@ export class TriageService {
       const issue = rowToIssue(row);
       return { issue: { number, url: issue.url, title: issue.title }, author: issue.author };
     }
-    if (project.kind !== "github") throw badRequest("Triage needs a GitHub project", "not_github");
-    const url = `https://github.com/${project.github.owner}/${project.github.repo}/issues/${number}`;
+    if (project.kind !== "github") {
+      throw badRequest("Triage needs a GitHub or Gitea project", "not_github");
+    }
+    const url = `${repoWebUrl(project.github)}/issues/${number}`;
     return { issue: { number, url }, author: null };
   }
 }

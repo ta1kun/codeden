@@ -389,7 +389,7 @@ export function PipelineDiagram({ f }: { f: FactoryStatus }) {
             className="w-[120px] shrink-0"
             footer={
               <span className="text-[10px] text-muted-foreground">
-                {f.limits.autoMerge ? "when every check passes" : "ready for you on GitHub"}
+                {f.limits.autoMerge ? "when every check passes" : "ready for you to merge"}
               </span>
             }
           />

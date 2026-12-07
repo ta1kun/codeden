@@ -159,11 +159,11 @@ export function AutonomyDialog({
               </p>
               <ul className="mt-2 space-y-1.5" data-testid="mode-requirements">
                 <Requirement ok={github}>
-                  A GitHub project{" "}
+                  A GitHub or Gitea project{" "}
                   <span className="text-muted-foreground">
                     {project.kind === "github"
                       ? `(${project.github.owner}/${project.github.repo})`
-                      : "— this folder has no GitHub remote, so there are no issues or PRs to merge"}
+                      : "— this folder has no GitHub remote or Gitea host, so there are no issues or PRs to merge"}
                   </span>
                   {project.kind !== "github" && (
                     <CheckRemoteButton projectId={project.id} layout="inline" className="mt-1.5" />

@@ -34,7 +34,7 @@ function filtersFor(event: AutomationEventName): (keyof Filter)[] {
 const FILTER_HELP: Record<keyof Filter, string> = {
   labels: "Only when the issue or PR has one of these labels.",
   branches: "Only for PRs into or from these branches.",
-  authors: "Only for these GitHub users.",
+  authors: "Only for these accounts on the repository host (GitHub or Gitea logins).",
 };
 
 function EventFields({
