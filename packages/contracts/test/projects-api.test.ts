@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  CreateProjectRequest,
+  DetectFolderRequest,
   DisconnectGithubResponse,
   EventEnvelope,
   forgeOf,
+  GiteaServersResponse,
   GithubTokenSource,
   Project,
   ProjectDetection,
@@ -140,5 +143,25 @@ describe("forges", () => {
     ).toEqual({ forge: "gitea" });
     roundTrip(SetProjectForgeResponse, { project: local, detected });
     expect(GithubTokenSource.parse("tea")).toBe("tea");
+  });
+
+  it("round-trips project creation on Gitea and the Gitea server list", () => {
+    const create = roundTrip(CreateProjectRequest, {
+      source: { type: "clone", url: "https://git.example.com/acme/app.git" },
+      forge: "gitea",
+      serverUrl: "https://evil.example",
+    });
+    // The request names no server: the login's URL is used.
+    expect(create).toEqual({
+      source: { type: "clone", url: "https://git.example.com/acme/app.git" },
+      forge: "gitea",
+    });
+    expect(CreateProjectRequest.safeParse({ ...create, forge: "github" }).success).toBe(false);
+    roundTrip(GiteaServersResponse, {
+      cli: "gt",
+      servers: [{ url: "https://git.example.com", user: "ana" }],
+    });
+    roundTrip(GiteaServersResponse, { cli: null, servers: [] });
+    roundTrip(DetectFolderRequest, { path: "/work/app" });
   });
 });

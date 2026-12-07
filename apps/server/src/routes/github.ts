@@ -1,5 +1,6 @@
 import {
   CreateGithubIssueRequest,
+  type GiteaServersResponse,
   GithubCommentRequest,
   GithubLabelRequest,
   GithubListQuery,
@@ -88,4 +89,15 @@ export function sessionGithubRoutes(s: AppServices) {
 /** `/api/github/connection`: whether GitHub is reachable (never returns the token). */
 export function githubRoutes(s: AppServices) {
   return new Hono().get("/connection", async (c) => c.json(await s.github.connection()));
+}
+
+/** `/api/gitea/servers`: the servers the user's Gitea CLI is logged in to (no tokens). */
+export function giteaRoutes(s: AppServices) {
+  return new Hono().get("/servers", async (c) => {
+    const auth = s.github.gitea.auth;
+    auth.reload();
+    const [cli, logins] = await Promise.all([auth.cli(), auth.list()]);
+    const servers = logins.map((l) => ({ url: l.url, user: l.user }));
+    return c.json<GiteaServersResponse>({ cli, servers });
+  });
 }

@@ -233,6 +233,7 @@ export function createServices(opts: ServicesOptions): AppServices {
     exec,
     projectsDir: opts.projectsDir ?? join(userHome, "codeden-projects"),
     gitea: (remoteUrl) => gitea.match(remoteUrl),
+    giteaCli: () => gitea.auth.cli(),
   });
   const sessionRepo = new SessionRepo(opts.db, opts.store);
   const artifacts = new ArtifactService(opts.db, opts.store, opts.paths.artifacts);
