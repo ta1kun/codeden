@@ -134,7 +134,9 @@ export function writingOptionDenial(name: string, args: string[]): string | unde
 
 /** True for programs whose options are checked here (and in the git, gh and sed rules). */
 export function optionSensitive(name: string): boolean {
-  return Object.hasOwn(RULES, name) || ["uniq", "date", "git", "gh", "tea", "sed"].includes(name);
+  return (
+    Object.hasOwn(RULES, name) || ["uniq", "date", "git", "gh", "tea", "gt", "sed"].includes(name)
+  );
 }
 
 /**
