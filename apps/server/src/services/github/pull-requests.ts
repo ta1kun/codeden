@@ -1,5 +1,4 @@
 import {
-  forgeOf,
   type GitCredential,
   type GitHubRepo,
   GithubPr,
@@ -8,7 +7,7 @@ import {
 } from "@codeden/contracts";
 import type { EventStore } from "../../events/store";
 import { badRequest, conflict, notFound } from "../errors";
-import { type GitBroker, githubCloneUrl } from "../git-broker";
+import { type GitBroker, repoCloneUrl } from "../git-broker";
 import { type RunnerDeps, type RunnerPort, runnerForSession, toServiceError } from "../runner-port";
 import { ownBranch } from "../sessions/own-branch";
 import type { SessionRepo } from "../sessions/repo";
@@ -139,12 +138,9 @@ export async function createPullRequest(
         await runner.request({ name: "git.commit", cwd, message: input.commitMessage }, 5 * 60_000)
       ).commit;
     }
-    // A runner in a sandbox gets the GitHub token for this push only (§9.2); others use their
-    // own git. Sandboxes are GitHub-only, so no other host's credential is ever brokered.
-    const credential =
-      forgeOf(repo) === "github"
-        ? await deps.git?.credentialFor(runner, githubCloneUrl(repo.owner, repo.repo))
-        : undefined;
+    // A runner in a sandbox gets the host's token for this push only (§9.2), for the project's own
+    // GitHub repository or Gitea server; others use their own git.
+    const credential = await deps.git?.credentialFor(runner, repoCloneUrl(repo), repo);
     await pushBranch(runner, session, cwd, branch, credential);
   } catch (error) {
     throw toServiceError(error);

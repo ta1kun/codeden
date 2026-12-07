@@ -39,7 +39,10 @@ Only you choose the host: agents, the PM and issue text can't change it, and Cod
 - **Agents** use the installed Gitea CLI (`gt`, else `tea`) and git where GitHub projects use `gh`.
 - **Evidence** files and screenshots are attached to the evidence comment itself (Gitea's comment attachments): images show inline, other files are linked. A file the server refuses (attachments turned off, a type it doesn't allow, too large) is named with the reason; the summary and test output still post.
 - **Automatic revert:** when CI on the default branch fails after a merge, the factory opens the revert itself through the API, as on GitHub, and asks an agent to write it when the API can't do it exactly (the branch moved on, a symlink or executable changed).
-- **Not yet on Gitea:** Docker sandboxes (sessions run on this machine).
+- **Docker sandboxes:** a Gitea project can pick **Docker** under **Where sessions run**. The container clones from your Gitea server and pushes back with your Gitea CLI login's token, sent with one git operation at a time, over https, to that server only ([remote-runners.md](remote-runners.md) §9.2). What works:
+  - a server on https with a certificate from a public authority (Let's Encrypt included), reachable from containers on this machine: a public server, or a LAN or VPN server when the host routes containers to it (Docker Engine on Linux usually does; Docker Desktop depends on its network settings);
+  - not a server on plain `http://` (CodeDen sends your token only over https), on `localhost` or `127.0.0.1` (inside a container that is the container itself), or with a self-signed or private-CA certificate (the container trusts only public authorities, and CodeDen never turns certificate checks off). Names only in this machine's `/etc/hosts` don't resolve in a container either.
+  - Upstash Box sandboxes stay GitHub-only.
 
 ## Sync
 
