@@ -4,6 +4,7 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useClient } from "@/lib/api";
+import { hostName } from "@/lib/forge-host";
 import { cn } from "@/lib/utils";
 
 const connected = (r: RefreshProjectResponse) =>
@@ -82,7 +83,8 @@ export function RemoteWarningBanner({ project }: { project: Project }) {
   const disconnect = useMutation({
     mutationFn: () => client.disconnectGithub(project.id),
     onSuccess: () => toast.success(`${project.name} is now a local-only project`),
-    onError: (e) => toast.error("Couldn't disconnect GitHub", { description: e.message }),
+    onError: (e) =>
+      toast.error(`Couldn't disconnect ${hostName(project)}`, { description: e.message }),
   });
   if (project.kind !== "github" || !project.remoteWarning) return null;
   const { owner, repo } = project.github;
@@ -95,7 +97,7 @@ export function RemoteWarningBanner({ project }: { project: Project }) {
     >
       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-status-waiting" />
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-[13px] font-medium">The GitHub remote is missing</p>
+        <p className="text-[13px] font-medium">The {hostName(project)} remote is missing</p>
         <p className="text-xs leading-relaxed text-muted-foreground">
           {remoteUrl ? (
             <>
@@ -104,7 +106,8 @@ export function RemoteWarningBanner({ project }: { project: Project }) {
             </>
           ) : (
             <>
-              This folder has no GitHub <code className="font-mono">origin</code> any more
+              This folder has no {hostName(project)} <code className="font-mono">origin</code> any
+              more
             </>
           )}
           , so CodeDen still uses {owner}/{repo} for issues and pull requests. Restore the remote

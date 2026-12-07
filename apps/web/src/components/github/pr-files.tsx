@@ -7,6 +7,7 @@ import { PatchDiff } from "@/components/on-demand";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useClient } from "@/lib/api";
+import { hostOfUrl } from "@/lib/forge-host";
 import { platform } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useResolvedTheme } from "@/stores/theme";
@@ -14,12 +15,12 @@ import { useResolvedTheme } from "@/stores/theme";
 /** "Expand all" renders every diff at once, so it is offered up to this many files. */
 const EXPAND_ALL_MAX = 100;
 
-/** The PR's "Files changed" page on GitHub. */
+/** The PR's "Files changed" page on its host (GitHub or Gitea). */
 function filesUrl(pr: GithubPrDetails): string {
   return `${pr.url}/files`;
 }
 
-function OpenOnGithub({ pr, label = "Open on GitHub" }: { pr: GithubPrDetails; label?: string }) {
+function OpenOnGithub({ pr, label }: { pr: GithubPrDetails; label?: string }) {
   return (
     <Button
       variant="link"
@@ -27,7 +28,7 @@ function OpenOnGithub({ pr, label = "Open on GitHub" }: { pr: GithubPrDetails; l
       className="h-auto px-0 text-2xs"
       onClick={() => platform.openExternal(filesUrl(pr))}
     >
-      {label} <ExternalLink className="size-3" />
+      {label ?? `Open on ${hostOfUrl(pr.url)}`} <ExternalLink className="size-3" />
     </Button>
   );
 }
@@ -110,8 +111,8 @@ export function PrFiles({
       </div>
       {truncated && (
         <p className="flex flex-wrap items-center gap-x-2 text-2xs text-muted-foreground">
-          GitHub lists the first {pr.files.length} of {pr.changedFiles} files.
-          <OpenOnGithub pr={pr} label="See the rest on GitHub" />
+          {hostOfUrl(pr.url)} lists the first {pr.files.length} of {pr.changedFiles} files.
+          <OpenOnGithub pr={pr} label={`See the rest on ${hostOfUrl(pr.url)}`} />
         </p>
       )}
     </div>
@@ -194,7 +195,7 @@ function FileDiffBody({
     ? "This file is no longer in the pull request's latest diff."
     : file.status === "renamed" && file.additions + file.deletions === 0
       ? "Renamed without content changes."
-      : "GitHub shows no diff for this file (binary, empty or too large).";
+      : `${hostOfUrl(pr.url)} shows no diff for this file (binary, empty or too large).`;
   return (
     <DiffNote>
       {message}

@@ -83,7 +83,7 @@ function criteriaList(criteria: readonly string[]): string {
 
 function issueLine(item: FactoryItem): string {
   return item.issue
-    ? `GitHub issue #${item.issue.number} (${item.issue.url}): **${item.title}**`
+    ? `Issue #${item.issue.number} (${item.issue.url}): **${item.title}**`
     : `**${item.title}**`;
 }
 
@@ -365,7 +365,7 @@ export function fixPrompt(
 /** Why the builder is asked to rebase, completing "your pull request #N …". */
 export const REBASE_WHY = {
   conflicts: (branch: string) =>
-    `has merge conflicts with \`${branch}\` (another change merged first), so GitHub runs no CI on it and it can't merge.`,
+    `has merge conflicts with \`${branch}\` (another change merged first), so CI doesn't run on it and it can't merge.`,
   worktree:
     "is in verification and your worktree had been cleaned up; this message brings it back, because the factory's audit runs there.",
 } as const;

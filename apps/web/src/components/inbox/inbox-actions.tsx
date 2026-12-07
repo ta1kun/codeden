@@ -89,7 +89,7 @@ export function InboxActions({ item }: { item: InboxItem }) {
       const prId = prIdOf(item);
       if (!prId) throw new Error("This item has no pull request");
       const res = await client.github.merge(prId, { method: "squash" });
-      if (!res.merged) throw new Error("GitHub did not merge the pull request");
+      if (!res.merged) throw new Error("The repository host did not merge the pull request");
       return res;
     },
     onError: (e) => toast.error("Couldn't merge", { description: e.message }),

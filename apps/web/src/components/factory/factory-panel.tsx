@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useClient } from "@/lib/api";
 import { factoryKeys, useFactoryStatus } from "@/lib/factory";
+import { hostName } from "@/lib/forge-host";
 import { ago, compact, usd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AutonomyDialog, ExperimentalBadge } from "./autonomy-dialog";
@@ -131,7 +132,7 @@ export function FactoryPanel({ project }: { project: Project }) {
           <div className="text-2xs text-muted-foreground">
             {f.mode === "dark_factory"
               ? "The scout and trusted issues feed the pipelines; "
-              : "Trusted GitHub issues feed the pipelines; "}
+              : `Trusted ${hostName(project)} issues feed the pipelines; `}
             {f.limits.autoMerge
               ? "CodeDen merges when every check passes."
               : "you merge the pull requests."}
@@ -285,7 +286,7 @@ export function FactoryPanel({ project }: { project: Project }) {
           {[f.githubLogin, ...f.limits.trustedAuthors]
             .filter(Boolean)
             .map((l) => `@${l}`)
-            .join(", ") || "the GitHub account"}{" "}
+            .join(", ") || `the ${hostName(project)} account`}{" "}
           · auto-merge {f.limits.autoMerge ? "on" : "off"} · protected:{" "}
           {f.limits.protectedPaths.join(", ") || "from the vision"} · deploys{" "}
           {f.limits.allowDeploys ? "allowed" : "off"} · CI{" "}

@@ -21,7 +21,7 @@ export function githubProject(services: AppServices, projectId: string): Project
   const project = projectFor(services, projectId);
   if (project.kind !== "github") {
     throw new ToolError(
-      `${project.name} is a local project without a GitHub remote: no issues or PRs.`,
+      `${project.name} is a local project without a GitHub or Gitea repository: no issues or PRs.`,
     );
   }
   return project;

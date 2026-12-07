@@ -27,7 +27,7 @@ export const factoryPlanRound = defineTool({
 export const factoryFileIssue = defineTool({
   name: "factory_file_issue",
   description:
-    "File one improvement as a GitHub issue for the software factory: its type (bug, feature or docs, which picks the pipeline), a clear title, the body (what and why, grounded in the vision), testable acceptance criteria, a priority, and the finding ids it covers. It is queued for an agent straight away. Limited per round.",
+    "File one improvement as an issue (on the project's GitHub or Gitea) for the software factory: its type (bug, feature or docs, which picks the pipeline), a clear title, the body (what and why, grounded in the vision), testable acceptance criteria, a priority, and the finding ids it covers. It is queued for an agent straight away. Limited per round.",
   roles: ["agent"],
   scope: "session",
   alwaysLoad: true,

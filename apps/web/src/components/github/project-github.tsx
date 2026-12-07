@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Skeleton } from "@/components/ui/skeleton";
 import { useClient } from "@/lib/api";
 import type { GithubState } from "@/lib/api/feature-apis";
+import { hostName } from "@/lib/forge-host";
 import { ago } from "@/lib/format";
 import { platform } from "@/lib/platform";
 import { cn } from "@/lib/utils";
@@ -129,7 +130,9 @@ export function ProjectGithub({ project }: { project: Project }) {
     return <LocalRepositoryHint project={project} />;
   }
   const connection = prs.data?.connection ?? issues.data?.connection;
-  if (connection && !connection.connected) return <GithubUnavailable connection={connection} />;
+  if (connection && !connection.connected) {
+    return <GithubUnavailable connection={connection} host={hostName(project)} />;
+  }
   const syncStatus = prs.data?.sync;
 
   return (

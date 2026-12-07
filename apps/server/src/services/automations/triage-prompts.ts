@@ -43,7 +43,7 @@ export function triageRequestText(opts: {
       : "   Do not close the issue.",
     "4. Then call report_triage with the issue number, the decision and a two-sentence summary.",
     opts.canStart
-      ? "   For ready issues by trusted authors (the project's trusted authors, the account CodeDen uses on GitHub, or people with write access to the repository) CodeDen starts an agent session automatically; for anyone else's it asks the user. Do not call start_session yourself."
+      ? "   For ready issues by trusted authors (the project's trusted authors, the account CodeDen uses on the repository host, or people with write access to the repository) CodeDen starts an agent session automatically; for anyone else's it asks the user. Do not call start_session yourself."
       : "   For ready issues CodeDen asks the user whether to take it on; do not call start_session yourself.",
     "Decide the classification yourself and don't call ask_user: nobody answers during a triage run, and a run that waits never reports. When you can't tell, choose needs_info or unsafe and say why in the summary.",
     UNTRUSTED_INPUT,
