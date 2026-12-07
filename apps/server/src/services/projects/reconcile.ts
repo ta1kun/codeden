@@ -171,7 +171,14 @@ function reconcileRemote(
       `Found a git repository on ${detected.defaultBranch}; still no GitHub remote on origin${elsewhere}`,
     );
   }
-  return keep("unchanged", `Still no GitHub remote on origin${elsewhere}`);
+  if (detected.remoteUrl) {
+    // Another host isn't a missing GitHub remote: say where to pick it.
+    return keep(
+      "unchanged",
+      `origin is ${detected.remoteUrl}, not on GitHub. For a Gitea or Forgejo server, pick it in Settings → Repository host`,
+    );
+  }
+  return keep("unchanged", "Still no GitHub remote on origin");
 }
 
 /**
