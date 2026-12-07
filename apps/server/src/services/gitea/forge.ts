@@ -6,6 +6,7 @@ import type { RestIssue } from "../github/diff";
 import type { CompareFile, Forge, RestComment } from "../github/forge";
 import type { FetchedPr } from "../github/graphql";
 import type { PrFileList, PrInfo } from "../github/pr-files";
+import * as attachments from "./attachments";
 import type { GiteaClient } from "./client";
 import * as factoryOps from "./forge-factory";
 import { ensureLabelIds, labelIds } from "./labels";
@@ -38,10 +39,18 @@ const path = (repo: GitHubRepo, rest = "") =>
  * A Gitea (or Forgejo) server behind the forge seam (§9 Forges), with the user's Gitea CLI login.
  * Answers are mapped to the GitHub shapes (`mapping.ts`). Trust fails closed: an author's write
  * access comes from the repository's collaborator permission, and any error or unknown answer
- * means no access. No evidence branch: `attach_evidence` is GitHub-only.
+ * means no access. No evidence branch: evidence files are attachments of the evidence comment.
  */
 export class GiteaForge implements Forge {
   readonly evidence = false;
+
+  attachToComment(repo: GitHubRepo, commentId: number, file: { name: string; bytes: Buffer }) {
+    return attachments.attachToComment(this.client, repo, commentId, file);
+  }
+
+  editComment(repo: GitHubRepo, commentId: number, body: string) {
+    return attachments.editComment(this.client, repo, commentId, body);
+  }
   private readonly permissions = new Map<string, { value: GithubAuthorAssociation; at: number }>();
 
   constructor(

@@ -10,6 +10,7 @@ import { sessionWorkdir } from "../sessions/workdir";
 import { readOutgoingFile } from "../workspace-fs/outgoing";
 import type { WorkspaceFs } from "../workspace-fs/workspace-fs";
 
+import { attachToComment } from "./attach-comment";
 import { commitEvidence, type EvidenceFile, evidenceComment, evidenceFileNames } from "./evidence";
 import { type ForgeSource, forgeFor } from "./forge";
 import { commentOnIssue } from "./issues";
@@ -38,6 +39,8 @@ export interface AttachEvidenceResult {
   commentUrl: string;
   commit: string | null;
   files: Array<{ name: string; url: string }>;
+  /** Files the host refused (attachments off, type not allowed, too large), with its reason. */
+  refused?: Array<{ name: string; reason: string }>;
 }
 
 export const MAX_EVIDENCE_FILES = 10;
@@ -140,7 +143,7 @@ function readLocalEvidence(
 /**
  * `attach_evidence` (§9): commit files to `codeden/evidence` under `<pr-N|issue-N>/<session>/`
  * and post one comment that embeds them (images inline) with the summary and test output. A
- * forge without the evidence branch (Gitea) takes the summary and test output only.
+ * forge without the evidence branch (Gitea) attaches the files to the comment itself.
  */
 export async function attachEvidence(
   source: ForgeSource,
@@ -162,15 +165,15 @@ export async function attachEvidence(
     throw badRequest("This session has no pull request or issue yet; pass target", "no_target");
   }
   const forge = forgeFor(source, repo);
-  if (!forge.evidence && (input.files ?? []).length > 0) {
-    throw conflict(
-      "Gitea projects have no evidence branch, so files and screenshots can't be attached: describe them in the pull request instead. A summary and test output can still be attached.",
-      "evidence_unavailable",
-    );
-  }
   const files = await readEvidence(session, artifacts, input.files ?? [], home, remote);
   if (files.length === 0 && !input.summary && !input.testOutput) {
     throw badRequest("Pass files, a summary or test output");
+  }
+  if (!forge.evidence) {
+    if (!forge.attachToComment || !forge.editComment) {
+      throw conflict("This host can't take evidence files", "evidence_unavailable");
+    }
+    return attachToComment(forge, repo, session, target, files, input);
   }
   const folder = `${target.kind}-${target.number}/${session.id}`;
   const published =

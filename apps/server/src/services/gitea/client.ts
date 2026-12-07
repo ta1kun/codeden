@@ -18,6 +18,8 @@ export interface GiteaRequest {
   body?: unknown;
   /** Read the body as text (diffs) instead of JSON. */
   text?: boolean;
+  /** A multipart body (file uploads), instead of `body`. */
+  form?: FormData;
 }
 
 /** Items per page: Gitea's default maximum. */
@@ -101,6 +103,8 @@ export class GiteaClient {
           ...(req.body !== undefined ? { "content-type": "application/json" } : {}),
         },
         ...(req.body !== undefined ? { body: JSON.stringify(req.body) } : {}),
+        // fetch sets the multipart boundary itself.
+        ...(req.form ? { body: req.form } : {}),
         redirect: "error",
       });
     } catch (error) {
