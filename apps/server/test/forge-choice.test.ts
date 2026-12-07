@@ -78,7 +78,10 @@ describe("the forge is the user's choice", () => {
     };
     walk(join(import.meta.dirname, "../src/mcp"));
     for (const file of files) {
-      expect(readFileSync(file, "utf8"), file).not.toMatch(/setForge|applyForgeChoice|\/forge\b/);
+      // The route's path (`/forge` ending a string), not modules named `forge-…`.
+      expect(readFileSync(file, "utf8"), file).not.toMatch(
+        /setForge|applyForgeChoice|\/forge["'`]/,
+      );
     }
   });
 

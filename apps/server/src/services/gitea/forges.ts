@@ -1,8 +1,8 @@
 import type { Exec } from "../exec";
+import { GiteaAuth } from "./auth";
 import { GiteaClient } from "./client";
 import { GiteaForge } from "./forge";
 import { type GiteaRemote, matchGiteaRemote } from "./remote";
-import { TeaAuth } from "./tea";
 
 export interface GiteaForgesDeps {
   exec: Exec;
@@ -12,15 +12,15 @@ export interface GiteaForgesDeps {
 
 /**
  * The Gitea servers CodeDen talks to (§9 Forges), one forge per server URL, all with the user's
- * `tea` logins. A project names its server (the URL of the login the user picked it with); a
+ * Gitea CLI logins (`gt`, else `tea`). A project names its server (the URL of the login the user picked it with); a
  * token only ever goes to the server of the login it belongs to.
  */
 export class GiteaForges {
-  readonly auth: TeaAuth;
+  readonly auth: GiteaAuth;
   private readonly forges = new Map<string, GiteaForge>();
 
   constructor(private readonly deps: GiteaForgesDeps) {
-    this.auth = new TeaAuth({ exec: deps.exec });
+    this.auth = new GiteaAuth({ exec: deps.exec });
   }
 
   forge(serverUrl: string): GiteaForge {
@@ -35,7 +35,7 @@ export class GiteaForges {
     return forge;
   }
 
-  /** The repository a remote names on one of the user's `tea` servers, if any. */
+  /** The repository a remote names on one of the user's Gitea CLI servers, if any. */
   async match(remoteUrl: string | null): Promise<GiteaRemote | null> {
     if (!remoteUrl) return null;
     return matchGiteaRemote(remoteUrl, await this.auth.list());

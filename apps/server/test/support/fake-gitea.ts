@@ -62,13 +62,53 @@ const ok = (stdout: string): ExecResult => ({
   path: "/usr/bin/tea",
 });
 
+const NOT_FOUND: ExecResult = {
+  code: null,
+  stdout: "",
+  stderr: "",
+  notFound: true,
+  timedOut: false,
+  path: null,
+};
+
+/**
+ * A `gt` (gitea-cli) with one active account on `SERVER` (plus an inactive one); `tokens` are
+ * handed out in turn. With `tea`, both CLIs are installed. Other commands are not found.
+ */
+export function fakeGt(
+  tokens: string[] = [TOKEN],
+  opts: { tea?: ReturnType<typeof fakeTea> } = {},
+) {
+  const calls: Array<{ command: string; args: string[] }> = [];
+  let next = 0;
+  const exec: Exec = async (command, args, execOpts) => {
+    calls.push({ command, args });
+    if (command === "tea" && opts.tea) return opts.tea.exec(command, args, execOpts);
+    if (command !== "gt") return NOT_FOUND;
+    const words = args.filter((a) => a !== "--no-input");
+    if (words[0] === "auth" && words[1] === "status") {
+      return ok(
+        JSON.stringify([
+          { host: `${SERVER}/`, user: "ana", active: true, credential_available: true },
+          { host: SERVER, user: "old", active: false, credential_available: true },
+        ]),
+      );
+    }
+    if (words.join(" ") === `auth token --host ${SERVER} --user ana`) {
+      return ok(`${tokens[Math.min(next++, tokens.length - 1)]}\n`);
+    }
+    return { ...ok(""), code: 4 };
+  };
+  return { exec, calls };
+}
+
 /** A `tea` with one login for `SERVER`; `tokens` are handed out in turn (the last one repeats). */
 export function fakeTea(tokens: string[] = [TOKEN]) {
   const calls: Array<{ args: string[]; input?: string }> = [];
   let next = 0;
   const exec: Exec = async (command, args, opts) => {
     calls.push({ args, input: opts?.input });
-    if (command !== "tea") return { ...ok(""), code: 1 };
+    if (command !== "tea") return NOT_FOUND;
     if (args[0] === "login" && args[1] === "list") {
       return ok(
         JSON.stringify([
