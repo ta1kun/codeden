@@ -21,7 +21,7 @@ import { githubIssues } from "../../db/schema";
 import { badRequest, conflict } from "../errors";
 import type { FactoryGithub } from "../factory/github-port";
 import { hasWriteAccess, isTrustedAuthor, trustedLogins } from "../factory/trust";
-import { repoWebUrl } from "../github/forge-cli";
+import { hostOf, repoWebUrl } from "../github/forge-cli";
 import { rowToIssue } from "../github/rows";
 import type { InboxService } from "../inbox-service";
 import type { OrchestrationService } from "../orchestration/orchestration-service";
@@ -70,11 +70,11 @@ function policyOf(automation: Automation | undefined): TriagePolicy {
 }
 
 /** What the inbox item says when the author is not trusted. */
-function untrustedNote({ author, checked }: AuthorTrust): string {
+function untrustedNote({ author, checked }: AuthorTrust, host = "GitHub"): string {
   const who = author ? `@${author}` : "an unknown author";
   return checked
     ? `Opened by ${who}, who has no write access to the repository and is not a trusted author, so CodeDen won't start work on it without you.`
-    : `Opened by ${who}, who is not a trusted author. CodeDen couldn't check their write access on GitHub, so it won't start work on it without you.`;
+    : `Opened by ${who}, who is not a trusted author. CodeDen couldn't check their write access on ${host}, so it won't start work on it without you.`;
 }
 
 /**
@@ -145,7 +145,9 @@ export class TriageService {
       title: `Should I take this on? #${issue.number} ${issue.title ?? ""}`.trim(),
       body: trust.trusted
         ? report.summary
-        : [report.summary, untrustedNote(trust)].filter((s) => s !== "").join("\n\n"),
+        : [report.summary, untrustedNote(trust, hostOf(project))]
+            .filter((s) => s !== "")
+            .join("\n\n"),
       projectId: project.id,
       sessionId: null,
       threadId: null,

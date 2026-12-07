@@ -9,8 +9,10 @@ import {
   lessonKey,
 } from "@codeden/contracts";
 import { notFound } from "../errors";
+import { hostOf } from "../github/forge-cli";
 import { commentersText, untrustedCommenters } from "./comment-trust";
 import type { FactoryContext } from "./context";
+import { projectOf } from "./context";
 import { localDay } from "./policy";
 import type { BriefLessons } from "./prompts";
 
@@ -85,7 +87,7 @@ export async function keepLessons(
     lessons.length === 1 ? "Its lesson wasn't" : `Its ${lessons.length} lessons weren't`;
   const dropped =
     untrusted === null
-      ? `${count} kept: GitHub couldn't be read to check who commented on the work`
+      ? `${count} kept: ${hostOf(projectOf(ctx, item.projectId))} couldn't be read to check who commented on the work`
       : untrusted.length > 0
         ? `${count} kept: ${commentersText(untrusted)} commented without the project's trust, and a lesson reaches every later brief`
         : null;

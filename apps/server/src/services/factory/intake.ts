@@ -7,6 +7,7 @@ import type {
   WorkType,
 } from "@codeden/contracts";
 import { errorMessage } from "../errors";
+import { hostOf } from "../github/forge-cli";
 import { classifyIssue, TYPE_LABEL } from "./classify";
 import type { FactoryContext } from "./context";
 import { issueHeld, itemHeld } from "./hold";
@@ -100,7 +101,7 @@ export async function intakeIssues(
       ctx.store.updateItem(item.id, (i) => ({
         ...i,
         stage: "rejected",
-        reason: "The issue was closed on GitHub",
+        reason: `The issue was closed on ${hostOf(project)}`,
         finishedAt: ctx.now().toISOString(),
       }));
     } else if (isTrustedAuthor(item.author, trusted)) {
