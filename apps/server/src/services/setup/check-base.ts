@@ -56,9 +56,9 @@ export function installFix(id: SetupToolId, platform: NodeJS.Platform): SetupCom
         kind: "install",
         command:
           platform === "darwin"
-            ? "brew install tea"
-            : "See https://gitea.com/gitea/tea#installation",
-        url: "https://gitea.com/gitea/tea",
+            ? "brew install gitea-cli"
+            : "Install gitea-cli (command gt): see https://gitea.com/gitea/cli#installation",
+        url: "https://gitea.com/gitea/cli",
       };
     case "git":
       return {
