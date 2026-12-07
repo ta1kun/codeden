@@ -1,12 +1,13 @@
 import { CODEDEN_VERSION } from "@codeden/contracts";
 import { errorMessage, ServiceError } from "../errors";
 import { GithubNotConnectedError, GithubRateLimitError } from "../github/client";
-import type { GiteaToken, TeaAuth } from "./tea";
+import type { GiteaAuth, GiteaToken } from "./auth";
+import type { GiteaCliName } from "./cli";
 
 export interface GiteaClientDeps {
-  /** Web root of the server (the `tea` login's URL); the API is under `/api/v1`. */
+  /** Web root of the server (its Gitea CLI login's URL); the API is under `/api/v1`. */
   serverUrl: string;
-  auth: TeaAuth;
+  auth: GiteaAuth;
   /** `fetch` (tests pass a fake Gitea). */
   fetch?: typeof fetch;
 }
@@ -23,8 +24,8 @@ export interface GiteaRequest {
 export const PAGE_SIZE = 50;
 
 /**
- * Gitea's REST API with the user's `tea` login (§9 Forges): the token comes from `TeaAuth` on
- * every call and is only ever sent to the login's own server. A 401 asks `tea` once more;
+ * Gitea's REST API with the user's Gitea CLI login (§9 Forges): the token comes from `GiteaAuth` on
+ * every call and is only ever sent to the login's own server. A 401 asks the CLI once more;
  * failures become the same `ServiceError` codes the GitHub client uses (`github_not_found`,
  * `github_conflict`, ...), so callers handle both forges alike.
  */
@@ -43,20 +44,32 @@ export class GiteaClient {
       return await this.send<T>(path, req, token);
     } catch (error) {
       if (!(error instanceof Unauthorized)) throw error;
-      // The token was revoked or the login changed: ask `tea` again once.
+      // The token was revoked or the login changed: ask the CLI again once.
       this.deps.auth.invalidate(this.serverUrl, token);
       const fresh = await this.deps.auth.token(this.serverUrl);
-      if (!fresh || fresh.value === token.value) throw rejected(this.serverUrl);
+      if (!fresh || fresh.value === token.value) throw await this.rejected();
       try {
         return await this.send<T>(path, req, fresh);
       } catch (retryError) {
         if (retryError instanceof Unauthorized) {
           this.deps.auth.invalidate(this.serverUrl, fresh);
-          throw rejected(this.serverUrl);
+          throw await this.rejected();
         }
         throw retryError;
       }
     }
+  }
+
+  /** The Gitea CLI whose login the client uses (null when none is installed). */
+  cli(): Promise<GiteaCliName | null> {
+    return this.deps.auth.cli();
+  }
+
+  private async rejected(): Promise<GithubNotConnectedError> {
+    const login = await this.deps.auth.loginCommand(this.serverUrl);
+    return new GithubNotConnectedError(
+      `${this.serverUrl} rejected the token of your Gitea CLI login. Run \`${login}\` again.`,
+    );
   }
 
   /** Every page of a list (up to `maxPages`), oldest page first. */
@@ -109,12 +122,8 @@ export class GiteaClient {
 class Unauthorized extends Error {}
 
 function notConnected(reason: string | null): GithubNotConnectedError {
-  return new GithubNotConnectedError(reason ?? "Gitea is not connected. Run `tea login add`.");
-}
-
-function rejected(serverUrl: string): GithubNotConnectedError {
   return new GithubNotConnectedError(
-    `${serverUrl} rejected the token of your tea login. Run \`tea login add\` again.`,
+    reason ?? "Gitea is not connected: log in with the Gitea CLI.",
   );
 }
 

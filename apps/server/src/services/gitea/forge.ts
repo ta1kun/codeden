@@ -35,7 +35,7 @@ const path = (repo: GitHubRepo, rest = "") =>
   `/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.repo)}${rest}`;
 
 /**
- * A Gitea (or Forgejo) server behind the forge seam (§9 Forges), with the user's `tea` login.
+ * A Gitea (or Forgejo) server behind the forge seam (§9 Forges), with the user's Gitea CLI login.
  * Answers are mapped to the GitHub shapes (`mapping.ts`). Trust fails closed: an author's write
  * access comes from the repository's collaborator permission, and any error or unknown answer
  * means no access. No evidence branch: `attach_evidence` is GitHub-only.
@@ -53,7 +53,8 @@ export class GiteaForge implements Forge {
     try {
       const user = await this.client.request<{ login?: string; username?: string }>("/user");
       const login = loginOf(user);
-      return { connected: true, source: "tea", login, message: null };
+      const source = (await this.client.cli()) ?? "gt";
+      return { connected: true, source, login, message: null };
     } catch (error) {
       const message = error instanceof ServiceError ? error.message : errorMessage(error);
       return { connected: false, source: null, login: null, message };
@@ -62,7 +63,7 @@ export class GiteaForge implements Forge {
 
   /**
    * The login of the account the token belongs to, read with each PR read (`FetchedPr.viewer`),
-   * never remembered: a new `tea` login to another account can't leave the old one trusted.
+   * never remembered: a new CLI login to another account can't leave the old one trusted.
    * Null when Gitea doesn't say.
    */
   async viewer(): Promise<string | null> {

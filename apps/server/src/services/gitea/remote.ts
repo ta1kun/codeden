@@ -1,12 +1,12 @@
 /**
- * Gitea remotes (§9 Forges): which of the user's `tea` logins a git `origin` belongs to, and the
+ * Gitea remotes (§9 Forges): which of the user's Gitea CLI logins a git `origin` belongs to, and the
  * repository it names. Self-hosted servers live on any host, on a port, and under a sub-path
  * (`https://example.com/git/owner/repo.git`); ssh remotes use the login's ssh host and usually
  * no sub-path (`ssh://git@git.example.com:2222/owner/repo.git`, `git@git.example.com:owner/repo`).
  */
 
-/** A `tea` login, as `tea login list -o json` lists it. Never carries the token. */
-export interface TeaLogin {
+/** A Gitea CLI login (`gt` account or `tea` login), as the CLI lists it. Never carries the token. */
+export interface GiteaLogin {
   name: string;
   /** Web root of the server, with any sub-path (`https://example.com/git`). */
   url: string;
@@ -64,7 +64,7 @@ function ownerRepo(segments: string[]): { owner: string; repo: string } | null {
 
 /** The login's server: host, port and sub-path; null when its URL isn't http(s). */
 function loginServer(
-  login: TeaLogin,
+  login: GiteaLogin,
 ): { hostname: string; port: string | null; base: string[] } | null {
   try {
     const url = new URL(login.url);
@@ -80,7 +80,7 @@ function loginServer(
 }
 
 /** The login's ssh host and port (`host` or `host:port`); defaults to the URL's host. */
-function sshServer(login: TeaLogin, fallback: string): { hostname: string; port: string | null } {
+function sshServer(login: GiteaLogin, fallback: string): { hostname: string; port: string | null } {
   const raw = (login.sshHost ?? "").trim().replace(/^[^@]+@/, "");
   if (!raw) return { hostname: fallback, port: null };
   const m = /^\[?([^\]]+?)\]?(?::(\d+))?$/.exec(raw);
@@ -106,7 +106,7 @@ export interface GiteaRemote {
  * on its ssh host (or URL host), with or without the sub-path. The server is always the login's
  * own URL, never something read from the remote.
  */
-export function matchGiteaRemote(remoteUrl: string, logins: TeaLogin[]): GiteaRemote | null {
+export function matchGiteaRemote(remoteUrl: string, logins: GiteaLogin[]): GiteaRemote | null {
   const remote = parseRemote(remoteUrl);
   if (!remote) return null;
   for (const login of logins) {

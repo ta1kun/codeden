@@ -305,7 +305,7 @@ export function reviewerPrompt(
   const cli = forgeCli(forge);
   const offline =
     forge === "gitea"
-      ? "Do not use the network for git or Gitea (no `tea`, no fetch)"
+      ? `Do not use the network for git or Gitea (no \`${cli.name}\`, no fetch)`
       : "Do not use the network for git or GitHub (no `gh`, no fetch)";
   const read = localBase
     ? `You are in the author's worktree, on the PR branch. Read the change locally and offline: \`git diff ${localBase}...HEAD\`, \`git log --oneline ${localBase}..HEAD\`, and the code around it; run the tests. ${offline}; installing the project's dependencies is fine. Do not modify tracked files, commit or push.`
