@@ -78,7 +78,7 @@ export function applyForgeChoice(
       kind: "github",
       github,
       defaultBranch: project.defaultBranch ?? github.defaultBranch,
-      // Docker sandboxes clone from GitHub.
+      // Sandboxes made for the old host cloned from it: the user picks Docker again for this one.
       execution: { backend: "local" },
     };
   }

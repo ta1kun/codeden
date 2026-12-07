@@ -21,7 +21,7 @@ type MockProjectApi = Pick<
 >;
 
 const NOT_GITHUB =
-  "Docker sandboxes need a GitHub project: each container clones the repository from GitHub";
+  "Docker sandboxes need a GitHub project or a Gitea project: each container clones the repository from its host";
 
 /** The mock machine has Docker; a local project still can't use it. */
 function mockBackends(project?: Project): BackendStatus[] {

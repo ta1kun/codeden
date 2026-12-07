@@ -254,10 +254,15 @@ export function createServices(opts: ServicesOptions): AppServices {
     return sessions.respond(sessionId, { requestId, response });
   });
   // Runners that don't share this disk clone the project and get git credentials per operation
-  // (§9.2). The token is read when an operation needs it, from the GitHub connection below.
+  // (§9.2). The token is read when an operation needs it, from the GitHub connection below or
+  // the Gitea CLI login of a Gitea project's own server.
   const gitBroker =
     opts.gitBroker ??
-    createGitBroker({ exec, token: async () => (await github.auth.token())?.value ?? null });
+    createGitBroker({
+      exec,
+      token: async () => (await github.auth.token())?.value ?? null,
+      giteaToken: async (serverUrl) => (await gitea.auth.token(serverUrl))?.value ?? null,
+    });
   const launcher = new SessionLauncher({
     repo: sessionRepo,
     projects,

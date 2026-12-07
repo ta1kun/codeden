@@ -29,7 +29,7 @@ export type ProjectExecution = z.infer<typeof ProjectExecution>;
  * - `not_found`: its tool isn't installed (no `docker` on PATH);
  * - `daemon_down`: the tool is there but its daemon can't be reached;
  * - `too_old`: the daemon is older than CodeDen supports;
- * - `unsupported_project`: the project can't use it (Docker needs a GitHub project to clone);
+ * - `unsupported_project`: the project can't use it (Docker needs a GitHub project, or a Gitea project on an https server a container can reach, to clone);
  * - `detect_failed`: anything else; `reason` says what.
  */
 export const BackendStatusCode = z.enum([
