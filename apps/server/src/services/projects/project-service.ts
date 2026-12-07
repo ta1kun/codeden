@@ -9,7 +9,6 @@ import {
   type DisconnectGithubResponse,
   FactoryLimits,
   isFactoryMode,
-  onGithub,
   type Project,
   type ProjectDetection,
   type ProjectForgeChoice,
@@ -26,6 +25,7 @@ import { projects, sessions } from "../../db/schema";
 import type { EventStore } from "../../events/store";
 import { badRequest, conflict, notFound, ServiceError } from "../errors";
 import type { Exec } from "../exec";
+import { sandboxRefusal } from "../git-broker";
 import {
   detectPlainFolder,
   detectProject,
@@ -190,12 +190,8 @@ export class ProjectService {
     if (patch.agentCiEnv !== undefined) next.agentCiEnv = patch.agentCiEnv;
     // Applies to sessions started from now on; running ones stay where they run.
     if (patch.execution !== undefined) {
-      if (patch.execution.backend === "docker" && !onGithub(current)) {
-        throw badRequest(
-          "Docker sandboxes need a GitHub project: each container clones the repository from GitHub",
-          "backend_unavailable",
-        );
-      }
+      const refusal = patch.execution.backend === "docker" ? sandboxRefusal(current) : null;
+      if (refusal) throw badRequest(refusal, "backend_unavailable");
       next.execution = { backend: patch.execution.backend };
     }
     this.deps.store.append([

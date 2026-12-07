@@ -61,7 +61,11 @@ export async function prepareCloneWorkspace(
     (req.mode === "worktree"
       ? `codeden/${slugWords(session.title ?? session.purpose, 5, 40)}-${session.id.slice(0, 4)}`
       : baseRef);
-  const credential = await git.credentialFor(runner, remoteUrl);
+  const credential = await git.credentialFor(
+    runner,
+    remoteUrl,
+    project.kind === "github" ? project.github : undefined,
+  );
   const result = await runner.request(
     {
       name: "workspace.prepare",

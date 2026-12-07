@@ -2,7 +2,6 @@ import { randomBytes } from "node:crypto";
 import {
   type BackendStatus,
   CODEDEN_VERSION,
-  onGithub,
   type Project,
   type ProjectExecutionBackend,
   type ProviderInfo,
@@ -17,6 +16,7 @@ import type { Db } from "../db/client";
 import { findRunnerByRunnerId, listRunnerRecords } from "../events/runner-projection";
 import type { RunnerHub } from "../runner/hub";
 import { errorMessage, ServiceError } from "../services/errors";
+import { sandboxRefusal } from "../services/git-broker";
 import type { RunnerPort } from "../services/runner-port";
 import { BackendError, type ExecutionBackend } from "./backend";
 import { checkClone, deletedMessage, keptOutcome } from "./clone-check";
@@ -61,9 +61,6 @@ export const DEFAULT_SANDBOX_LIMITS = { cpus: 2, memoryMb: 4096 };
 /** Why a provider that needs credentials can't start in a container yet (§14, phase 4b). */
 export const CREDENTIALS_UNAVAILABLE =
   "Provider sign-in in containers isn't available yet (phase 4b)";
-
-const NOT_GITHUB =
-  "Docker sandboxes need a GitHub project: each container clones the repository from GitHub";
 
 /** Poll until `done` or the deadline; true when `done` came true. */
 async function waitFor(done: () => boolean, ms: number): Promise<boolean> {
@@ -133,9 +130,9 @@ export class SandboxService {
         fix: null,
       }),
     );
-    if (status.available && project && !onGithub(project)) {
-      return { ...status, available: false, code: "unsupported_project", reason: NOT_GITHUB };
-    }
+    const refusal = status.available && project ? sandboxRefusal(project) : null;
+    if (refusal)
+      return { ...status, available: false, code: "unsupported_project", reason: refusal };
     return status;
   }
 
@@ -155,13 +152,15 @@ export class SandboxService {
   }
 
   /**
-   * Refuse a new session that can't run in its project's sandbox: a project that isn't on GitHub,
+   * Refuse a new session that can't run in its project's sandbox: a project not on GitHub or on an
+   * https Gitea server a container can reach,
    * or a provider that needs credentials (none reach containers yet). A provider the home runner
    * hasn't loaded is checked again when the session starts.
    */
   assertStartable(role: Role, project: Project | null, provider: ProviderInfo | undefined): void {
     if (!project || !this.sandboxed(role, project)) return;
-    if (!onGithub(project)) throw new ServiceError(400, "backend_unavailable", NOT_GITHUB);
+    const refusal = sandboxRefusal(project);
+    if (refusal) throw new ServiceError(400, "backend_unavailable", refusal);
     if (provider && !provider.capabilities.credentialFree) {
       throw new ServiceError(400, "sandbox_credentials_unavailable", CREDENTIALS_UNAVAILABLE);
     }
