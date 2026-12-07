@@ -45,7 +45,7 @@ function setup(assets: (name: string) => { status?: number; body?: unknown }) {
 }
 
 const edited = (gitea: ReturnType<typeof fakeGitea>) =>
-  (gitea.requests.find((r) => r.method === "PATCH")?.body as { body: string }).body;
+  (gitea.requests.find((r) => r.method === "PATCH")?.body as { body: string } | undefined)?.body;
 
 describe("attach_evidence on Gitea", () => {
   it("attaches files to the comment: images inline, other files linked", async () => {
