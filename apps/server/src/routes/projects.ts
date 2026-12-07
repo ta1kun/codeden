@@ -2,6 +2,7 @@ import {
   ArchivedSessionsQuery,
   CreateProjectRequest,
   checksOf,
+  DetectFolderRequest,
   type ProjectChecksResponse,
   ProjectCommandsQuery,
   ReorderProjectsRequest,
@@ -36,6 +37,9 @@ export function projectRoutes(s: AppServices) {
     )
     .post("/", jsonBody(CreateProjectRequest), async (c) =>
       c.json(await s.projects.create(c.req.valid("json")), 201),
+    )
+    .post("/detect", jsonBody(DetectFolderRequest), async (c) =>
+      c.json(await s.projects.detectFolder(c.req.valid("json").path)),
     )
     .put("/order", jsonBody(ReorderProjectsRequest), (c) =>
       c.json({ projects: s.projects.reorder(c.req.valid("json").projectIds) }),
