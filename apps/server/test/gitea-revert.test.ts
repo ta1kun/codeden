@@ -102,7 +102,7 @@ describe("automatic revert on Gitea", () => {
       (r) => r.method === "POST" && r.url.pathname.endsWith("/contents"),
     );
     expect(change?.body).toMatchObject({ branch: "main", new_branch: "codeden/revert-12-mmmmmmm" });
-    expect((change?.body as { files: unknown[] }).files).toEqual([
+    expect((change?.body as { files: unknown[] } | undefined)?.files).toEqual([
       {
         operation: "update",
         path: "logo.png",
