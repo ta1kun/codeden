@@ -135,7 +135,7 @@ Full details: [Security](docs/security.md). To report a vulnerability, see [SECU
 - **Node.js 24 or newer** (not needed for the desktop app)
 - **git**, with your name and email set
 - **At least one coding agent**, installed and signed in (see the table above)
-- *Optional:* the **GitHub CLI** (`gh auth login`) for issues, pull requests and the factories, or the **Gitea CLI** (`tea login add`) for a Gitea or Forgejo server ([GitHub and Gitea](docs/github.md))
+- *Optional:* the **GitHub CLI** (`gh auth login`) for issues, pull requests and the factories, or the **Gitea CLI** (`gt auth login --host https://<server> --oauth`, package `gitea-cli`) for a Gitea or Forgejo server ([GitHub and Gitea](docs/github.md))
 - *Optional:* **Chrome or Edge** for the built-in browser
 
 **Run it**

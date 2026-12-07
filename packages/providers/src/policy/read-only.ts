@@ -1,4 +1,5 @@
 import { gitDenial } from "./read-only-git";
+import { gtDenial } from "./read-only-gt";
 import { groupingDenial, optionSensitive, writingOptionDenial } from "./read-only-options";
 import { ghDenial, sedDenial, teaDenial } from "./read-only-tools";
 import { parseShellWords, redirectsToFile, unquoted } from "./shell-words";
@@ -87,6 +88,7 @@ const READ_ONLY_BINS = new Set([
   "sort-object",
   "gh",
   "tea",
+  "gt",
   "nl",
   // Changing directory only moves where the next command runs, and `dirs` only shows (or clears)
   // the shell's own stack of them.
@@ -178,7 +180,7 @@ function isCheck(name: string, args: string[]): boolean {
  * case. The risk classifier lets such a command read the session's own artifacts (#338).
  */
 export function onlyReads(name: string, args: string[]): boolean {
-  if (name === "git" || name === "gh" || name === "tea" || name === "sed") return false;
+  if (["git", "gh", "tea", "gt", "sed"].includes(name)) return false;
   return READ_ONLY_BINS.has(name) && !writingOptionDenial(name, args);
 }
 
@@ -233,6 +235,7 @@ export function programDenial(name: string, args: string[]): string | undefined 
   if (name === "git") return gitDenial(args);
   if (name === "gh") return ghDenial(args.map((a) => a.toLowerCase()));
   if (name === "tea") return teaDenial(args);
+  if (name === "gt") return gtDenial(args);
   if (name === "sed") return sedDenial(args);
   if (!READ_ONLY_BINS.has(name)) {
     return `${name || "This command"} is not on the read-only allowlist`;

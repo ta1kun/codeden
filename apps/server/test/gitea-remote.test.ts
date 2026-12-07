@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchGiteaRemote, parseRemote, type TeaLogin } from "../src/services/gitea/remote";
+import { type GiteaLogin, matchGiteaRemote, parseRemote } from "../src/services/gitea/remote";
 import { credentialPassword, parseTeaLogins } from "../src/services/gitea/tea";
 
 /**
@@ -8,7 +8,7 @@ import { credentialPassword, parseTeaLogins } from "../src/services/gitea/tea";
  * login, and nothing read from the remote may become the server.
  */
 
-const login = (over: Partial<TeaLogin> = {}): TeaLogin => ({
+const login = (over: Partial<GiteaLogin> = {}): GiteaLogin => ({
   name: "work",
   url: "https://git.example.com",
   sshHost: null,

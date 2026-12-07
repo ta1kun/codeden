@@ -2,13 +2,15 @@ import type { Forge } from "@codeden/contracts";
 
 /**
  * The command-line hints CodeDen's briefs give agents, per forge (§9 Forges): the GitHub CLI
- * (`gh`) for GitHub projects, the Gitea CLI (`tea`) and plain git for Gitea ones. Everything else
- * an agent needs (opening a PR, its status, comments) goes through CodeDen's own tools, which
- * work on both.
+ * (`gh`) for GitHub projects; for Gitea ones the Gitea CLI that is installed (`gt`, gitea-cli,
+ * else `tea`) and plain git. Everything else an agent needs (opening a PR, its status, comments)
+ * goes through CodeDen's own tools, which work on both.
  */
 export interface ForgeCli {
   /** The host's name in prose ("GitHub", "Gitea"). */
   host: string;
+  /** The CLI agents use on it (`gh`, `gt`, `tea`). */
+  name: string;
   /** Read an issue with its comments. */
   issueView(number: number): string;
   /** Read a pull request with its comments. */
@@ -23,6 +25,7 @@ export interface ForgeCli {
 
 const GITHUB: ForgeCli = {
   host: "GitHub",
+  name: "gh",
   issueView: (n) => `gh issue view ${n} --comments`,
   prView: (n) => `gh pr view ${n} --comments`,
   prRead: (n) =>
@@ -31,8 +34,21 @@ const GITHUB: ForgeCli = {
   failedLogs: "for GitHub Actions: `gh run view <run-id> --log-failed`",
 };
 
-const GITEA: ForgeCli = {
+/** gitea-cli: its commands follow `gh`'s. */
+const GT: ForgeCli = {
   host: "Gitea",
+  name: "gt",
+  issueView: (n) => `gt issue view ${n} --comments`,
+  prView: (n) => `gt pr view ${n} --comments`,
+  prRead: (n) =>
+    `\`gt pr diff ${n}\` and \`gt pr view ${n}\`; \`gt pr checks ${n}\` shows CI on its head`,
+  runLogs: (sha) => `\`gt run list --commit ${sha}\` and \`gt run logs <run id> --failed\``,
+  failedLogs: "for Gitea Actions: `gt run logs <run-id> --failed`",
+};
+
+const TEA: ForgeCli = {
+  host: "Gitea",
+  name: "tea",
   issueView: (n) => `tea issues ${n} --comments`,
   prView: (n) => `tea pr ${n} --comments`,
   prRead: (n) =>
@@ -42,6 +58,16 @@ const GITEA: ForgeCli = {
   failedLogs: "for Gitea Actions: `tea actions runs list`, then `tea actions runs logs <run-id>`",
 };
 
+// shortcut: the Gitea CLI installed on this machine, as `GiteaAuth` last found it (one server
+// per machine); `gt` until it has looked. Pass it per call if a server ever serves two machines.
+let giteaCli: "gt" | "tea" = "gt";
+
+/** Record the Gitea CLI found on this machine (`GiteaAuth`). */
+export function noteGiteaCli(name: "gt" | "tea"): void {
+  giteaCli = name;
+}
+
 export function forgeCli(forge: Forge | undefined = "github"): ForgeCli {
-  return forge === "gitea" ? GITEA : GITHUB;
+  if (forge !== "gitea") return GITHUB;
+  return giteaCli === "tea" ? TEA : GT;
 }

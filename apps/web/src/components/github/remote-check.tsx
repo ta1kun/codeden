@@ -30,7 +30,7 @@ export function CheckRemoteButton({
   const check = useMutation({
     mutationFn: () => client.refreshProject(projectId),
     onSuccess: (res) => {
-      // The server read the tea logins again: a new login shows as a suggestion now.
+      // The server read the Gitea CLI logins again: a new login shows as a suggestion now.
       void queryClient.invalidateQueries({ queryKey: ["project", projectId, "forge"] });
       if (connected(res) && res.changed) toast.success(res.message);
     },
