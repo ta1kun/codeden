@@ -6,7 +6,7 @@ import { inGithubProject } from "./available";
 export const commentOnIssueTool = defineTool({
   name: "comment_on_issue",
   description:
-    "Post a Markdown comment on a GitHub issue or pull request in your project. `number` defaults to your session's issue, then its PR. Keep it short and factual; use attach_evidence for screenshots and test output.",
+    "Post a Markdown comment on an issue or pull request in your project (GitHub or Gitea). `number` defaults to your session's issue, then its PR. Keep it short and factual; use attach_evidence for screenshots and test output.",
   roles: ["agent", "pm"],
   scope: "project",
   isAvailable: inGithubProject,

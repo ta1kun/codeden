@@ -10,6 +10,7 @@ import { Markdown } from "@/components/thread/markdown";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useClient } from "@/lib/api";
+import { hostName } from "@/lib/forge-host";
 import { platform } from "@/lib/platform";
 import { useProject, useSession } from "@/lib/queries";
 import { useSessionActions } from "@/lib/session-actions";
@@ -115,7 +116,9 @@ export function GitHubPanel({ sessionId }: { sessionId: string }) {
     );
   if (error) return <p className="p-4 text-xs text-status-failed">{error.message}</p>;
   if (data && !data.connection.connected)
-    return <GithubUnavailable connection={data.connection} className="m-4" />;
+    return (
+      <GithubUnavailable connection={data.connection} host={hostName(project)} className="m-4" />
+    );
   if (!data?.issue && !data?.pr) {
     return (
       <EmptyState

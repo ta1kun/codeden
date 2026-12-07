@@ -26,7 +26,9 @@ A project whose `origin` is on a Gitea or Forgejo server (Codeberg included) get
    ```
 
    The older `tea` CLI still works when `gt` isn't installed (`tea login add --url https://git.example.com`); with both, CodeDen uses `gt`. The setup checklist and `codeden doctor` show which Gitea CLI is installed and which servers it's logged in to.
-2. Open the project's **Settings** tab, **Repository host**, pick **Gitea / Forgejo** (it is preselected when `origin` is on a server you're logged in to) and **Save**. The row shows whether CodeDen can reach the server.
+2. Add the project on Gitea: in **Add a project**, the clone card lets you pick the Gitea server you're logged in to (paste its URL, an ssh URL or `owner/repo`), and a local folder whose `origin` is on that server is added on Gitea unless you turn the switch off. For a project you added before, open its **Settings** tab, **Repository host**, pick **Gitea / Forgejo** (it is preselected when `origin` is on a server you're logged in to) and **Save**. The row shows whether CodeDen can reach the server. Projects that agents, the PM or the orchestrator add stay local-only until you pick the host.
+
+   Cloning uses your own git credentials. If git has none for the server, the error says how to add them (`gt auth setup-git --host https://<server>`, or clone over ssh); CodeDen never changes your git configuration itself.
 
 Only you choose the host: agents, the PM and issue text can't change it, and CodeDen never switches it on its own. **None (local only)** turns the issue and PR flow off.
 

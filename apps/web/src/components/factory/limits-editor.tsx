@@ -80,13 +80,13 @@ const SELECT =
 
 /** What each merge policy does with a queued pull request that is behind the default branch. */
 const MERGE_POLICY_HELP: Record<MergePolicy, string> = {
-  fast: "A pull request behind the default branch merges on its own green CI as long as GitHub reports no conflict. It is re-tested first only when it and the new commits both changed dependency files or both changed migrations, or while the default branch is red.",
+  fast: "A pull request behind the default branch merges on its own green CI as long as the repository host reports no conflict. It is re-tested first only when it and the new commits both changed dependency files or both changed migrations, or while the default branch is red.",
   strict:
     "A pull request behind the default branch is always brought up to date and waits for CI to pass again before it merges, one pull request at a time.",
 };
 
 const MERGE_POLICY_HINT =
-  "Re-testing every pull request after each merge costs a full CI run per merge, so pull requests wait minutes instead of seconds. Fast skips it: GitHub reports conflicts, CI on the default branch is still watched after every merge, and a merge that breaks it is reverted.";
+  "Re-testing every pull request after each merge costs a full CI run per merge, so pull requests wait minutes instead of seconds. Fast skips it: the repository host reports conflicts, CI on the default branch is still watched after every merge, and a merge that breaks it is reverted.";
 
 /** True when the limits carry the daily budget factory modes require. */
 export function hasBudget(limits: FactoryLimits): boolean {
@@ -149,7 +149,9 @@ export function LimitsEditor({
             value={limits.mergePolicy}
             onChange={(e) => onChange({ ...limits, mergePolicy: e.target.value as MergePolicy })}
           >
-            <option value="fast">Fast: merge on its own CI unless GitHub reports a conflict</option>
+            <option value="fast">
+              Fast: merge on its own CI unless the host reports a conflict
+            </option>
             <option value="strict">Strict: always re-test against the default branch</option>
           </select>
         </Field>
@@ -182,7 +184,7 @@ export function LimitsEditor({
       <Field
         label="Trusted authors"
         htmlFor={`${id}-authors`}
-        help={`GitHub logins, one per line. The factory only takes on issues they open${githubLogin ? `, plus @${githubLogin} (the account CodeDen uses)` : " and the account CodeDen uses"}. On a public repository anyone can open an issue: everyone else's are ignored until you let one in.`}
+        help={`Logins on the repository host (GitHub or Gitea), one per line. The factory only takes on issues they open${githubLogin ? `, plus @${githubLogin} (the account CodeDen uses)` : " and the account CodeDen uses"}. On a public repository anyone can open an issue: everyone else's are ignored until you let one in.`}
       >
         <Textarea
           id={`${id}-authors`}

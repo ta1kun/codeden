@@ -6,6 +6,7 @@ import type {
   RunnerCommandResult,
   Session,
 } from "@codeden/contracts";
+import { prWebUrl } from "../github/forge-cli";
 import type { InboxService } from "../inbox-service";
 import { readProjectConfig } from "../projects/project-config";
 import type { RunnerPort } from "../runner-port";
@@ -114,10 +115,7 @@ function setupChangeItem(
     pr && github
       ? {
           number: pr,
-          url:
-            github.serverUrl && github.forge === "gitea"
-              ? `${github.serverUrl}/${github.owner}/${github.repo}/pulls/${pr}`
-              : `https://github.com/${github.owner}/${github.repo}/pull/${pr}`,
+          url: prWebUrl(github, pr),
           state: "merged",
         }
       : null;

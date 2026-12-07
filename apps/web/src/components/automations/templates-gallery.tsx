@@ -69,7 +69,7 @@ function TemplateCard({
       </div>
       <div className="mt-3 flex items-center gap-1.5 border-t border-border pt-3">
         {unavailable ? (
-          <span className="text-2xs text-muted-foreground">Needs a GitHub project</span>
+          <span className="text-2xs text-muted-foreground">Needs a GitHub or Gitea project</span>
         ) : (
           <>
             <Button size="xs" asChild>

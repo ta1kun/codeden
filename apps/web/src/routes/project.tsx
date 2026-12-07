@@ -24,6 +24,7 @@ import { ProjectSettings } from "@/components/project/project-settings";
 import { ProjectTile } from "@/components/shell/sidebar/project-group";
 import { Button } from "@/components/ui/button";
 import { ProjectSpendCard } from "@/components/usage/project-spend-card";
+import { hostName } from "@/lib/forge-host";
 import { useProjectStatus } from "@/lib/orchestration";
 import { useSnapshot } from "@/lib/queries";
 import { activeSessions, type SessionView, sessionCounts } from "@/lib/session-filter";
@@ -86,8 +87,8 @@ export function ProjectPage({
                   <button
                     type="button"
                     onClick={() => go({ tab: "github" })}
-                    title="The folder no longer has this GitHub remote on origin"
-                    aria-label="GitHub remote missing"
+                    title={`The folder no longer has this ${hostName(project)} remote on origin`}
+                    aria-label={`${hostName(project)} remote missing`}
                     className="text-status-waiting"
                   >
                     <AlertTriangle className="size-3" />

@@ -189,14 +189,11 @@ function knownIssue(ctx: FactoryContext, projectId: string, number: number): Git
     throw conflict("The factory isn't on for this project", "not_a_factory");
   }
   if (!ctx.github.isGithubProject(projectId)) {
-    throw conflict("Not a GitHub project", "not_a_github_project");
+    throw conflict("Not a GitHub or Gitea project", "not_a_github_project");
   }
   const issue = ctx.github.issue(projectId, number);
   if (!issue) {
-    throw notFound(
-      `Issue #${number} isn't known: it hasn't been synced from GitHub`,
-      "issue_not_found",
-    );
+    throw notFound(`Issue #${number} isn't known: it hasn't been synced yet`, "issue_not_found");
   }
   return issue;
 }

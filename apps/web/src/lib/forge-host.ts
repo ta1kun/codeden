@@ -40,6 +40,11 @@ export function hostName(project: Parameters<typeof forgeHost>[0] | null | undef
   return (project && forgeHost(project)?.name) ?? "GitHub";
 }
 
+/** The host of an issue or PR link from the forge: GitHub for github.com, else Gitea. */
+export function hostOfUrl(url: string): "GitHub" | "Gitea" {
+  return /^https:\/\/github\.com\//i.test(url) ? "GitHub" : "Gitea";
+}
+
 /** Where a clone comes from in the Add a project dialog: GitHub, or a logged-in Gitea server. */
 export type CloneHost = { kind: "github" } | { kind: "gitea"; server: string };
 

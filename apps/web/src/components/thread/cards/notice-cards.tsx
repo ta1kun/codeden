@@ -137,7 +137,7 @@ function NoticeRow({ notice }: { notice: Notice }) {
             onClick={() => link.url && platform.openExternal(link.url)}
             className="inline-flex items-center gap-0.5 text-3xs text-primary hover:underline"
           >
-            {link.ref ?? "GitHub"} <ArrowUpRight className="size-3" />
+            {link.ref ?? "Open"} <ArrowUpRight className="size-3" />
           </button>
         )}
         {link.sessionId && (

@@ -1,4 +1,4 @@
-import type { Forge } from "@codeden/contracts";
+import type { Forge, GitHubRepo } from "@codeden/contracts";
 
 /**
  * The command-line hints CodeDen's briefs give agents, per forge (§9 Forges): the GitHub CLI
@@ -65,6 +65,25 @@ let giteaCli: "gt" | "tea" = "gt";
 /** Record the Gitea CLI found on this machine (`GiteaAuth`). */
 export function noteGiteaCli(name: "gt" | "tea"): void {
   giteaCli = name;
+}
+
+/**
+ * A repository's web page: on the Gitea server it is on, else on github.com. For links built
+ * without asking the forge (issues the sync hasn't seen, PRs named in notices).
+ */
+export function repoWebUrl(
+  repo: Pick<GitHubRepo, "owner" | "repo" | "forge" | "serverUrl">,
+): string {
+  const base =
+    repo.forge === "gitea" && repo.serverUrl
+      ? repo.serverUrl.replace(/\/+$/, "")
+      : "https://github.com";
+  return `${base}/${repo.owner}/${repo.repo}`;
+}
+
+/** The web page of PR `number` (`pulls/` on Gitea, `pull/` on GitHub). */
+export function prWebUrl(repo: Parameters<typeof repoWebUrl>[0], number: number): string {
+  return `${repoWebUrl(repo)}/${repo.forge === "gitea" ? "pulls" : "pull"}/${number}`;
 }
 
 export function forgeCli(forge: Forge | undefined = "github"): ForgeCli {
