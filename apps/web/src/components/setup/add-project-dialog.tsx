@@ -1,5 +1,5 @@
 import type { CreateProjectRequest, Snapshot } from "@codeden/contracts";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { FolderOpen, GitBranch } from "lucide-react";
 import { useState } from "react";
@@ -14,7 +14,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { useClient } from "@/lib/api";
+import { type CloneHost, cloneUrlFor } from "@/lib/forge-host";
 import { platform } from "@/lib/platform";
 import { snapshotKey } from "@/lib/queries";
 import { withCreatedProject } from "@/lib/snapshot-reducer";
@@ -23,7 +32,10 @@ import { useUiStore } from "@/stores/ui";
 import { FolderBrowser } from "./folder-browser";
 import { NativeFolderField } from "./native-folder-field";
 
-/** Pick a local folder (server-side picker) or clone a GitHub repo. Shared by setup and the sidebar. */
+/**
+ * Pick a local folder (server-side picker) or clone a repository: from GitHub, or from a Gitea
+ * server the user's Gitea CLI is logged in to. Shared by setup and the sidebar.
+ */
 export function ProjectSourcePicker({
   onCreated,
   submitLabel = "Add project",
@@ -36,6 +48,24 @@ export function ProjectSourcePicker({
   const [source, setSource] = useState<"folder" | "clone">("folder");
   const [folder, setFolder] = useState<string | null>(null);
   const [url, setUrl] = useState("");
+  // Gitea appears only when the user's Gitea CLI is logged in to a server.
+  const servers = useQuery({
+    queryKey: ["gitea", "servers"],
+    queryFn: () => client.giteaServers(),
+    retry: false,
+    staleTime: 60_000,
+  }).data?.servers;
+  const [hostKey, setHostKey] = useState("github");
+  const host: CloneHost =
+    hostKey === "github" ? { kind: "github" } : { kind: "gitea", server: hostKey };
+  const detected = useQuery({
+    queryKey: ["projects", "detect", folder],
+    queryFn: () => client.detectFolder(folder as string),
+    enabled: source === "folder" && Boolean(folder) && Boolean(servers?.length),
+    retry: false,
+  }).data;
+  const folderServer = detected?.gitea?.serverUrl ?? null;
+  const [useGitea, setUseGitea] = useState(true);
   const create = useMutation({
     mutationFn: (input: CreateProjectRequest) => client.createProject(input),
     onSuccess: ({ project, detected }) => {
@@ -43,8 +73,12 @@ export function ProjectSourcePicker({
       queryClient.setQueryData<Snapshot>(snapshotKey, (s) =>
         s ? withCreatedProject(s, project) : s,
       );
+      const gitea = project.kind === "github" && project.github.forge === "gitea";
       const facts = [
         detected.github ? `GitHub ${detected.github.owner}/${detected.github.repo}` : null,
+        gitea && detected.gitea
+          ? `Gitea ${detected.gitea.owner}/${detected.gitea.repo} on ${detected.gitea.serverUrl}`
+          : null,
         detected.packageManager ? `Detected ${detected.packageManager}` : null,
         detected.suggestedSetupCommands.length
           ? `suggested setup: ${detected.suggestedSetupCommands.join(" && ")}`
@@ -57,10 +91,19 @@ export function ProjectSourcePicker({
     },
     onError: (e) => toast.error("Couldn't add the project", { description: e.message }),
   });
-  const valid =
+  const cloneUrl = cloneUrlFor(url, host);
+  const valid = source === "folder" ? Boolean(folder) : cloneUrl !== null;
+  const hasGitea = Boolean(servers?.length);
+  const request = (): CreateProjectRequest =>
     source === "folder"
-      ? Boolean(folder)
-      : /^((https:\/\/|git@)github\.com[:/].+\/.+|[\w.-]+\/[\w.-]+)$/.test(url.trim());
+      ? {
+          source: { type: "local", path: folder ?? "" },
+          ...(folderServer && useGitea ? { forge: "gitea" as const } : {}),
+        }
+      : {
+          source: { type: "clone", url: cloneUrl ?? url.trim() },
+          ...(host.kind === "gitea" ? { forge: "gitea" as const } : {}),
+        };
 
   return (
     <div className="space-y-4">
@@ -71,12 +114,14 @@ export function ProjectSourcePicker({
               "folder",
               FolderOpen,
               "Local folder",
-              "Any folder; GitHub features turn on when it has a GitHub remote.",
+              hasGitea
+                ? "Any folder; GitHub or Gitea features turn on with a remote on them."
+                : "Any folder; GitHub features turn on when it has a GitHub remote.",
             ],
             [
               "clone",
               GitBranch,
-              "Clone from GitHub",
+              hasGitea ? "Clone a repository" : "Clone from GitHub",
               "Paste a repository URL and CodeDen clones it.",
             ],
           ] as const
@@ -104,36 +149,81 @@ export function ProjectSourcePicker({
         ))}
       </div>
       {source === "folder" ? (
-        platform.capabilities.folderPicker ? (
-          <NativeFolderField value={folder} onChange={setFolder} />
-        ) : (
-          <FolderBrowser value={folder} onChange={setFolder} />
-        )
+        <>
+          {platform.capabilities.folderPicker ? (
+            <NativeFolderField value={folder} onChange={setFolder} />
+          ) : (
+            <FolderBrowser value={folder} onChange={setFolder} />
+          )}
+          {folderServer && (
+            <div className="flex items-center gap-2.5 text-xs" data-testid="folder-on-gitea">
+              <Switch
+                size="sm"
+                checked={useGitea}
+                aria-label="Use Gitea / Forgejo"
+                onCheckedChange={setUseGitea}
+              />
+              <span>
+                origin is on {folderServer}: use it as a Gitea / Forgejo server (issues, pull
+                requests and checks)
+              </span>
+            </div>
+          )}
+        </>
       ) : (
-        <Input
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="https://github.com/owner/repo"
-          className="font-mono text-[13px]"
-          autoFocus
-        />
+        <div className="flex gap-2">
+          {hasGitea && (
+            <Select value={hostKey} onValueChange={setHostKey}>
+              <SelectTrigger className="h-9 w-auto min-w-36 text-[13px]" aria-label="Host">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="github">GitHub</SelectItem>
+                {servers?.map((s) => (
+                  <SelectItem key={s.url} value={s.url}>
+                    Gitea · {s.url.replace(/^https?:\/\//, "")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <Input
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder={
+              host.kind === "gitea"
+                ? `${host.server.replace(/\/+$/, "")}/owner/repo`
+                : "https://github.com/owner/repo"
+            }
+            aria-label="Repository URL"
+            className="font-mono text-[13px]"
+            autoFocus
+          />
+        </div>
       )}
       <div className="flex justify-end">
-        <Button
-          disabled={!valid || create.isPending}
-          onClick={() =>
-            create.mutate(
-              source === "folder"
-                ? { source: { type: "local", path: folder ?? "" } }
-                : { source: { type: "clone", url: url.trim() } },
-            )
-          }
-        >
+        <Button disabled={!valid || create.isPending} onClick={() => create.mutate(request())}>
           {create.isPending ? (source === "clone" ? "Cloning…" : "Adding…") : submitLabel}
         </Button>
       </div>
     </div>
   );
+}
+
+/** The dialog's one-line description: Gitea is named only when a Gitea CLI login exists. */
+function AddProjectBlurb() {
+  const client = useClient();
+  const hasGitea = Boolean(
+    useQuery({
+      queryKey: ["gitea", "servers"],
+      queryFn: () => client.giteaServers(),
+      retry: false,
+      staleTime: 60_000,
+    }).data?.servers.length,
+  );
+  return hasGitea
+    ? "GitHub and Gitea repos get issues and PRs (evidence on GitHub). Local folders work too."
+    : "GitHub repos get issues, PRs and evidence. Local folders work too.";
 }
 
 export function AddProjectDialog() {
@@ -146,7 +236,7 @@ export function AddProjectDialog() {
         <DialogHeader>
           <DialogTitle>Add a project</DialogTitle>
           <DialogDescription>
-            GitHub repos get issues, PRs and evidence. Local folders work too.
+            <AddProjectBlurb />
           </DialogDescription>
         </DialogHeader>
         <ProjectSourcePicker

@@ -15,6 +15,8 @@ type MockProjectApi = Pick<
   | "disconnectGithub"
   | "projectForge"
   | "setProjectForge"
+  | "giteaServers"
+  | "detectFolder"
   | "archiveProject"
 >;
 
@@ -175,6 +177,27 @@ export function mockProjectApi(world: MockWorld): MockProjectApi {
       const project = find(id);
       const current = project.kind === "github" ? (project.github.forge ?? "github") : "none";
       return later({ current, suggested: current, detected: null }, 80);
+    },
+
+    // The mock machine has no Gitea CLI login, so the dialog looks as it does without one.
+    async giteaServers() {
+      return later({ cli: null, servers: [] }, 40);
+    },
+
+    async detectFolder() {
+      return later(
+        {
+          isGitRepo: true,
+          gitRoot: null,
+          remoteUrl: null,
+          github: null,
+          defaultBranch: "main",
+          currentBranch: "main",
+          packageManager: null,
+          suggestedSetupCommands: [],
+        },
+        40,
+      );
     },
 
     async setProjectForge(id, forge) {
