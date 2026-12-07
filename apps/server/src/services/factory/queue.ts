@@ -5,9 +5,10 @@ import {
   type Project,
 } from "@codeden/contracts";
 import { errorMessage } from "../errors";
+import { hostOf } from "../github/forge-cli";
 import { approvalCovers } from "./approval";
 import { CONFLICTS_DETAIL } from "./checks";
-import type { FactoryContext } from "./context";
+import { type FactoryContext, projectOf } from "./context";
 import { fastMergeVerdict, noteProtectionForcesStrict, withMainCi } from "./fast-merge";
 import type { FactoryPr, MainSince } from "./github-port";
 import { waitsForMain } from "./inherited-ci";
@@ -122,7 +123,8 @@ export function note(ctx: FactoryContext, item: FactoryItem, text: string): void
 }
 
 /** The note of a ready PR while GitHub works out whether it still merges cleanly. */
-const SETTLING_NOTE = "Every check passed; waiting for GitHub to work out the merge";
+const settlingNote = (project: Project | null) =>
+  `Every check passed; waiting for ${hostOf(project)} to work out the merge`;
 
 /** Notes the queue writes on a PR it brings up to date (they stand until the new head comes). */
 export const UPDATE_NOTE = /^(Re-testing against|Updating it with) /;
@@ -177,7 +179,7 @@ export async function act(
   const sha = pr.headSha;
   if (!sha || sha !== trackedHead(item)) return nothing;
   if (pr.mergeable === "unknown") {
-    note(ctx, item, SETTLING_NOTE);
+    note(ctx, item, settlingNote(project));
     return { did: "unsettled", loop };
   }
   if (pr.mergeable !== "mergeable" || !approvalCovers(item, sha)) return nothing;
@@ -194,7 +196,7 @@ function afterMerge(
 ): Step {
   if (!("failed" in res)) return { did: "merged", loop: res };
   if (res.settling) {
-    note(ctx, item, SETTLING_NOTE);
+    note(ctx, item, settlingNote(projectOf(ctx, item.projectId)));
     return { did: "unsettled", loop };
   }
   const next = failed(ctx, loop, item, sha, "Merge failed", res.failed, res.refusal);
@@ -254,7 +256,7 @@ async function tryFast(
 ): Promise<{ step: Step } | { strict: string; loop: FactoryLoop }> {
   const branch = baseBranchOf(project);
   if (item.nudges[`${STRICT}${sha}`])
-    return { strict: "GitHub refused to merge it on its own CI", loop };
+    return { strict: `${hostOf(project)} refused to merge it on its own CI`, loop };
   if (pass.mainCi === "unread") {
     const read = await withMainCi(ctx, project, loop, branch);
     pass.mainCi = read ? "read" : "unreadable";
@@ -292,7 +294,7 @@ async function tryFast(
     nudges: { ...i.nudges, [`${STRICT}${sha}`]: at },
   }));
   protectionForcesStrict(ctx, project, branch);
-  return { strict: `GitHub didn't merge it on its own CI: ${said}`, loop };
+  return { strict: `${hostOf(project)} didn't merge it on its own CI: ${said}`, loop };
 }
 
 /** Branch protection wants PRs up to date: they re-test one at a time, and the user hears once. */
@@ -371,6 +373,7 @@ function failed(
     return loop;
   }
   const n = refusals(head, sha) + 1;
+  const host = hostOf(projectOf(ctx, head.projectId));
   const at = ctx.now().toISOString();
   const current = ctx.store.updateItem(head.id, (i) => ({
     ...i,
@@ -378,12 +381,14 @@ function failed(
     nudges: { ...i.nudges, [`${REFUSED}${sha}_${n}`]: at },
   }));
   if (n < MAX_REFUSALS) return loop;
-  ctx.log?.(`factory: ${head.id}: GitHub refused #${head.pr?.number} ${n} times; out of the queue`);
+  ctx.log?.(
+    `factory: ${head.id}: ${host} refused #${head.pr?.number} ${n} times; out of the queue`,
+  );
   return markStuck(
     ctx,
     loop,
     leaveQueue(ctx, current),
-    `${doing} ${n} times in a row; GitHub said: ${why}`,
-    `Look at pull request #${head.pr?.number ?? "?"} on GitHub (branch protection, required checks or reviews, merge settings), then merge it yourself or retry the item. The pull requests queued behind it merge meanwhile.`,
+    `${doing} ${n} times in a row; ${host} said: ${why}`,
+    `Look at pull request #${head.pr?.number ?? "?"} on ${host} (branch protection, required checks or reviews, merge settings), then merge it yourself or retry the item. The pull requests queued behind it merge meanwhile.`,
   );
 }

@@ -6,6 +6,7 @@ import {
   type Project,
 } from "@codeden/contracts";
 import { errorMessage } from "../errors";
+import { hostOf } from "../github/forge-cli";
 import { builderWanted, chooseAgent } from "./agent-choice";
 import { archiveFinished, sweepFailedSessions } from "./cleanup";
 import { closedIssueOf, settleClosedIssues } from "./closed-issues";
@@ -288,7 +289,7 @@ async function assignAgents(
       ctx.store.updateItem(item.id, (i) => ({
         ...i,
         stage: "rejected",
-        reason: "The issue was closed on GitHub",
+        reason: `The issue was closed on ${hostOf(project)}`,
         finishedAt: ctx.now().toISOString(),
       }));
       continue;

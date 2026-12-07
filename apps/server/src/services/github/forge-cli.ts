@@ -1,4 +1,4 @@
-import type { Forge, GitHubRepo } from "@codeden/contracts";
+import type { Forge, GitHubRepo, Project } from "@codeden/contracts";
 
 /**
  * The command-line hints CodeDen's briefs give agents, per forge (§9 Forges): the GitHub CLI
@@ -84,6 +84,11 @@ export function repoWebUrl(
 /** The web page of PR `number` (`pulls/` on Gitea, `pull/` on GitHub). */
 export function prWebUrl(repo: Parameters<typeof repoWebUrl>[0], number: number): string {
   return `${repoWebUrl(repo)}/${repo.forge === "gitea" ? "pulls" : "pull"}/${number}`;
+}
+
+/** A project's host in prose: "Gitea" for a Gitea project, else "GitHub" (as texts always said). */
+export function hostOf(project: Project | null | undefined): "GitHub" | "Gitea" {
+  return project?.kind === "github" && project.github.forge === "gitea" ? "Gitea" : "GitHub";
 }
 
 export function forgeCli(forge: Forge | undefined = "github"): ForgeCli {
