@@ -17,6 +17,7 @@ import type {
   FsListResponse,
   GitCommitRequest,
   GitCommitResponse,
+  GiteaServersResponse,
   GitPushRequest,
   GitPushResponse,
   GitStatusResponse,
@@ -28,6 +29,7 @@ import type {
   LoginToolId,
   Project,
   ProjectCheck,
+  ProjectDetection,
   ProjectForgeChoice,
   ProjectForgeResponse,
   ProjectModelsResponse,
@@ -253,6 +255,10 @@ export interface CodeDenClient {
   disconnectGithub(projectId: string): Promise<DisconnectGithubResponse>;
   /** The repository host the project uses, and the one its folder suggests (§9 Forges). */
   projectForge(projectId: string): Promise<ProjectForgeResponse>;
+  /** The Gitea servers the user's Gitea CLI is logged in to (Add a project). */
+  giteaServers(): Promise<GiteaServersResponse>;
+  /** What a folder holds before it is added: its remote and the host it suggests. */
+  detectFolder(path: string): Promise<ProjectDetection>;
   /** The user picks the project's repository host: GitHub, Gitea / Forgejo or none. */
   setProjectForge(projectId: string, forge: ProjectForgeChoice): Promise<SetProjectForgeResponse>;
   /**
