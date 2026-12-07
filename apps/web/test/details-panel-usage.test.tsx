@@ -88,9 +88,10 @@ describe("DetailsPanel context window (§12.6: cost sources are labelled honestl
     ledger({ turns: 2, costUsd: 0.12, estimatedCostUsd: 0.12 });
     render();
     const { text, barWidth } = await contextWindow("≈ $0.12 this session");
-    expect(text).toContain("12K / 272K tokens");
+    expect(text).toContain("4% · 12K / 272K tokens");
     for (const figure of MADE_UP) expect(text).not.toContain(figure);
-    expect(Number.parseFloat(barWidth ?? "")).toBeCloseTo((12_000 / 272_000) * 100);
+    // The same whole percent as the header's context chip.
+    expect(barWidth).toBe("4%");
   });
 
   it("labels a subscription's cost as API-equivalent and shows no bar without a window", async () => {
