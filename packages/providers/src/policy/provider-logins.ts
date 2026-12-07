@@ -56,6 +56,7 @@ function locations(ctx: PathContext, home: string): Record<string, string[]> {
     CURSOR_CONFIG_DIR: set("CURSOR_CONFIG_DIR", p.join(home, ".cursor")),
     APPDATA: set("APPDATA", p.join(home, "AppData", "Roaming")),
     LOCALAPPDATA: set("LOCALAPPDATA", p.join(home, "AppData", "Local")),
+    GITEA_CLI_CONFIG_DIR: set("GITEA_CLI_CONFIG_DIR", p.join(config[0] as string, "gitea-cli")),
   };
 }
 
@@ -85,6 +86,13 @@ export function providerLoginFolders(ctx: PathContext): string[] {
     p.join(home, "Library", "Application Support", "tea"),
     ...under("LOCALAPPDATA", "tea"),
     p.join(home, ".tea"),
+    // gt (gitea-cli): `gitea-cli` in the platform's config folder, or GITEA_CLI_CONFIG_DIR,
+    // with its file-stored tokens in `credentials`.
+    ...under("GITEA_CLI_CONFIG_DIR"),
+    ...under("GITEA_CLI_CONFIG_DIR", "credentials"),
+    ...under("XDG_CONFIG_HOME", "gitea-cli"),
+    p.join(home, "Library", "Application Support", "gitea-cli"),
+    ...under("APPDATA", "gitea-cli"),
   ];
   return folders.map((dir) => resolveAgainst(dir, ctx));
 }
