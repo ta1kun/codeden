@@ -27,14 +27,14 @@ function hostHelp(choice: ProjectForgeChoice, serverUrl: string | null): string 
   if (choice === "gitea") {
     return `Issues, pull requests, checks (commit statuses) and the factories${
       serverUrl ? ` on ${serverUrl}` : ""
-    }, with your tea login. Not on Gitea: Docker sandboxes, files and screenshots in evidence, webhooks.`;
+    }, with your Gitea CLI login (gt, or tea). Not on Gitea: Docker sandboxes, files and screenshots in evidence, webhooks.`;
   }
   return "Sessions, worktrees, diffs and automations only: no issues or pull requests.";
 }
 
 /**
  * Project page > Settings: the repository host (§9 Forges). GitHub, Gitea / Forgejo, or none.
- * Only the user picks it here; the folder's `origin` (and, for Gitea, a matching `tea` login)
+ * Only the user picks it here; the folder's `origin` (and, for Gitea, a matching Gitea CLI login)
  * preselects the choice, which applies when saved. Shows whether the host is connected.
  */
 /**
@@ -76,7 +76,7 @@ export function ProjectForge({ project }: { project: Project }) {
     enabled: current !== "none",
     retry: false,
   });
-  // A Gitea origin with a matching tea login preselects Gitea; it applies only once saved.
+  // A Gitea origin with a matching Gitea CLI login preselects Gitea; it applies only once saved.
   const preselected =
     current === "none" && info.data?.suggested === "gitea" ? ("gitea" as const) : current;
   const value = draft ?? preselected;
@@ -123,12 +123,12 @@ export function ProjectForge({ project }: { project: Project }) {
               ? "Checking the connection…"
               : state?.connected
                 ? `Connected${state.login ? ` as @${state.login}` : ""}${
-                    current === "gitea" ? " with your tea login" : ""
+                    current === "gitea" && state.source ? ` with your ${state.source} login` : ""
                   }`
                 : `Not connected: ${
                     state?.message ??
                     (current === "gitea"
-                      ? "run tea login add for this server"
+                      ? "log in to this server with the Gitea CLI"
                       : "run gh auth login")
                   }`}
           </p>

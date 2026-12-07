@@ -17,15 +17,24 @@ Without a connection, GitHub views show a hint and GitHub actions fail with a cl
 
 A project whose `origin` is on a Gitea or Forgejo server (Codeberg included) gets the same flow: issues and triage, pull requests opened from sessions and linked to their issue, checks, PR items in the inbox, trusted authors, and the Software and Dark Factories.
 
-1. Install the [Gitea CLI (`tea`)](https://gitea.com/gitea/tea) and log in to your server once: `tea login add`. The setup checklist and `codeden doctor` show whether `tea` is installed and which servers you're logged in to.
+1. Install the [Gitea CLI](https://gitea.com/gitea/cli) (package `gitea-cli`, command `gt`; on Arch `sudo pacman -S gitea-cli`, on macOS `brew install gitea-cli`) and log in to your server once:
+
+   ```sh
+   gt auth login --host https://git.example.com --oauth
+   # or, with an access token from your Gitea user settings > Applications:
+   gt auth login --host https://git.example.com --with-token < token-file
+   ```
+
+   The older `tea` CLI still works when `gt` isn't installed (`tea login add --url https://git.example.com`); with both, CodeDen uses `gt`. The setup checklist and `codeden doctor` show which Gitea CLI is installed and which servers it's logged in to.
 2. Open the project's **Settings** tab, **Repository host**, pick **Gitea / Forgejo** (it is preselected when `origin` is on a server you're logged in to) and **Save**. The row shows whether CodeDen can reach the server.
 
 Only you choose the host: agents, the PM and issue text can't change it, and CodeDen never switches it on its own. **None (local only)** turns the issue and PR flow off.
 
-- **Login.** CodeDen reuses your `tea` login and stores no token: it reads the token at runtime with `tea login helper get`, keeps it in memory, and sends it only to that login's server. Log in again with `tea` and CodeDen picks it up.
+- **Login.** CodeDen reuses your Gitea CLI login and stores no token: it reads the token at runtime (`gt auth token --host …`, or `tea login helper get` with `tea`), keeps it in memory, and sends it only to that login's server. Log in again and **Check again** picks it up without a restart.
+- **Server version.** `gt` says it needs Gitea 28 or newer. CodeDen's own calls use Gitea's REST API and were tested on Gitea 1.25, where `gt auth login`, `gt auth token`, `gt api` and `gt issue` also worked; some newer `gt` commands an agent runs may not.
 - **Checks** come from the commit statuses on the pull request's head, which is where Gitea Actions (and most CI) report.
 - **Trusted authors.** Write access comes from the repository's collaborator permissions; when Gitea can't answer, the author counts as untrusted.
-- **Agents** use `tea` and git where GitHub projects use `gh`.
+- **Agents** use the installed Gitea CLI (`gt`, else `tea`) and git where GitHub projects use `gh`.
 - **Not yet on Gitea:** Docker sandboxes (sessions run on this machine), files and screenshots in `attach_evidence` (a summary and test output still post as a comment; describe UI changes in the PR), the automatic revert commit (the factory asks an agent to write it), and webhooks (CodeDen polls, as for GitHub).
 
 ## Sync
