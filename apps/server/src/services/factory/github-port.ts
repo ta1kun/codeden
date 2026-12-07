@@ -194,7 +194,9 @@ export interface FactoryGithub {
 /** Branch the vision editor commits to. */
 export { VISION_BRANCH } from "../github/forge-github-factory";
 
-const IMAGE_LINK = /\.(png|jpe?g|gif|webp)\?raw=true/i;
+// GitHub: evidence-branch blobs; Gitea: images attached to the comment (`/attachments/<uuid>`).
+const IMAGE_LINK =
+  /\.(png|jpe?g|gif|webp)\?raw=true|!\[[^\]]*\]\([^)\s]*\/attachments\/[0-9a-f-]{36}\)/i;
 const TEST_OUTPUT = /<summary>Test output<\/summary>/i;
 const LOGIN_TTL_MS = 10 * 60_000;
 
@@ -332,8 +334,6 @@ export class GithubFactoryPort implements FactoryGithub {
     issueNumber: number | null,
   ): Promise<PrEvidence> {
     const { forge, repo } = this.forge(projectId);
-    // No evidence branch on this forge: nothing to look for, so the checks don't wait for it.
-    if (!forge.evidence) throw new Error("attach_evidence isn't available on this forge");
     const found: PrEvidence = { screenshots: false, testOutput: false };
     const viewer = (await this.viewerLogin(projectId))?.toLowerCase() ?? null;
     for (const number of [prNumber, ...(issueNumber ? [issueNumber] : [])]) {

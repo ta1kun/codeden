@@ -33,7 +33,7 @@ const USER_DECISIONS =
 
 /** The PR flow line for a Gitea project (§9 Forges): the installed Gitea CLI, no evidence branch. */
 const giteaToolsLine = (cli: string) =>
-  `- Gitea projects: \`create_pull_request\` pushes your branch and opens the PR (linked to your issue and this session); \`comment_on_issue\` and \`get_pr_status\` (checks, reviews, mergeability); \`attach_evidence\` posts a summary and test output on it, or on any issue (\`target\`). Gitea has no evidence branch, so files and screenshots can't be attached: describe UI changes in the pull request. For anything else on Gitea (reading or editing issues, labels, reviews) use the \`${cli}\` CLI, which is signed in as the user.`;
+  `- Gitea projects: \`create_pull_request\` pushes your branch and opens the PR (linked to your issue and this session); \`comment_on_issue\` and \`get_pr_status\` (checks, reviews, mergeability); \`attach_evidence\` posts screenshots, files and test output on it, or on any issue (\`target\`): files become attachments of that comment. For anything else on Gitea (reading or editing issues, labels, reviews) use the \`${cli}\` CLI, which is signed in as the user.`;
 
 const TOOLS = `## CodeDen tools
 

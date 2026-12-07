@@ -6,6 +6,7 @@ import {
   specHeld,
 } from "@codeden/contracts";
 import { errorMessage } from "../errors";
+import { hostOf } from "../github/forge-cli";
 import { isTransientRunnerError, isTurnRunningError } from "../sessions/outbox-holds";
 import { CI_KICK_NUDGE } from "./ci-kick";
 import { letGoReviewer } from "./cleanup";
@@ -167,8 +168,8 @@ async function recoverOne(
       ctx,
       loop,
       item,
-      "CI can never run on this repository: GitHub Actions are turned off, or no workflow is active",
-      'Turn GitHub Actions (or the workflow) on and retry the item, or turn off "Require CI" in the factory settings.',
+      `CI can never run on this repository: ${hostOf(project)} Actions are turned off, or no workflow is active`,
+      `Turn ${hostOf(project)} Actions (or the workflow) on and retry the item, or turn off "Require CI" in the factory settings.`,
     );
   }
   const pr = openPr(ctx, project, item, builder);

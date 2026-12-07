@@ -1,7 +1,8 @@
 import type { FactoryItem, FactoryLoop, Project } from "@codeden/contracts";
 import { errorMessage } from "../errors";
+import { hostOf } from "../github/forge-cli";
 import { failedChecks, notAuthorFixable } from "./checks";
-import { type FactoryContext, factoryNotice } from "./context";
+import { type FactoryContext, factoryNotice, projectOf } from "./context";
 import { stopBeforeAgentTurn } from "./item-budget";
 import { failItem, markStuck } from "./outcomes";
 import { prGone } from "./pr-gone";
@@ -144,8 +145,8 @@ async function ciNeverStarted(
       ctx,
       loop,
       item,
-      `CI can never run on this repository: GitHub Actions are turned off, or no workflow is active (${detail})`,
-      'Turn GitHub Actions (or the workflow) on and retry the item, or turn off "Require CI" in the factory settings.',
+      `CI can never run on this repository: ${hostOf(projectOf(ctx, item.projectId))} Actions are turned off, or no workflow is active (${detail})`,
+      `Turn ${hostOf(projectOf(ctx, item.projectId))} Actions (or the workflow) on and retry the item, or turn off "Require CI" in the factory settings.`,
     );
   }
   return failItem(ctx, loop, item, `ci: ${detail}`, { kind: "infrastructure" });

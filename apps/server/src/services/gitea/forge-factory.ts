@@ -12,6 +12,7 @@ import {
 import type { GiteaClient } from "./client";
 import type { GiteaForge } from "./forge";
 import { type GiteaPull, splitDiff, statusState } from "./mapping";
+import { sameFiles, treeOf } from "./revert";
 
 /**
  * Gitea's side of the factory's merge queue (§10.1, §9 Forges): CI from commit statuses (Gitea
@@ -158,7 +159,7 @@ export async function actionsAvailable(
   return data?.has_actions === false ? false : null;
 }
 
-async function gitCommit(client: GiteaClient, repo: GitHubRepo, sha: string) {
+export async function gitCommit(client: GiteaClient, repo: GitHubRepo, sha: string) {
   return client.request<{
     sha: string;
     parents?: Array<{ sha: string }>;
@@ -179,9 +180,12 @@ export async function revertMatches(
   const merge = await gitCommit(client, repo, revert.mergeSha);
   const parent = merge.parents?.[0]?.sha;
   if (!parent || merge.parents?.length !== 1) return false;
-  const before = await gitCommit(client, repo, parent);
-  const tree = head.commit?.tree?.sha;
-  return Boolean(tree) && tree === before.commit?.tree?.sha;
+  // Gitea's `commit.tree.sha` is the commit's own sha: compare the file listings instead.
+  const [restored, before] = await Promise.all([
+    treeOf(client, repo, revert.headSha),
+    treeOf(client, repo, parent),
+  ]);
+  return restored !== null && before !== null && sameFiles(restored, before);
 }
 
 /**

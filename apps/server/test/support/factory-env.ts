@@ -133,6 +133,8 @@ export function createFactoryEnv(
      * midnight. A test that already fakes `Date` (`vi.useFakeTimers`) keeps its own clock.
      */
     startAt?: Date;
+    /** The project's repository is on a Gitea server instead of GitHub. */
+    gitea?: boolean;
   } = {},
 ): FactoryEnv {
   // Before anything is stamped: the project, its events and every session run on this clock.
@@ -168,6 +170,7 @@ export function createFactoryEnv(
       repo: "app",
       remoteUrl: "https://github.com/acme/app.git",
       defaultBranch: "main",
+      ...(opts.gitea ? { forge: "gitea", serverUrl: "https://git.example.com" } : {}),
     },
     defaultBranch: "main",
     defaultProvider: null,

@@ -1,5 +1,6 @@
 import type { FactoryItem, FactoryLoop, GitHubPrRef, MergePath, Project } from "@codeden/contracts";
 import { errorMessage, ServiceError } from "../errors";
+import { hostOf } from "../github/forge-cli";
 import { type FactoryContext, factoryNotice, raiseInbox } from "./context";
 import { followUpsAtMerge } from "./follow-ups";
 import type { FactoryPr } from "./github-port";
@@ -85,9 +86,9 @@ export function prDecidedOutside(
       ? i.stage === "escalated"
         ? i.reason
         : null
-      : "The pull request was closed on GitHub",
+      : `The pull request was closed on ${hostOf(project)}`,
     failureKind: null,
-    note: merged ? "Merged on GitHub" : null,
+    note: merged ? `Merged on ${hostOf(project)}` : null,
     mergedAt: merged ? (i.mergedAt ?? at) : i.mergedAt,
     finishedAt: i.finishedAt ?? at,
   }));
@@ -126,7 +127,7 @@ export async function readyForYou(
     issue: item.issue,
     pr: item.pr,
     title: `Ready to merge: ${item.title}`,
-    body: `Every factory check passed (${passed}); ${why}. Review the evidence on the pull request and merge it on GitHub.`,
+    body: `Every factory check passed (${passed}); ${why}. Review the evidence on the pull request and merge it on ${hostOf(project)}.`,
   });
   if (item.pr) {
     await ctx.github
@@ -221,7 +222,7 @@ export async function autoMerge(
   if (!res.merged) {
     // A 200 with `merged: false` is GitHub's own answer.
     if (!("error" in res))
-      return { failed: "GitHub did not merge it", refusal: true, settling: false };
+      return { failed: `${hostOf(project)} did not merge it`, refusal: true, settling: false };
     return { failed: res.error, refusal: res.refusal, settling: res.settling };
   }
   const at = ctx.now().toISOString();

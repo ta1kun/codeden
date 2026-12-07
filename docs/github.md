@@ -37,7 +37,9 @@ Only you choose the host: agents, the PM and issue text can't change it, and Cod
 - **Checks** come from the commit statuses on the pull request's head, which is where Gitea Actions (and most CI) report.
 - **Trusted authors.** Write access comes from the repository's collaborator permissions; when Gitea can't answer, the author counts as untrusted.
 - **Agents** use the installed Gitea CLI (`gt`, else `tea`) and git where GitHub projects use `gh`.
-- **Not yet on Gitea:** Docker sandboxes (sessions run on this machine), files and screenshots in `attach_evidence` (a summary and test output still post as a comment; describe UI changes in the PR), the automatic revert commit (the factory asks an agent to write it), and webhooks (CodeDen polls, as for GitHub).
+- **Evidence** files and screenshots are attached to the evidence comment itself (Gitea's comment attachments): images show inline, other files are linked. A file the server refuses (attachments turned off, a type it doesn't allow, too large) is named with the reason; the summary and test output still post.
+- **Automatic revert:** when CI on the default branch fails after a merge, the factory opens the revert itself through the API, as on GitHub, and asks an agent to write it when the API can't do it exactly (the branch moved on, a symlink or executable changed).
+- **Not yet on Gitea:** Docker sandboxes (sessions run on this machine).
 
 ## Sync
 

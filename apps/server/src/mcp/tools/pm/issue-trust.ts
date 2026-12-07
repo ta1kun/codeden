@@ -1,6 +1,7 @@
 import type { Project } from "@codeden/contracts";
 import type { AuthorTrust } from "../../../services/automations/triage";
 import type { AppServices } from "../../../services/container";
+import { hostOf } from "../../../services/github/forge-cli";
 import { ToolError } from "../../define";
 
 /**
@@ -43,7 +44,7 @@ export async function assertMayStartOnIssues(
   if (userAskedThisTurn(services, caller)) return;
   for (const number of numbers) {
     const trust = await services.automations.triage.issueAuthorTrust(project, number);
-    if (!trust.trusted) throw new ToolError(startRefusal(number, trust));
+    if (!trust.trusted) throw new ToolError(startRefusal(number, trust, hostOf(project)));
   }
 }
 
@@ -79,10 +80,10 @@ export function assertMayRetry(
   );
 }
 
-function startRefusal(number: number, { author, checked }: AuthorTrust): string {
+function startRefusal(number: number, { author, checked }: AuthorTrust, host: string): string {
   const who = author ? `@${author}` : "an unknown author";
   const why = checked
     ? `${who}, who isn't a trusted author and has no write access to the repository`
-    : `${who}, who isn't a trusted author (CodeDen couldn't check their write access on GitHub)`;
+    : `${who}, who isn't a trusted author (CodeDen couldn't check their write access on ${host})`;
   return `Not started: issue #${number} was opened by ${why}, and this turn wasn't started by the user's own message, so only the user can decide to start work on it. Put it in their inbox instead: report_triage with decision "ready" and a short summary asks them "Should I take this on?". Don't call start_session for it again in this turn.`;
 }
