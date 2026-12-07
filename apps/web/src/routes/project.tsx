@@ -144,9 +144,13 @@ export function ProjectPage({
               tab === t && "border-primary text-foreground",
             )}
           >
-            {t === "github" && project.kind === "github" && project.github.forge === "gitea"
-              ? "Gitea"
-              : TAB_LABELS[t]}
+            {t !== "github"
+              ? TAB_LABELS[t]
+              : project.kind !== "github"
+                ? "Repository"
+                : project.github.forge === "gitea"
+                  ? "Gitea"
+                  : TAB_LABELS[t]}
           </button>
         ))}
       </div>

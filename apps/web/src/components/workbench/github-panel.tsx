@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { EmptyState } from "@/components/common/bits";
 import { GithubUnavailable, LabelChip } from "@/components/github/github-bits";
 import { PrDetailsView } from "@/components/github/pr-details";
-import { CheckRemoteButton } from "@/components/github/remote-check";
+import { LocalRepositoryHint } from "@/components/github/repository-hint";
 import { Markdown } from "@/components/thread/markdown";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -104,13 +104,7 @@ export function GitHubPanel({ sessionId }: { sessionId: string }) {
   const askForPr = useAskForPullRequest(sessionId);
 
   if (project?.kind === "local") {
-    return (
-      <GithubUnavailable
-        localOnly
-        className="m-4"
-        action={<CheckRemoteButton projectId={project.id} />}
-      />
-    );
+    return <LocalRepositoryHint project={project} className="m-4" />;
   }
   if (isLoading)
     return (
