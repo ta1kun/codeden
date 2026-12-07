@@ -99,7 +99,7 @@ describe("reconcileProject", () => {
     ).toMatchObject({
       changed: false,
       message:
-        "Still no GitHub remote on origin (origin is https://gitlab.com/octo/todo.git, not GitHub)",
+        "origin is https://gitlab.com/octo/todo.git, not on GitHub. For a Gitea or Forgejo server, pick it in Settings → Repository host",
     });
     const none = detection({ isGitRepo: false, gitRoot: null, defaultBranch: null });
     const result = reconcileProject(localProject, none, { ...facts, gitDirPresent: false });
