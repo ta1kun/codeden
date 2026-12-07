@@ -97,14 +97,41 @@ const projectBase = {
   archivedAt: Timestamp.nullable(),
 };
 
-/** GitHub repository coordinates for a `github` project. */
+/**
+ * The repository host behind a `github` project (§9 Forges): `github` (github.com) or `gitea`
+ * (a Gitea or Forgejo server, reached with the user's `tea` login). Only the user picks it, in
+ * the project's settings; nothing an agent, a PM or issue text does can change it.
+ */
+export const Forge = z.enum(["github", "gitea"]);
+export type Forge = z.infer<typeof Forge>;
+
+/**
+ * Repository coordinates for a `github` project. The name is historical: a Gitea project uses
+ * the same shape (and the same issue and PR projections) with `forge: "gitea"`.
+ */
 export const GitHubRepo = z.object({
   owner: z.string().min(1),
   repo: z.string().min(1),
   remoteUrl: z.string().min(1),
   defaultBranch: z.string().min(1),
+  /**
+   * Which host serves the repository; absent means GitHub (`forgeOf`). Left out for GitHub, so
+   * GitHub projects and the events written before forges existed look exactly as before.
+   */
+  forge: Forge.optional(),
+  /**
+   * Web root of the Gitea server (`https://git.example.com`, or with a sub-path such as
+   * `https://example.com/git`), taken from the user's `tea` login when they chose Gitea; the API
+   * is under `<serverUrl>/api/v1`. Absent for GitHub.
+   */
+  serverUrl: z.url({ protocol: /^https?$/ }).optional(),
 });
 export type GitHubRepo = z.infer<typeof GitHubRepo>;
+
+/** The forge of a repository: `gitea` only when it says so. */
+export function forgeOf(repo: Pick<GitHubRepo, "forge">): Forge {
+  return repo.forge ?? "github";
+}
 
 /**
  * A project. `github` projects get the full issue/PR/evidence flow; `local` projects
@@ -119,6 +146,14 @@ export const Project = z.discriminatedUnion("kind", [
 ]);
 export type Project = z.infer<typeof Project>;
 export type ProjectKind = Project["kind"];
+
+/**
+ * Whether a project's repository is on GitHub itself (not a Gitea server): what GitHub-only
+ * features need (Docker sandboxes clone from GitHub, the evidence branch).
+ */
+export function onGithub(project: Project): boolean {
+  return project.kind === "github" && forgeOf(project.github) === "github";
+}
 
 type Orderable = Pick<Project, "id" | "name" | "pinned" | "sortOrder">;
 

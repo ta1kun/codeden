@@ -114,7 +114,10 @@ function setupChangeItem(
     pr && github
       ? {
           number: pr,
-          url: `https://github.com/${github.owner}/${github.repo}/pull/${pr}`,
+          url:
+            github.serverUrl && github.forge === "gitea"
+              ? `${github.serverUrl}/${github.owner}/${github.repo}/pulls/${pr}`
+              : `https://github.com/${github.owner}/${github.repo}/pull/${pr}`,
           state: "merged",
         }
       : null;

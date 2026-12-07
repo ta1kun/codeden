@@ -1,3 +1,6 @@
+import type { Forge } from "@codeden/contracts";
+import { forgeCli } from "../github/forge-cli";
+
 /** Briefs about automatic reverts (§10.1, Merge): writing one, and the work's way back after it. */
 
 /** An agent writes the revert when the API cannot (main moved on after the merge). */
@@ -22,6 +25,8 @@ export function revertedPrompt(opts: {
   revertPr: number | null;
   /** The revert's own merge commit on the default branch, when known. */
   revertSha: string | null;
+  /** The project's forge, for how to read CI logs (default GitHub). */
+  forge?: Forge;
 }): string {
   const { branch, prNumber, mergeSha } = opts;
   const reverted = opts.revertPr ? ` in #${opts.revertPr}` : "";
@@ -31,7 +36,7 @@ export function revertedPrompt(opts: {
     : `bring your change back (\`git cherry-pick ${mergeSha}\`)`;
   return [
     `**Revise (after a revert)**: your pull request #${prNumber} merged as ${mergeSha}, and CI on \`${branch}\` failed on that commit, so the factory reverted it${reverted}. \`${branch}\` is green again.`,
-    `- Failed on ${mergeSha.slice(0, 7)}: ${failed}. Read the logs with \`gh run list --commit ${mergeSha}\` and \`gh run view <run id> --log-failed\`.`,
+    `- Failed on ${mergeSha.slice(0, 7)}: ${failed}. Read the logs with ${forgeCli(opts.forge).runLogs(mergeSha)}.`,
     "",
     `Start a new branch from the latest \`origin/${branch}\` (\`git fetch origin\`, then \`git switch -c <new branch> origin/${branch}\`), ${restore}, and fix what broke CI. Run the tests, commit, and open a new pull request with \`create_pull_request\` (#${prNumber} is merged, so it can't be reused), with a \`## Test results\` section and fresh test output attached with \`attach_evidence\`. Then call \`finish\`.`,
   ].join("\n");

@@ -2,6 +2,7 @@ import {
   ACTIVE_SESSION_STATUSES,
   type DiscoveryArea,
   type FactoryItem,
+  type Forge,
   isActiveSession,
   type ModelInfo,
   type Session,
@@ -81,6 +82,8 @@ export interface FactorySessionsDeps {
   availability: ProviderAvailability;
   /** Providers turned off in Settings (`settings.providers.disabled`): never chosen for new work. */
   disabled: () => readonly string[];
+  /** A project's forge, for the CLI hints in briefs (absent: GitHub). */
+  forgeOf?: (projectId: string) => Forge | undefined;
   log?: (message: string) => void;
 }
 
@@ -90,6 +93,15 @@ const TURNED_OFF: Unavailable = { reason: "turned off in Settings", until: null 
 /** Starts and stops the factory's agent sessions through the normal session service (§8.2). */
 export class FactorySessions {
   constructor(private readonly deps: FactorySessionsDeps) {}
+
+  /** The item's project's forge; GitHub when unknown (a project that is gone). */
+  private forgeOf(item: FactoryItem): Forge | undefined {
+    try {
+      return this.deps.forgeOf?.(item.projectId);
+    } catch {
+      return undefined;
+    }
+  }
 
   /** Factory sessions of a project, newest first. */
   list(projectId: string): Session[] {
@@ -349,7 +361,10 @@ export class FactorySessions {
       title: `Review: ${item.title}`.slice(0, 200),
       issue: item.issue ?? undefined,
       workspace,
-      input: brief(text ?? reviewerPrompt(item, vision, note, localBase, autoMerge, lessons)),
+      input: brief(
+        text ??
+          reviewerPrompt(item, vision, note, localBase, autoMerge, lessons, this.forgeOf(item)),
+      ),
     });
   }
 

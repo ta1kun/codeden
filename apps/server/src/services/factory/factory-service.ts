@@ -183,6 +183,10 @@ export class FactoryService {
           log: deps.log,
         }),
         disabled: () => deps.settings.get().providers.disabled,
+        forgeOf: (projectId) => {
+          const project = deps.projects.get(projectId);
+          return project.kind === "github" ? project.github.forge : undefined;
+        },
         log: deps.log,
       }),
       projects: deps.projects,

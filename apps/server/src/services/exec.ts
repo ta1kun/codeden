@@ -22,6 +22,8 @@ export interface ExecOptions {
   env?: NodeJS.ProcessEnv;
   /** Max bytes kept per stream (default 1 MiB). */
   maxOutput?: number;
+  /** Written to the tool's stdin, which is then closed (default: no stdin). */
+  input?: string;
 }
 
 /** Runs a named tool; injectable so detection logic can be tested without real CLIs. */
@@ -158,8 +160,13 @@ export const runTool: Exec = (command, args, opts = {}) => {
       }),
       windowsHide: true,
       windowsVerbatimArguments: isShim,
-      stdio: ["ignore", "pipe", "pipe"],
+      stdio: [opts.input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
     });
+    if (opts.input !== undefined && child.stdin) {
+      // A tool that exits without reading its input must not crash the server.
+      child.stdin.on("error", () => {});
+      child.stdin.end(opts.input);
+    }
     const finish = (code: number | null) => {
       if (settled) return;
       settled = true;
@@ -171,10 +178,10 @@ export const runTool: Exec = (command, args, opts = {}) => {
       killTree(child.pid);
       finish(null);
     }, opts.timeoutMs ?? 15_000);
-    child.stdout.setEncoding("utf8").on("data", (d: string) => {
+    child.stdout?.setEncoding("utf8").on("data", (d: string) => {
       if (stdout.length < max) stdout += d;
     });
-    child.stderr.setEncoding("utf8").on("data", (d: string) => {
+    child.stderr?.setEncoding("utf8").on("data", (d: string) => {
       if (stderr.length < max) stderr += d;
     });
     child.on("error", (error) => {

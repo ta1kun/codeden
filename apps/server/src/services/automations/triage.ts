@@ -243,7 +243,11 @@ export class TriageService {
     decision?: TriageDecisionRequest["conflict"],
   ): Promise<StartSessionResponse> {
     const title = issue.title ?? `Issue #${issue.number}`;
-    const prompt = issueSessionPrompt(issue, summary);
+    const prompt = issueSessionPrompt(
+      issue,
+      summary,
+      project.kind === "github" ? project.github.forge : undefined,
+    );
     return this.deps.sessions.start(
       StartSessionRequest.parse({
         projectId: project.id,
@@ -282,7 +286,7 @@ export class TriageService {
     number: number,
     synced: string | null,
   ): Promise<AuthorTrust> {
-    const viewer = await this.deps.github.viewerLogin().catch(() => null);
+    const viewer = await this.deps.github.viewerLogin(project.id).catch(() => null);
     const logins = trustedLogins(project.factoryLimits, viewer);
     if (isTrustedAuthor(synced, logins)) return { trusted: true, author: synced, checked: true };
     const live = await this.deps.github.issueAuthor(project.id, number).catch(() => null);

@@ -1,10 +1,11 @@
-import type {
-  EventOf,
-  GitHubRepo,
-  GithubEventType,
-  GithubIssue,
-  GithubPr,
-  Project,
+import {
+  type EventOf,
+  forgeOf,
+  type GitHubRepo,
+  type GithubEventType,
+  type GithubIssue,
+  type GithubPr,
+  type Project,
 } from "@codeden/contracts";
 import { eq } from "drizzle-orm";
 import { githubIssues, githubPrs, githubSyncState } from "../../db/schema";
@@ -50,7 +51,12 @@ export function githubRepoChanged(
   next: Project,
 ): boolean {
   if (!before || next.kind !== "github") return false;
-  return !before.github || !sameGithubRepo(before.github, next.github);
+  if (!before.github || !sameGithubRepo(before.github, next.github)) return true;
+  // The same owner/repo on another host is another repository (a mirror's issues differ).
+  return (
+    forgeOf(before.github) !== forgeOf(next.github) ||
+    (before.github.serverUrl ?? null) !== (next.github.serverUrl ?? null)
+  );
 }
 
 /**

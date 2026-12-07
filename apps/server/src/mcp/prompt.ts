@@ -1,4 +1,4 @@
-import type { Project, Session } from "@codeden/contracts";
+import type { GitHubRepo, Project, Session } from "@codeden/contracts";
 import { CODEDEN_HOME_RULE, rolePrompt } from "../services/orchestration/prompts";
 
 /** Name of CodeDen's MCP server inside agent sessions (tools appear as `codeden` tools). */
@@ -7,8 +7,19 @@ export const MCP_SERVER_NAME = "codeden";
 /** What the CodeDen system prompt depends on: who started the session and where it works. */
 export type PromptSession = Pick<Session, "role" | "startedBy" | "worktreePath" | "autonomy">;
 
-/** The session's project, when it has one: GitHub projects get the pull request flow. */
-export type PromptProject = Pick<Project, "kind"> | null;
+/**
+ * The session's project, when it has one: GitHub projects get the pull request flow, with the
+ * Gitea CLI instead of `gh` when the repository is on Gitea.
+ */
+export type PromptProject = (Pick<Project, "kind"> & { github?: Pick<GitHubRepo, "forge"> }) | null;
+
+/** The tools section, with the PR flow line for the project's forge. */
+function toolsFor(project: PromptProject): string {
+  if (project?.kind !== "github" || project.github?.forge !== "gitea") return TOOLS;
+  return TOOLS.split("\n")
+    .map((line) => (line.startsWith("- GitHub projects:") ? GITEA_TOOLS_LINE : line))
+    .join("\n");
+}
 
 /**
  * The decisions that are the user's to make. Everything else an agent decides itself, states
@@ -16,6 +27,10 @@ export type PromptProject = Pick<Project, "kind"> | null;
  */
 const USER_DECISIONS =
   "destructive or irreversible steps (deleting data or someone else's work, force-pushing, rewriting shared history), spending money or creating accounts or credentials, outward-facing actions your brief didn't ask for (publishing, releases, deploys, messages or comments to other people), protected areas, or a request with two readings that lead to substantially different work";
+
+/** The PR flow line for a Gitea project (§9 Forges): `tea`, and no evidence branch. */
+const GITEA_TOOLS_LINE =
+  "- Gitea projects: `create_pull_request` pushes your branch and opens the PR (linked to your issue and this session); `comment_on_issue` and `get_pr_status` (checks, reviews, mergeability); `attach_evidence` posts a summary and test output on it, or on any issue (`target`). Gitea has no evidence branch, so files and screenshots can't be attached: describe UI changes in the pull request. For anything else on Gitea (reading or editing issues, labels, reviews) use the `tea` CLI, which is signed in as the user.";
 
 const TOOLS = `## CodeDen tools
 
@@ -112,7 +127,7 @@ export function agentPrompt(session: PromptSession, project: PromptProject): str
     "",
     ...lines,
     "",
-    TOOLS,
+    toolsFor(project),
   ].join("\n");
 }
 

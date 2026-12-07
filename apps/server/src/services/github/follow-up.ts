@@ -3,11 +3,12 @@ import { errorMessage } from "../errors";
 import type { InboxService } from "../inbox-service";
 import { type RunnerDeps, runnerErrorCode, runnerForSession } from "../runner-port";
 import type { SessionRepo } from "../sessions/repo";
-import type { GithubClient } from "./client";
+import type { Forge } from "./forge";
 import { commentOnIssue } from "./issues";
 
 export interface FollowUpDeps extends RunnerDeps {
-  client: GithubClient;
+  /** The forge of a project's repository. */
+  forgeOf: (repo: GitHubRepo) => Forge;
   repo: SessionRepo;
   inbox: InboxService;
   /** The GitHub coordinates of a project, or null for local projects. */
@@ -88,7 +89,7 @@ export class PrFollowUp {
     const label = session.title ? `${session.title} (\`${session.id}\`)` : `\`${session.id}\``;
     for (const number of issues) {
       await commentOnIssue(
-        { client: this.deps.client },
+        { forge: this.deps.forgeOf(repo) },
         repo,
         number,
         `Resolved by #${pr.number}, merged${pr.mergedAt ? ` at ${pr.mergedAt}` : ""}.\n\n<sub>CodeDen session ${label}</sub>`,

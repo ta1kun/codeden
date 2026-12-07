@@ -1,8 +1,9 @@
-import type {
-  GitHubRepo,
-  Project,
-  ProjectDetection,
-  ProjectRefreshOutcome,
+import {
+  forgeOf,
+  type GitHubRepo,
+  type Project,
+  type ProjectDetection,
+  type ProjectRefreshOutcome,
 } from "@codeden/contracts";
 
 /** The result of applying a fresh detection to a stored project. */
@@ -103,6 +104,9 @@ function reconcileRemote(
   });
 
   const gh = detected.github;
+  if (project.kind === "github" && forgeOf(project.github) === "gitea") {
+    return reconcileGitea(project, detected, facts);
+  }
   if (project.kind === "github") {
     const { remoteWarning, ...current } = project;
     if (!gh) {
@@ -168,4 +172,57 @@ function reconcileRemote(
     );
   }
   return keep("unchanged", `Still no GitHub remote on origin${elsewhere}`);
+}
+
+/**
+ * A Gitea project (§9 Forges): only the user picks the forge and the server, so detection never
+ * changes either. The repository follows `origin` on the same server (as on GitHub); `origin`
+ * anywhere else (another server, GitHub, none) leaves the coordinates and sets a warning. A Gitea
+ * suggestion never turns a local project into a Gitea one: the user picks it in the settings.
+ */
+function reconcileGitea(
+  project: Extract<Project, { kind: "github" }>,
+  detected: ProjectDetection,
+  facts: ReconcileFacts,
+): Reconciled {
+  const { remoteWarning, ...current } = project;
+  const server = project.github.serverUrl;
+  const found = detected.gitea;
+  const remoteUrl = detected.isGitRepo ? detected.remoteUrl : null;
+  const update = (next: Project, outcome: ProjectRefreshOutcome, message: string): Reconciled => ({
+    project: { ...next, updatedAt: facts.now },
+    changed: true,
+    outcome,
+    message,
+  });
+  if (remoteUrl && remoteUrl === project.github.remoteUrl) {
+    if (remoteWarning) {
+      return update(current, "github_connected", `Connected to ${label(project.github)} again`);
+    }
+    return keeping(project)("unchanged", `Connected to ${label(project.github)} on ${server}`);
+  }
+  if (remoteUrl && found && found.serverUrl === server) {
+    const github = { ...project.github, owner: found.owner, repo: found.repo, remoteUrl };
+    return update(
+      { ...current, github },
+      "github_changed",
+      sameGithubRepo(project.github, found)
+        ? `Updated the remote of ${label(found)} to ${remoteUrl}`
+        : `Now connected to ${label(found)} (was ${label(project.github)})`,
+    );
+  }
+  const message = remoteUrl
+    ? `origin now points to ${remoteUrl}, not ${server}; Gitea features still use ${label(project.github)}`
+    : `This folder has no origin on ${server} any more; Gitea features still use ${label(project.github)}`;
+  if (remoteWarning && remoteWarning.remoteUrl === remoteUrl) {
+    return keeping(project)("github_remote_missing", message);
+  }
+  return update(
+    {
+      ...project,
+      remoteWarning: { code: "github_remote_missing", remoteUrl, detectedAt: facts.now },
+    },
+    "github_remote_missing",
+    message,
+  );
 }

@@ -137,8 +137,20 @@ export function detectPlainFolder(dir: string): ProjectDetection | null {
   }
 }
 
-/** Inspect a folder: git checkout, remote, GitHub coordinates, branches, package manager. */
-export async function detectProject(exec: Exec, dir: string): Promise<ProjectDetection> {
+/** Finds the user's Gitea server (a `tea` login) behind a remote URL (`GiteaForges.match`). */
+export type GiteaMatcher = (
+  remoteUrl: string,
+) => Promise<{ owner: string; repo: string; serverUrl: string } | null>;
+
+/**
+ * Inspect a folder: git checkout, remote, GitHub coordinates, branches, package manager, and
+ * with `gitea`, the Gitea coordinates an `origin` on one of the user's `tea` servers suggests.
+ */
+export async function detectProject(
+  exec: Exec,
+  dir: string,
+  gitea?: GiteaMatcher,
+): Promise<ProjectDetection> {
   const root = await git(exec, dir, ["rev-parse", "--show-toplevel"]);
   const base = baseDetection(dir, root);
   if (!root) return base;
@@ -152,11 +164,24 @@ export async function detectProject(exec: Exec, dir: string): Promise<ProjectDet
   const remoteUrl = rawRemote ? redactUrls(rawRemote) : null;
   const defaultBranch = originHead?.replace(/^origin\//, "") ?? current;
   const gh = remoteUrl ? parseGitHubRemote(remoteUrl) : null;
+  const tea = remoteUrl && !gh && gitea ? await gitea(remoteUrl).catch(() => null) : null;
   return {
     ...base,
     remoteUrl,
     currentBranch: current,
     defaultBranch,
     github: gh && remoteUrl ? { ...gh, remoteUrl, defaultBranch: defaultBranch ?? "main" } : null,
+    ...(tea && remoteUrl
+      ? {
+          gitea: {
+            owner: tea.owner,
+            repo: tea.repo,
+            remoteUrl,
+            defaultBranch: defaultBranch ?? "main",
+            forge: "gitea" as const,
+            serverUrl: tea.serverUrl,
+          },
+        }
+      : {}),
   };
 }

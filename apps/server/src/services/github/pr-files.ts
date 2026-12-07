@@ -1,5 +1,6 @@
 import type { GitHubRepo, GithubPrDiffFile, GithubPrFile } from "@codeden/contracts";
 import type { GithubClient } from "./client";
+import type { Forge } from "./forge";
 
 /** A PR's changed files with their patches, as read from GitHub. */
 export type PrFileList = GithubPrDiffFile[];
@@ -128,7 +129,7 @@ export class PrFilesCache {
   private readonly entries = new Map<string, Promise<PrFileList>>();
 
   constructor(
-    private readonly client: GithubClient,
+    private readonly forgeOf: (repo: GitHubRepo) => Pick<Forge, "prFiles">,
     private readonly max = 8,
   ) {}
 
@@ -139,7 +140,8 @@ export class PrFilesCache {
     at: { headSha: string | null; baseBranch: string },
   ): Promise<PrFileList> {
     if (!at.headSha) return this.read(repo, number);
-    const key = `${repo.owner}/${repo.repo}#${number}@${at.headSha}:${at.baseBranch}`;
+    const host = repo.serverUrl ?? "github";
+    const key = `${host}:${repo.owner}/${repo.repo}#${number}@${at.headSha}:${at.baseBranch}`;
     const hit = this.entries.get(key);
     if (hit) {
       // Most recently used last.
@@ -161,14 +163,23 @@ export class PrFilesCache {
   }
 
   private read(repo: GitHubRepo, number: number): Promise<PrFileList> {
-    return this.client.run(async (octokit) => {
-      const files = await octokit.paginate(octokit.rest.pulls.listFiles, {
-        owner: repo.owner,
-        repo: repo.repo,
-        pull_number: number,
-        per_page: 100,
-      });
-      return files.map((f) => toDiffFile(f));
-    });
+    return this.forgeOf(repo).prFiles(repo, number);
   }
+}
+
+/** A PR's changed files with their patches, from GitHub's paginated file listing. */
+export function readPrFiles(
+  client: GithubClient,
+  repo: GitHubRepo,
+  number: number,
+): Promise<PrFileList> {
+  return client.run(async (octokit) => {
+    const files = await octokit.paginate(octokit.rest.pulls.listFiles, {
+      owner: repo.owner,
+      repo: repo.repo,
+      pull_number: number,
+      per_page: 100,
+    });
+    return files.map((f) => toDiffFile(f));
+  });
 }

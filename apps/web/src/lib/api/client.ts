@@ -28,6 +28,8 @@ import type {
   LoginToolId,
   Project,
   ProjectCheck,
+  ProjectForgeChoice,
+  ProjectForgeResponse,
   ProjectModelsResponse,
   ProviderHistoryResponse,
   RefreshModelsResponse,
@@ -48,6 +50,7 @@ import type {
   SessionSnapshot,
   SessionSnapshotQuery,
   SessionTranscriptExport,
+  SetProjectForgeResponse,
   Settings,
   SettingsPatch,
   SetupStatus,
@@ -248,6 +251,10 @@ export interface CodeDenClient {
   refreshProject(projectId: string): Promise<RefreshProjectResponse>;
   /** Make a GitHub project local-only, once its folder no longer has a GitHub `origin`. */
   disconnectGithub(projectId: string): Promise<DisconnectGithubResponse>;
+  /** The repository host the project uses, and the one its folder suggests (§9 Forges). */
+  projectForge(projectId: string): Promise<ProjectForgeResponse>;
+  /** The user picks the project's repository host: GitHub, Gitea / Forgejo or none. */
+  setProjectForge(projectId: string, forge: ProjectForgeChoice): Promise<SetProjectForgeResponse>;
   /**
    * Archive a project (§13): it leaves the project list, its automations and factory loop stop,
    * and the worktrees of its sessions that aren't working are cleaned up. Nothing in the
