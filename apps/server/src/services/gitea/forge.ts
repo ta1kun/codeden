@@ -26,6 +26,7 @@ import {
   toRestComment,
   toRestIssue,
 } from "./mapping";
+import { revertMerge } from "./revert";
 
 /** How many open pages the first import reads (50 issues and PRs each). */
 const BASELINE_OPEN_PAGES = 10;
@@ -385,9 +386,9 @@ export class GiteaForge implements Forge {
     return factoryOps.actionsAvailable(this.client, repo);
   }
 
-  /** Gitea has no API to write a commit from a tree: an agent writes the revert instead. */
-  async revertMerge(): Promise<null> {
-    return null;
+  /** One commit through the contents API, checked against the parent's tree (`revert.ts`). */
+  revertMerge(repo: GitHubRepo, merge: { sha: string; prNumber: number; title: string }) {
+    return revertMerge(this, repo, merge);
   }
 
   revertMatches(repo: GitHubRepo, revert: { headSha: string; mergeSha: string }) {

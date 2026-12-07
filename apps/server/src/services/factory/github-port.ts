@@ -195,7 +195,8 @@ export interface FactoryGithub {
 export { VISION_BRANCH } from "../github/forge-github-factory";
 
 // GitHub: evidence-branch blobs; Gitea: images attached to the comment (`/attachments/<uuid>`).
-const IMAGE_LINK = /\.(png|jpe?g|gif|webp)\?raw=true|!\[[^\]]*\]\([^)\s]*\/attachments\/[0-9a-f-]{36}\)/i;
+const IMAGE_LINK =
+  /\.(png|jpe?g|gif|webp)\?raw=true|!\[[^\]]*\]\([^)\s]*\/attachments\/[0-9a-f-]{36}\)/i;
 const TEST_OUTPUT = /<summary>Test output<\/summary>/i;
 const LOGIN_TTL_MS = 10 * 60_000;
 

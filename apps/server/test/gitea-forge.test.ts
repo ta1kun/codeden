@@ -302,10 +302,10 @@ describe("pull requests", () => {
     expect(await forge.commitChecks(repo, "c2")).toEqual({ state: "none", failed: [] });
   });
 
-  it("has no evidence branch and no revert commit API", async () => {
+  it("has no evidence branch: files go to comment attachments instead", async () => {
     const { forge } = setup();
     expect(forge.evidence).toBe(false);
-    expect(await forge.revertMerge()).toBeNull();
+    expect(typeof forge.attachToComment).toBe("function");
   });
 
   it("refuses an update-branch whose head moved", async () => {
