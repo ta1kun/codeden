@@ -107,7 +107,7 @@ interface ExecutionBackend {
 - **Network.** The default bridge with outbound internet. An allow-list network is a later hardening.
 
 **Built in Phase 4a** (#309, experimental; `apps/server/src/execution/`).
-- **The setting.** `Project.execution.backend` (`local` | `docker`), on the Project page → Settings → Where sessions run. `GET /api/execution/backends` says whether each backend can be used, and why not, for a given project. The PATCH refuses `docker` with that reason when Docker isn't available or the project isn't on GitHub. Disconnecting GitHub sets a project back to `local`.
+- **The setting.** `Project.execution.backend` (`local` | `docker`), on the Project page → Settings → Where sessions run. `GET /api/execution/backends` says whether each backend can be used, and why not, for a given project. The PATCH refuses `docker` with that reason when Docker isn't available or the project isn't on GitHub or on an https Gitea server a container can reach (`sandboxRefusal` in `git-broker.ts`: not on plain http, not on `localhost`). Disconnecting GitHub sets a project back to `local`.
 - **Detect.** `docker version --format '{{json .}}'`, kept for 30 s. It reports:
   - "Docker not found" (`not_found`);
   - "Docker is installed but its daemon isn't running" (`daemon_down`, also a timeout);
@@ -254,7 +254,7 @@ The question stays open for two later cases:
 
 `workspace.prepare` gets a `clone` strategy: `{ strategy: "clone", remoteUrl, branch, baseRef, depth? }`. The runner clones into `<runnerHome>/ws/<sessionShort>` and returns `cwd`. For remote runners the server never builds a path; `session.cwd` is an opaque runner-local string, shown as is. Setup commands and `.codeden/project.json` run inside, as today.
 
-The first sandbox phases support **GitHub projects** (clone from `origin`). Local-only projects stay on `local`, and the picker says why. A later phase seeds local-only projects with a `git bundle` sent over the link and brings results back the same way (the server `git fetch`es the bundle into the project).
+The first sandbox phases support **GitHub projects** (clone from `origin`) and **Gitea projects** (clone from the project's own server). Local-only projects stay on `local`, and the picker says why. A later phase seeds local-only projects with a `git bundle` sent over the link and brings results back the same way (the server `git fetch`es the bundle into the project).
 
 **Built in Phase 3a.**
 - **Which runners clone.** A runner whose `welcome.backend` isn't `local` gets `workspace.prepare` with `strategy: "clone"`. Local runners, including a second runner on this machine that reports `local`, keep worktrees.
@@ -267,6 +267,7 @@ The first sandbox phases support **GitHub projects** (clone from `origin`). Loca
   - `ext::` transports are refused.
 - **Where it clones from** (`apps/server/src/services/git-broker.ts`):
   - A GitHub project is cloned from `https://github.com/<owner>/<repo>.git`, whatever its local remote looks like, so the brokered token works.
+  - A Gitea project is cloned from `<serverUrl>/<owner>/<repo>.git` on its own server (the URL of the Gitea CLI login the user picked it with).
   - Any other project is cloned from its `origin`, without credentials in the URL.
   - A project with no `origin` fails with `clone_unavailable`.
 - **What the session records.** `cwd` is the runner's path, and `worktreePath` is null: the clone lives as long as its sandbox, and Phases 4 and 7 remove it with the sandbox.
@@ -287,6 +288,8 @@ Running agent processes as a different Unix user from the runner would close the
 
 **Built in Phase 3a: option A**, as issue #271 set out.
 - **Who gets the token.** `GitBroker.credentialFor` returns the GitHub token as `x-access-token` only for a runner other than the home runner, and only for an `https://github.com/...` remote on the default port with no credentials of its own in the URL. It never does for ssh, `http:`, other hosts or local paths.
+- **Gitea projects.** For a Gitea project, `credentialFor` gets the repository too and returns the token of the user's Gitea CLI login for the project's server (`GiteaAuth`, read at runtime, kept in memory), as the password of `x-access-token` (Gitea ignores the user name for a token). Only for a runner other than the home runner, only when the server is https, and only for a remote under the server's own URL with no credentials in it; the scope is `https://<host>[:port]`. Without the repository (any other caller) a Gitea server gets nothing, and the GitHub token never goes to a Gitea server.
+- **What a Gitea server needs.** The container trusts the public certificate authorities of its image (`ca-certificates`), so a server with a self-signed or private-CA certificate fails the clone; CodeDen never turns certificate checks off. A server on plain http gets no token, so Docker can't be picked for it, and neither can one on `localhost` or `127.0.0.1`, which in a container is the container. A LAN or VPN server works when the host routes the default bridge network to it; names from the host's `/etc/hosts` don't resolve inside. Upstash Box can't reach private address ranges at all (§5.4), so its sandboxes stay GitHub-only.
 - **Which operations carry it.** It goes with `workspace.prepare` (clone and fetch), the `git.push` of `create_pull_request`, and the workbench push to `origin`.
 - **How the runner uses it** (`apps/runner/src/git/credentials.ts`). It runs that one git process with `-c credential.helper=`, which empties the helper list so no store, keychain, credential manager or helper from the repository's own config is asked or told. It then adds an inline helper that prints the credential from the process's own environment, set only for the credential's `scope` (`credential.https://github.com.helper`). Git asks that helper only for requests to that scheme and host, so an `origin`, `pushurl` or `insteadOf` an agent rewrote to point elsewhere finds no helper and gets no token.
 - **Where it never appears.** Not in the remote URL or `.git/config`, and not in a journal, log or event. Error messages are scrubbed of it. `apps/server/test/remote-workspace.test.ts` greps all of them.
@@ -532,7 +535,7 @@ Each phase is one pull request well under 5,000 changed lines, written as an iss
 - The `ExecutionBackend` interface.
 - The `docker` backend through the `docker` CLI: detect (version, daemon reachable), image build from a Dockerfile in the package (`codeden-runner:<version>`), provision (container plus volume, labels, limits, non-root, `--init`), `openLink` via `docker exec -i … codeden runner-link`, stop/start/remove, list.
 - Credential delivery (`runner.credentials`, §14) with keychain storage and a Sandboxes section in Setup.
-- A project setting `execution.backend` (`local` | `docker`) in project settings, GitHub projects only.
+- A project setting `execution.backend` (`local` | `docker`) in project settings, GitHub projects only (Gitea projects on an https server later, §9.2).
 
 **Acceptance criteria.**
 - [ ] On a machine with Docker: a project set to `docker` starts an agent session in a new container that clones the repo, runs a Fake turn, streams it, shows diffs and files, opens a terminal, and pushes through `create_pull_request` (with a test remote).

@@ -27,7 +27,7 @@ function hostHelp(choice: ProjectForgeChoice, serverUrl: string | null): string 
   if (choice === "gitea") {
     return `Issues, pull requests, checks (commit statuses) and the factories${
       serverUrl ? ` on ${serverUrl}` : ""
-    }, with your Gitea CLI login (gt, or tea). Not on Gitea yet: Docker sandboxes.`;
+    }, with your Gitea CLI login (gt, or tea).`;
   }
   return "Sessions, worktrees, diffs and automations only: no issues or pull requests.";
 }

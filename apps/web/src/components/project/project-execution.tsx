@@ -9,7 +9,7 @@ import { useProjectActions } from "@/lib/project-actions";
  * Project page > Settings: where the project's new agent sessions run (`Project.execution`,
  * `docs/remote-runners.md` §5). This machine (worktrees) or, experimentally, a Docker container
  * per session. Docker can't be picked while it isn't available, or for a project that isn't on
- * GitHub, and the reason is shown.
+ * GitHub or an https Gitea server a container can reach, and the reason is shown.
  */
 export function ProjectExecution({ project }: { project: Project }) {
   const client = useClient();
@@ -21,6 +21,10 @@ export function ProjectExecution({ project }: { project: Project }) {
     staleTime: 30_000,
   });
   const docker = backends.data?.backends.find((b) => b.backend === "docker");
+  const giteaServer =
+    project.kind === "github" && project.github.forge === "gitea"
+      ? (project.github.serverUrl ?? null)
+      : null;
   // A project from an older server has no setting: it runs locally.
   const current = project.execution?.backend ?? "local";
   const blocked = !docker?.available;
@@ -45,8 +49,8 @@ export function ProjectExecution({ project }: { project: Project }) {
             {current === "docker" ? (
               <>
                 Each new agent session gets a Docker container of its own, which clones the
-                repository from GitHub. Archiving the session removes the container. For now only
-                providers that need no sign-in run there.
+                repository from {giteaServer ?? "GitHub"}. Archiving the session removes the
+                container. For now only providers that need no sign-in run there.
               </>
             ) : (
               <>Each new agent session works in a worktree on this machine.</>
@@ -68,6 +72,14 @@ export function ProjectExecution({ project }: { project: Project }) {
             },
           ]}
         />
+        {giteaServer && (
+          <p className="text-2xs text-muted-foreground" data-testid="docker-gitea">
+            The container must reach {giteaServer} itself, over https with a certificate from a
+            public authority: a self-signed or private certificate fails, and a LAN or VPN server
+            works only when containers on this machine can reach it. Upstash Box sandboxes stay
+            GitHub-only.
+          </p>
+        )}
         {blocked && (
           <p className="text-2xs text-muted-foreground" data-testid="docker-unavailable">
             {reason}
