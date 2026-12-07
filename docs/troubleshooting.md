@@ -99,7 +99,7 @@ opencode auth login
 agent login
 gemini
 gh auth login
-tea login add   # Gitea or Forgejo, optional
+gt auth login --host https://<server> --oauth   # Gitea or Forgejo, optional (or: tea login add)
 ```
 
 A Claude login close to expiry shows as a warning; signing in again clears it.
