@@ -37,7 +37,11 @@ function hostHelp(choice: ProjectForgeChoice, serverUrl: string | null): string 
  * Only the user picks it here; the folder's `origin` (and, for Gitea, a matching `tea` login)
  * preselects the choice, which applies when saved. Shows whether the host is connected.
  */
-export function ProjectForge({ project }: { project: Project }) {
+/**
+ * The project's repository host: what it uses, what its folder suggests (`info`), and the
+ * user's save of a choice (`save`). Shared by the settings select and the local-only hint.
+ */
+export function useProjectForge(project: Project, onSaved?: () => void) {
   const client = useClient();
   const queryClient = useQueryClient();
   const current: ProjectForgeChoice =
@@ -49,27 +53,33 @@ export function ProjectForge({ project }: { project: Project }) {
     retry: false,
     staleTime: 30_000,
   });
-  const connection = useQuery({
-    queryKey: ["github", "issues", project.id, "open"],
-    queryFn: () => client.github.issues(project.id, "open"),
-    enabled: current !== "none",
-    retry: false,
-  });
-  const [draft, setDraft] = useState<ProjectForgeChoice | null>(null);
-  // A Gitea origin with a matching tea login preselects Gitea; it applies only once saved.
-  const preselected =
-    current === "none" && info.data?.suggested === "gitea" ? ("gitea" as const) : current;
-  const value = draft ?? preselected;
   const save = useMutation({
     mutationFn: (forge: ProjectForgeChoice) => client.setProjectForge(project.id, forge),
     onSuccess: (_res, forge) => {
-      setDraft(null);
+      onSaved?.();
       toast.success(`${project.name} now uses ${LABELS[forge]}`);
       void queryClient.invalidateQueries({ queryKey: ["github"] });
       void queryClient.invalidateQueries({ queryKey: ["project", project.id, "forge"] });
     },
     onError: (e) => toast.error("Couldn't change the repository host", { description: e.message }),
   });
+  return { current, serverUrl, info, save };
+}
+
+export function ProjectForge({ project }: { project: Project }) {
+  const client = useClient();
+  const [draft, setDraft] = useState<ProjectForgeChoice | null>(null);
+  const { current, serverUrl, info, save } = useProjectForge(project, () => setDraft(null));
+  const connection = useQuery({
+    queryKey: ["github", "issues", project.id, "open"],
+    queryFn: () => client.github.issues(project.id, "open"),
+    enabled: current !== "none",
+    retry: false,
+  });
+  // A Gitea origin with a matching tea login preselects Gitea; it applies only once saved.
+  const preselected =
+    current === "none" && info.data?.suggested === "gitea" ? ("gitea" as const) : current;
+  const value = draft ?? preselected;
   const suggestedServer = info.data?.detected?.gitea?.serverUrl ?? null;
   const state = connection.data?.connection;
 

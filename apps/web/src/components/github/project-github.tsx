@@ -15,7 +15,8 @@ import { platform } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { ChecksBadge, GithubUnavailable, LabelChip, ReviewDecisionBadge } from "./github-bits";
 import { PrDetailsView } from "./pr-details";
-import { CheckRemoteButton, RemoteWarningBanner } from "./remote-check";
+import { RemoteWarningBanner } from "./remote-check";
+import { LocalRepositoryHint } from "./repository-hint";
 
 const STATES: GithubState[] = ["open", "closed", "all"];
 
@@ -125,7 +126,7 @@ export function ProjectGithub({ project }: { project: Project }) {
   });
 
   if (!github) {
-    return <GithubUnavailable localOnly action={<CheckRemoteButton projectId={project.id} />} />;
+    return <LocalRepositoryHint project={project} />;
   }
   const connection = prs.data?.connection ?? issues.data?.connection;
   if (connection && !connection.connected) return <GithubUnavailable connection={connection} />;
