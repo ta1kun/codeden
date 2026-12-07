@@ -42,6 +42,17 @@ export interface CompareFile {
 export interface Forge {
   /** Whether `attach_evidence` can commit files to the evidence branch on this host. */
   readonly evidence: boolean;
+  /**
+   * Upload a file as an attachment of comment `commentId` (hosts without an evidence branch:
+   * Gitea). Its URL, or why the host refused it (attachments off, type not allowed, too large).
+   */
+  attachToComment?(
+    repo: GitHubRepo,
+    commentId: number,
+    file: { name: string; bytes: Buffer },
+  ): Promise<{ url: string } | { refused: string }>;
+  /** Replace a comment's body (to embed the attachments uploaded to it). */
+  editComment?(repo: GitHubRepo, commentId: number, body: string): Promise<void>;
   /** Whether the host can be reached with the user's login, and as whom. */
   connection(): Promise<GithubConnection>;
 
