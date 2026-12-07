@@ -55,6 +55,21 @@ function withUsage(session: Session, usage: Usage | null) {
 describe("SessionContextChip", () => {
   afterEach(() => useTranscriptsStore.setState({ byId: {} }));
 
+  it("shows the stored figure from the transcript snapshot, before any live event", () => {
+    const pm = fixture("s-pm-storefront");
+    useTranscriptsStore.getState().load({
+      seq: 5,
+      session: pm,
+      threads: [],
+      turns: [],
+      items: [],
+      earlierTurns: 0,
+      usage: { contextTokens: 84_000, contextWindow: 200_000 },
+    });
+    renderWithClient(<SessionContextChip session={pm} />);
+    expect(screen.getByTestId("session-context").textContent).toBe("Context 42%");
+  });
+
   it("is hidden until the provider reports the context", () => {
     const pm = fixture("s-pm-storefront");
     withUsage(pm, { contextTokens: 1000 });
