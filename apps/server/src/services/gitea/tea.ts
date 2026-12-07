@@ -40,6 +40,12 @@ export class TeaAuth {
     return value;
   }
 
+  /** Forget the logins and misses, so the next look-up asks `tea` (after a new `tea login`). */
+  reload(): void {
+    this.logins = null;
+    this.misses.clear();
+  }
+
   /** Why the last lookup found nothing, for the "not connected" state. */
   lastReason(serverUrl?: string): string | null {
     return (serverUrl ? this.misses.get(serverUrl)?.reason : null) ?? this.reason;

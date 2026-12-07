@@ -68,7 +68,11 @@ export function projectRoutes(s: AppServices) {
         checks: checksOf(readProjectConfig(s.projects.get(c.req.param("id")).path)),
       }),
     )
-    .post("/:id/refresh", async (c) => c.json(await s.redetector.refresh(c.req.param("id"))))
+    .post("/:id/refresh", async (c) => {
+      // "Check again" after a new `tea login add` sees it without a restart.
+      s.github.gitea.auth.reload();
+      return c.json(await s.redetector.refresh(c.req.param("id")));
+    })
     .post("/:id/disconnect-github", async (c) =>
       c.json(await s.projects.disconnectGithub(c.req.param("id"))),
     )
