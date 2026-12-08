@@ -141,7 +141,8 @@ export class GiteaAuth {
       break;
     }
     this.listed = found;
-    if (found.cli) noteGiteaCli(found.cli.name);
+    // None installed: briefs name `gt`, the CLI the setup check asks for.
+    noteGiteaCli(found.cli?.name ?? "gt");
     return found;
   }
 
