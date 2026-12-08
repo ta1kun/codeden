@@ -1,5 +1,5 @@
 import type { FactoryItem, RawEventEnvelope } from "@codeden/contracts";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { agentPrompt } from "../src/mcp/prompt";
 import { issueSessionPrompt } from "../src/services/automations/triage-prompts";
 import { reviewerPrompt } from "../src/services/factory/prompts";
@@ -55,6 +55,8 @@ const issue = () =>
     "gitea",
   );
 
+// The Gitea CLI is module state other files share: set it, don't inherit it.
+beforeEach(() => noteGiteaCli("gt"));
 afterEach(() => noteGiteaCli("gt"));
 
 describe("briefs on a Gitea project with gt", () => {

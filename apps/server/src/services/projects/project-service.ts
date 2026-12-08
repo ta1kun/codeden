@@ -121,7 +121,7 @@ export class ProjectService {
     }
     if (!stat.isDirectory()) throw badRequest(`Not a folder: ${folder}`, "not_a_folder");
 
-    const detected = await this.detect(folder);
+    const detected = await this.detect(folder, { askOrigin: true });
     const path = detected.gitRoot ?? folder;
     const existing = this.list({ includeArchived: true }).find((p) => samePath(p.path, path));
     if (existing && existing.archivedAt === null) {
@@ -366,8 +366,8 @@ export class ProjectService {
     return { current: currentForge(project), suggested: suggestedForge(detected), detected };
   }
 
-  private detect(path: string): Promise<ProjectDetection> {
-    return detectProject(this.deps.exec, path, this.deps.gitea);
+  private detect(path: string, opts: { askOrigin?: boolean } = {}): Promise<ProjectDetection> {
+    return detectProject(this.deps.exec, path, { ...opts, gitea: this.deps.gitea });
   }
 
   private reconcile(project: Project, detected: ProjectDetection, now: string): Reconciled {

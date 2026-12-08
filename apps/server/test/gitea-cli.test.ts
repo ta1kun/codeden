@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Exec } from "../src/services/exec";
 import { GiteaAuth } from "../src/services/gitea/auth";
 import { GiteaForges } from "../src/services/gitea/forges";
 import { parseGtAccounts } from "../src/services/gitea/gt";
-import { forgeCli, prWebUrl, repoWebUrl } from "../src/services/github/forge-cli";
+import { forgeCli, noteGiteaCli, prWebUrl, repoWebUrl } from "../src/services/github/forge-cli";
 import { fakeGitea, fakeGt, fakeTea, SERVER, TOKEN } from "./support/fake-gitea";
 
 /**
@@ -11,6 +11,9 @@ import { fakeGitea, fakeGt, fakeTea, SERVER, TOKEN } from "./support/fake-gitea"
  * installed, else `tea`. Its accounts are listed without tokens; one server's token is read at
  * runtime and only goes to that server; a 401 asks the CLI once more.
  */
+
+// `GiteaAuth` records the CLI it finds for the briefs (module state other files share).
+afterEach(() => noteGiteaCli("gt"));
 
 describe("gt accounts", () => {
   it("keeps each instance's active account with a credential", () => {
@@ -103,8 +106,11 @@ describe("GiteaAuth", () => {
       timedOut: false,
       path: null,
     });
+    noteGiteaCli("tea");
     const auth = new GiteaAuth({ exec: none });
     expect(await auth.cli()).toBeNull();
+    // Briefs name `gt` again, not the CLI an earlier look found.
+    expect(forgeCli("gitea").name).toBe("gt");
     expect(await auth.token(SERVER)).toBeNull();
     expect(auth.lastReason(SERVER)).toBe(
       `The Gitea CLI is not installed. Install gitea-cli (command \`gt\`), then run \`gt auth login --host ${SERVER} --oauth\`.`,
