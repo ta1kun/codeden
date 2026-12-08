@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   ACTIVE_SESSION_STATUSES,
   type DiscoveryArea,
@@ -5,6 +6,7 @@ import {
   type Forge,
   isActiveSession,
   type ModelInfo,
+  type ReasoningEffort,
   type Session,
   StartSessionRequest,
   type StartSessionRequestInit,
@@ -15,7 +17,7 @@ import { errorMessage, ServiceError } from "../errors";
 import type { RunnerPort } from "../runner-port";
 import type { SessionRepo } from "../sessions/repo";
 import type { SessionService } from "../sessions/session-service";
-import type { AgentChoice } from "./agent-choice";
+import { type AgentChoice, supportedEffort } from "./agent-choice";
 import type {
   ProviderAvailability,
   ProviderCause,
@@ -45,10 +47,8 @@ function brief(text: string): UserInput {
   return { text, attachments: [], from: "factory" };
 }
 
-/** A start request's provider and model: a model only when one is chosen. */
-function on(agent: AgentChoice): Pick<StartSessionRequestInit, "provider" | "model"> {
-  return { provider: agent.provider, ...(agent.model ? { model: agent.model } : {}) };
-}
+/** Where a factory session starts: a provider, and a model and effort when one is chosen. */
+type StartOn = { provider: string; model: string | null; effort?: ReasoningEffort | null };
 
 /** Statuses of sessions the kill switch stops: working ones, and those between turns. */
 const LIVE_STATUSES = new Set([...ACTIVE_SESSION_STATUSES, "idle", "interrupted"]);
@@ -208,6 +208,20 @@ export class FactorySessions {
     return this.deps.runner.providers().find((p) => p.id === provider)?.models ?? [];
   }
 
+  /**
+   * A start request's provider, and its model and effort only when chosen. An effort the model
+   * doesn't offer is dropped (`supportedEffort`): the session runs at the model's default.
+   */
+  private on(agent: StartOn): Pick<StartSessionRequestInit, "provider" | "model" | "effort"> {
+    const info = this.deps.runner.providers().find((p) => p.id === agent.provider);
+    const effort = supportedEffort(info, agent.model, agent.effort);
+    return {
+      provider: agent.provider,
+      ...(agent.model ? { model: agent.model } : {}),
+      ...(effort ? { effort } : {}),
+    };
+  }
+
   /** The provider's name for notes ("Codex"), from the runner's provider list. */
   displayName(id: string): string {
     return this.deps.runner.providers().find((p) => p.id === id)?.displayName ?? id;
@@ -265,7 +279,7 @@ export class FactorySessions {
   startScout(projectId: string, text: string, agent: AgentChoice): Promise<StartSessionResponse> {
     return this.start({
       projectId,
-      ...on(agent),
+      ...this.on(agent),
       purpose: "Factory scout: review the app against the vision and file the work",
       workKey: SCOUT_WORK_KEY,
       scope: { area: "factory-scout" },
@@ -284,7 +298,7 @@ export class FactorySessions {
     const name = area.replace("_", " ");
     return this.start({
       projectId,
-      ...on(agent),
+      ...this.on(agent),
       purpose: `Factory area reviewer: review ${name}`,
       workKey: `${LENS_WORK_KEY_PREFIX}${area}`,
       scope: { area: `factory-lens-${area}` },
@@ -293,19 +307,18 @@ export class FactorySessions {
     });
   }
 
+  /** Start a builder on `agent`'s provider, model and effort (`agent-choice.ts`). */
   startBuilder(
     item: FactoryItem,
     vision: string,
-    provider: string,
-    model: string | null = null,
+    agent: AgentChoice,
     /** The project's lessons for its brief (`lessons.ts`). */
     lessons: BriefLessons = NO_LESSONS,
   ): Promise<StartSessionResponse> {
     const step = item.type ? ` (${item.type})` : "";
     return this.start({
       projectId: item.projectId,
-      provider,
-      ...(model ? { model } : {}),
+      ...this.on(agent),
       purpose: `Factory${step}: ${item.title}`.slice(0, 300),
       workKey: item.workKey,
       title: item.title.slice(0, 200),
@@ -323,7 +336,7 @@ export class FactorySessions {
   startReviewer(
     item: FactoryItem,
     vision: string,
-    reviewer: { provider: string; model: string | null },
+    reviewer: StartOn,
     note: string | null,
     /** The PR's head to review in a fresh worktree; null to use the builder's worktree. */
     pr: { headBranch: string; baseBranch: string } | null,
@@ -341,9 +354,12 @@ export class FactorySessions {
     let workspace: StartSessionRequest["workspace"] = { mode: "worktree" };
     let localBase: string | null = null;
     if (pr) {
+      // A branch of its own each time (#650): an earlier reviewer's worktree may still have the
+      // last one checked out, and every review starts fresh from the PR's current head.
+      const label = item.pr?.number ?? item.id.slice(0, 8);
       workspace = {
         mode: "worktree",
-        branch: `codeden/review-${item.pr?.number ?? item.id.slice(0, 8)}-${item.id.slice(0, 4)}`,
+        branch: `codeden/review-${label}-${item.id.slice(0, 4)}-${randomUUID().slice(0, 6)}`,
         baseRef: `origin/${pr.headBranch}`,
         fetch: true,
       };
@@ -354,8 +370,7 @@ export class FactorySessions {
     }
     return this.start({
       projectId: item.projectId,
-      provider: reviewer.provider,
-      ...(reviewer.model ? { model: reviewer.model } : {}),
+      ...this.on(reviewer),
       purpose: `Factory review: ${item.title}`.slice(0, 300),
       workKey: `${REVIEW_WORK_KEY_PREFIX}${item.pr?.number ?? item.id}`,
       title: `Review: ${item.title}`.slice(0, 200),
@@ -382,7 +397,7 @@ export class FactorySessions {
   ): Promise<StartSessionResponse> {
     return this.start({
       projectId: item.projectId,
-      ...on(agent),
+      ...this.on(agent),
       purpose: `Factory integration: resolve the conflicts of #${pr.number}`,
       workKey: `factory:integrate:${pr.number}`,
       title: `Integrate #${pr.number}: ${item.title}`.slice(0, 200),
@@ -408,7 +423,7 @@ export class FactorySessions {
   ): Promise<StartSessionResponse> {
     return this.start({
       projectId,
-      ...on(agent),
+      ...this.on(agent),
       purpose: `Factory: revert #${merge.prNumber} after a CI regression`,
       workKey: `factory:revert:${merge.sha.slice(0, 7)}`,
       title: `Revert #${merge.prNumber}`,
