@@ -214,7 +214,7 @@ A thin strip at the foot of the side panel shows how busy your computer is: **CP
 | Ctrl/Cmd+J | Toggle the terminal drawer |
 | Alt+1 ... Alt+6 | Right-panel tabs |
 | / | Focus the composer |
-| Enter / Shift+Enter | Send (queue while running) / new line |
+| Enter / Shift+Enter or Alt+Enter (Option+Enter on macOS) | Send (queue while running) / new line |
 | Ctrl/Cmd+. | Stop the running turn |
 | Ctrl/Cmd+Shift+M | Start / stop dictation |
 

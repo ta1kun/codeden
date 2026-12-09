@@ -8,6 +8,7 @@ import {
   ComposerBox,
   canSendDraft,
   composerPlaceholders,
+  insertNewlineOnAltEnter,
   isSendKey,
 } from "@/components/composer/composer-box";
 import { MobileNavButton } from "@/components/shell/mobile-nav";
@@ -83,6 +84,7 @@ export function StartComposer({
       draftKey={key}
       placeholder={composerPlaceholders[role]}
       onKeyDown={(e) => {
+        insertNewlineOnAltEnter(e);
         if (!isSendKey(e)) return;
         e.preventDefault();
         submit();

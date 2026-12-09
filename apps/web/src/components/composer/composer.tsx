@@ -16,6 +16,7 @@ import {
   canSendDraft,
   composerPlaceholders,
   draftInput,
+  insertNewlineOnAltEnter,
   isSendKey,
 } from "./composer-box";
 import { SessionOptions } from "./session-options";
@@ -116,6 +117,7 @@ export function Composer({
       onStop();
       return;
     }
+    insertNewlineOnAltEnter(e);
     if (isSendKey(e)) {
       e.preventDefault();
       submit(running && canSteer && (e.ctrlKey || e.metaKey) ? "steer" : undefined);

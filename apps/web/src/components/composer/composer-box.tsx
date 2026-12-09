@@ -39,9 +39,23 @@ export const draftInput = (draft: Draft): UserInputInit => ({
   attachments: toInputAttachments(draft.attachments),
 });
 
-/** Enter sends; Shift+Enter and IME composition keep typing. */
+/**
+ * Enter sends; Shift+Enter, Alt+Enter (Option+Enter on macOS) and IME composition keep typing.
+ * Alt+Enter types its newline through `insertNewlineOnAltEnter`.
+ */
 export const isSendKey = (e: KeyboardEvent<HTMLTextAreaElement>) =>
-  e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing;
+  e.key === "Enter" && !e.shiftKey && !e.altKey && !e.nativeEvent.isComposing;
+
+/**
+ * Alt+Enter (Option+Enter on macOS) types a newline at the caret, replacing any selection, as
+ * Shift+Enter does natively; browsers type nothing for it. `insertText` keeps native undo and
+ * fires `input`, so the textarea's `onChange` syncs the draft.
+ */
+export function insertNewlineOnAltEnter(e: KeyboardEvent<HTMLTextAreaElement>) {
+  if (e.key !== "Enter" || !e.altKey || e.nativeEvent.isComposing) return;
+  e.preventDefault();
+  document.execCommand("insertText", false, "\n");
+}
 
 /**
  * The composer's input box (§13), shared by session composers and the composer of a role
