@@ -4,7 +4,7 @@
 
 ## 1. What CodeDen is
 
-CodeDen is a local-first harness for coding agents (Claude Code, Codex, OpenCode, Cursor and Gemini CLI, more later). Lead with this: a beautiful, streamlined coding harness that can also run a software factory, and a dark factory that finds its own work. Every piece of work stays visible and traceable in GitHub.
+CodeDen is a local-first agentic coding tool that grows with its user (Claude Code, Codex, OpenCode, Cursor and Gemini CLI, more later). Lead with this: from one agent session, to many sessions across agents and projects, to a software factory, and a dark factory where the agents find and do the work themselves. Every piece of work stays visible. Git hosting is an integration, not the identity: the factories use GitHub today, and other hosts may follow. Taglines and descriptions don't list providers by name (the list keeps growing): say the user brings the coding agent of their choice, and keep the named list to reference tables and docs.
 
 - **Orchestrator.** One high-level agent you talk to. It creates projects and hands work to project managers.
 - **Project Managers (PMs).** One long-lived agent per project. It triages GitHub issues, starts agent sessions, follows their progress, and escalates to you when unsure.
@@ -323,7 +323,7 @@ When a turn completes (not a compaction, §7.1), CodeDen offers two to four sugg
 
 - **Primary source:** the agent calls `suggest_followups` as its last action. CodeDen's system prompt asks it to, and the agent has the full context at no extra cost.
 - **Fallback:** when the agent didn't call the tool, the utility model proposes follow-ups from the final message and the turn's changes.
-- **In the UI:** suggestions are stored as an item on the turn and shown as chips above the composer. A click fills the composer for editing; a setting makes it send straight away.
+- **In the UI:** suggestions are stored as an item on the turn and shown as chips above the composer. A click fills the composer for editing; a setting makes it send straight away. Each suggestion stays until it is used or dismissed (added 2026-12-09, #648): picking one never drops the others, and chips stay while a turn runs. The chips gather the suggestions of the last three turns that made some, newest first, each prompt once, six at most; the ones used or dismissed are kept per session in the browser. A chip's menu also **queues** it (it runs after the current turn, one turn at a time), opens it **as an issue** on a GitHub project (backlog for the factory or the PM; nothing runs now) or **dismisses** it.
 - **PMs** can read an agent's follow-ups when deciding what to do next.
 
 ## 8. Orchestration
@@ -833,7 +833,7 @@ A file tree for the worktree, a file viewer and editor (CodeMirror 6), turn and 
 
 First-class screens for each provider's own files:
 
-- **Memory** is a page of each project (`/projects/:id/memory`; a **Memory** row under the project in the sidebar, a button on the project home, and the command palette), not a tab of the Agents page. `/memory` shows the global files alone, and old `/agents?tab=memory` links land on one of the two.
+- **Memory** is a page of each project (`/projects/:id/memory`; **Memory** in the project's sidebar menu, a button on the project home, and the command palette), not a tab of the Agents page. `/memory` shows the global files alone, and old `/agents?tab=memory` links land on one of the two.
   - **Files:** Claude's global `~/.claude/CLAUDE.md` and `~/.claude/rules/`, project `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md` and `.claude/rules/`, nested `CLAUDE.md` files and the auto-memory folder; Codex's `~/.codex/AGENTS.md`; and the repo's `AGENTS.md` files, including nested ones.
   - **Laid out by place, not provider:** a tree of Global (home folder), the project (root files, `.claude/rules/`, then each subfolder with its own memory files) and Auto memory. A project's `AGENTS.md` is `shared` ("All agents"): coding agents share it, and Claude Code reads it where no `CLAUDE.md` or `CLAUDE.local.md` applies (Claude Code 2.1.277 and later), or through an `@AGENTS.md` import. Other files name their provider.
   - **References:** a memory file's `@path` imports (outside code; Claude Code loads them with the file) and Markdown links to local `.md` files are listed under it (`AgentConfigFile.references`; targets not otherwise listed have kind `reference`), followed four hops deep like Claude Code's imports, at most 200 per list. Only Markdown files under the home folder, the project or its auto-memory folder are followed, never into `.git`; a missing target is listed so a broken import shows. The file API opens a Markdown file outside the known locations only while a memory file of the user (or the locator's project) references it. In the tree each file's references expand once: a top-level file (like `AGENTS.md` imported by `CLAUDE.md`) shows under its importer as a pointer, and files that only reference each other still show.
@@ -902,7 +902,7 @@ Detailed, trustworthy reports on spend and usage across every provider, project 
 
 ## 13. UI
 
-- **Left sidebar.** The orchestrator chat is pinned at the top. Below it, the **Inbox** with a count, then projects. Each project expands to show its PM, its **Memory** (§12.4) and its sessions, with status dots (running, waiting on you, done, failed) and linked issue and PR badges. Automations sit under each project. Projects can be pinned into a "Pinned" group above the rest and dragged to reorder within their group (or moved from the row menu); the order is stored on the server and every project list follows it. The row menu also archives a project, after a confirmation: it leaves every project list, and adding its folder again restores it. A project can't be archived while one of its sessions is created, queued, starting, running or waiting (the sessions the worktree cleanup leaves alone); the menu says so and the server refuses it (409 `project_has_active_sessions`).
+- **Left sidebar.** The orchestrator chat is pinned at the top. Below it, the **Inbox** with a count, then projects. Each project expands to show its PM and its sessions (its **Memory**, §12.4, is in the row menu), with status dots (running, waiting on you, done, failed) and linked issue and PR badges. Automations sit under each project. Projects can be pinned into a "Pinned" group above the rest and dragged to reorder within their group (or moved from the row menu); the order is stored on the server and every project list follows it. The row menu also archives a project, after a confirmation: it leaves every project list, and adding its folder again restores it. A project can't be archived while one of its sessions is created, queued, starting, running or waiting (the sessions the worktree cleanup leaves alone); the menu says so and the server refuses it (409 `project_has_active_sessions`).
 - **Centre.** The chat transcript of the selected thread, virtualised for long histories:
   - opens at the latest 20 turns (§6); scrolling to the top, or the "N earlier turns" button there, loads the 20 before them with the view kept in place, and a search hit or link loads back to its item
   - streaming markdown (Streamdown) with Shiki code highlighting
@@ -916,7 +916,7 @@ Detailed, trustworthy reports on spend and usage across every provider, project 
   - the voice button, with live dictation text under the message (§11.3)
   - **follow-up chips** after a turn completes (§7.5)
 - **New session.** Opens a draft in the centre that looks and works like a session, with the same composer (pickers, attachments, `@` and `/` from the project folder and the chosen provider, send keys) and the optional work key behind the header's ⋯. Nothing is created until the first send, which starts the session (`POST /api/sessions`, with the duplicate-work check of §8.4 shown inline); the draft then becomes that session in place. An unsent draft (text, options, work key) is kept in the browser per project.
-- **Right panel** (tabs): diff, files, browser, terminal, issue/PR, session details. A bottom terminal drawer is optional.
+- **Right panel** (tabs): diff, files, browser, terminal, issue/PR, session details. A bottom terminal drawer is optional. A thin **System** strip at the panel's foot shows this computer's CPU, memory and (NVIDIA, through `nvidia-smi`) GPU load from `GET /api/system/usage` (`SystemUsage`), polled every 5 s only while it shows and the tab is visible; the server caches a sample for 2 s. It can be hidden there or in Settings › General (a per-browser layout choice).
 - **Global:** command palette, keyboard shortcuts, settings, light and dark themes.
 - **Transcript search.**
   - **In the palette.** From three characters on, the command palette adds a **Transcripts** group under the session matches, with the five newest. Each hit shows the session, project, role, archived state, a highlighted snippet and the time.

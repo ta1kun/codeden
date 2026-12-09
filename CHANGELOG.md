@@ -6,6 +6,26 @@ All notable changes to CodeDen are documented here. The format follows [Keep a C
 
 The notes for the next release are in [`changes/`](changes/README.md), one file per change. The release moves them into a version section here.
 
+## [0.7.18] - 2026-12-09
+
+### Changed
+
+- **The factory's agents use the session model picker.** In the factory's **Advanced settings**, the builder, docs builder, reviewer and scout each pick their provider, model and effort with the same picker as a session's message box (favourites, search, effort beside the list), instead of three separate dropdowns. **Automatic** (or **Same as builder**) is a choice at the bottom of the picker.
+- **The factory's pipeline diagram fits any screen.** It used to be a fixed-width diagram that scrolled sideways and got squished on tablets and phones. It now follows the space it has: on a phone every step is a slim row in one column (its name on the left, its issues on the right), on a tablet the stages stack with each lane's steps across, and on a laptop or wider it runs left to right with the scout and the issue in a narrow column, so it's about a quarter shorter than before (317 px instead of 405 px on a 1440 px screen).
+
+## [0.7.17] - 2026-12-09
+
+### Added
+
+- **System usage beside your sessions.** A thin strip at the foot of a session's side panel shows your computer's CPU, memory and, with an NVIDIA graphics card, GPU load, live. Hover a meter for the details; it turns amber and red when the machine is close to full. Hide it from the strip, and bring it back in **Settings › General**.
+
+### Changed
+
+- **Follow-up suggestions stay until you use them.** Picking one of a turn's suggested next prompts no longer drops the others: each chip stays above the composer until you use or dismiss it, including while a turn runs, gathered from the last few turns (six at most). Each chip's menu can also **queue** the suggestion to run after the current turn, open it **as an issue** on a GitHub project so it waits in the backlog for the factory or the project manager, or **dismiss** it.
+- **A calmer, quieter app.** Toolbars use icons with tooltips instead of rows of text buttons: the session header (Stop is now an icon, and the status word only shows when a session needs you or failed), the project page header (Memory, Vision, Talk to the PM, Factory view) and the factory panel (Check now, Run scout now, Digest, Settings, Vision, How it works). The sidebar drops its duplicate **PM** pill and per-project **Memory** row (now in the project's menu), shows **Waiting on you** as plain rows, and **First-run setup** moved to Settings. The composer's **Plan**, **Queue** and **Steer** controls are icons with tooltips, the cost chip shows just the cost (tokens are in its tooltip), long explanations in Settings sit behind a **?**, and icons use a lighter stroke.
+- **Simpler factory settings.** The Autonomy dialog now groups the factory's settings into Basics (daily budget, agents at once, auto-merge, spec approval, trusted authors) and Safety (protected paths, deploys, pausing after failures, merge limits), with a few words on what each value does and a **?** for the details. Spending details, merging, quality checks, the agents and the scout sit behind **Advanced settings**, with their defaults unchanged.
+- **Faster to open, lighter while agents stream.** The markdown renderer and its code highlighter now load right after the app's first paint instead of before it, so CodeDen downloads about 30% less before it shows anything (486 kB instead of 696 kB, compressed) and paints in about half the time. While an agent streams a reply, only the rows that change re-render: on a busy session, about 78% fewer component renders.
+
 ## [0.7.16] - 2026-12-08
 
 ### Added
