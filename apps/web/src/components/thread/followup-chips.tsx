@@ -12,6 +12,7 @@ import {
 import { useClient } from "@/lib/api";
 import { useSnapshotData } from "@/lib/queries";
 import type { OpenFollowup } from "@/lib/transcript/timeline";
+import { wheelScrollsSideways } from "@/lib/wheel-sideways";
 import { useComposerStore } from "@/stores/composer";
 import { useFollowupsStore } from "@/stores/followups";
 
@@ -71,7 +72,10 @@ export const FollowupChips = memo(function FollowupChips({
     <div className="mx-auto flex w-full max-w-[46rem] items-center gap-1.5 px-6 pb-2">
       <Sparkles className="mr-0.5 size-3.5 shrink-0 text-primary/70" />
       {/* One row at any width: it scrolls sideways (the padding keeps focus outlines unclipped). */}
-      <div className="-m-1 flex min-w-0 flex-1 scroll-px-6 items-center gap-1.5 overflow-x-auto overscroll-x-contain p-1 scroll-thin scroll-fade-x">
+      <div
+        ref={wheelScrollsSideways}
+        className="-m-1 flex min-w-0 flex-1 scroll-px-6 items-center gap-1.5 overflow-x-auto overscroll-x-contain p-1 scroll-thin scroll-fade-x"
+      >
         {followups.map(({ key, suggestion: s }) => (
           <div
             key={key}
