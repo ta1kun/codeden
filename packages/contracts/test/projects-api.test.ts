@@ -178,7 +178,20 @@ describe("folder creation contracts", () => {
   });
 
   it("rejects unsafe and non-portable folder names", () => {
-    for (const name of ["", ".", "..", "../escape", "a/b", "a\\b", ".git", "CON", "foo.", "foo "]) {
+    for (const name of [
+      "",
+      ".",
+      "..",
+      "../escape",
+      "a/b",
+      "a\\b",
+      ".git",
+      "CON",
+      "foo.",
+      "foo ",
+      "a\nb",
+      "a\u007fb",
+    ]) {
       expect(FsCreateDirectoryRequest.safeParse({ parent: "/projects", name }).success).toBe(false);
     }
   });

@@ -795,7 +795,7 @@ export const FolderName = z
       name === name.trim() &&
       !name.endsWith(".") &&
       !/[<>:"/\\|?*]/.test(name) &&
-      !Array.from(name).some((c) => c.charCodeAt(0) < 32) &&
+      !Array.from(name).some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) &&
       !/^(?:\.git|con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(name),
     "Enter a valid folder name, not a path or a reserved name",
   );
