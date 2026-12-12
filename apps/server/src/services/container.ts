@@ -67,6 +67,7 @@ import { type SelfUpdateHost, UpdateService, type Updates } from "./updates/serv
 import { billingFromSetup } from "./usage/billing";
 import { UsageService } from "./usage/usage-service";
 import { ProviderUtilityService, runnerOneShot, type UtilityService } from "./utility";
+import { DictationHints } from "./voice/hints/dictation-hints";
 import { LocalSttService, type LocalSttServiceDeps } from "./voice/local/local-stt-service";
 import { VoiceService } from "./voice/voice-service";
 import { WorkbenchService } from "./workbench/workbench-service";
@@ -516,6 +517,17 @@ export function createServices(opts: ServicesOptions): AppServices {
       secrets: opts.secrets,
       settings: opts.settings,
       local: localStt,
+      hints: new DictationHints({
+        db: opts.db,
+        findSession: (id) => sessionRepo.find(id)?.session,
+        findProject: (id) => {
+          try {
+            return projects.get(id);
+          } catch {
+            return undefined;
+          }
+        },
+      }),
       ...opts.voice,
     }),
     localStt,
