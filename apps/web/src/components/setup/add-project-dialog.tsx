@@ -106,102 +106,108 @@ export function ProjectSourcePicker({
         };
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2">
-        {(
-          [
+    // In a height-capped dialog the sources scroll and the submit row stays in view.
+    <div className="flex min-h-0 flex-col gap-4">
+      <div className="-mx-1 min-h-0 space-y-4 overflow-y-auto px-1 py-px scroll-thin">
+        <div className="grid grid-cols-2 gap-2">
+          {(
             [
-              "folder",
-              FolderOpen,
-              "Local folder",
-              hasGitea
-                ? "Choose or create a folder; GitHub or Gitea features turn on with a remote on them."
-                : "Choose or create a folder; GitHub features turn on when it has a GitHub remote.",
-            ],
-            [
-              "clone",
-              GitBranch,
-              hasGitea ? "Clone a repository" : "Clone from GitHub",
-              "Paste a repository URL and CodeDen clones it.",
-            ],
-          ] as const
-        ).map(([id, Icon, title, desc]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setSource(id)}
-            className={cn(
-              "rounded-xl border p-3 text-left transition-colors",
-              source === id
-                ? "border-primary/50 bg-primary/[0.06]"
-                : "border-border hover:bg-accent/40",
-            )}
-          >
-            <Icon
+              [
+                "folder",
+                FolderOpen,
+                "Local folder",
+                hasGitea
+                  ? "Choose or create a folder; GitHub or Gitea features turn on with a remote on them."
+                  : "Choose or create a folder; GitHub features turn on when it has a GitHub remote.",
+              ],
+              [
+                "clone",
+                GitBranch,
+                hasGitea ? "Clone a repository" : "Clone from GitHub",
+                "Paste a repository URL and CodeDen clones it.",
+              ],
+            ] as const
+          ).map(([id, Icon, title, desc]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setSource(id)}
               className={cn(
-                "mb-2 size-4",
-                source === id ? "text-primary" : "text-muted-foreground",
+                // Phones: a compact one-line choice; the dialog's blurb already explains both.
+                "flex items-center gap-2 rounded-xl border p-3 text-left transition-colors sm:block",
+                source === id
+                  ? "border-primary/50 bg-primary/[0.06]"
+                  : "border-border hover:bg-accent/40",
               )}
-            />
-            <div className="text-[13px] font-medium">{title}</div>
-            <div className="mt-0.5 text-2xs leading-snug text-muted-foreground">{desc}</div>
-          </button>
-        ))}
-      </div>
-      {source === "folder" ? (
-        <>
-          {platform.capabilities.folderPicker ? (
-            <NativeFolderField value={folder} onChange={setFolder} />
-          ) : (
-            <FolderBrowser value={folder} onChange={setFolder} />
-          )}
-          {folderServer && (
-            <div className="flex items-center gap-2.5 text-xs" data-testid="folder-on-gitea">
-              <Switch
-                size="sm"
-                checked={useGitea}
-                aria-label="Use Gitea / Forgejo"
-                onCheckedChange={setUseGitea}
+            >
+              <Icon
+                className={cn(
+                  "size-4 shrink-0 sm:mb-2",
+                  source === id ? "text-primary" : "text-muted-foreground",
+                )}
               />
-              <span>
-                origin is on {folderServer}: use it as a Gitea / Forgejo server (issues, pull
-                requests and checks)
-              </span>
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="flex gap-2">
-          {hasGitea && (
-            <Select value={hostKey} onValueChange={setHostKey}>
-              <SelectTrigger className="h-9 w-auto min-w-36 text-[13px]" aria-label="Host">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="github">GitHub</SelectItem>
-                {servers?.map((s) => (
-                  <SelectItem key={s.url} value={s.url}>
-                    Gitea · {s.url.replace(/^https?:\/\//, "")}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          <Input
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder={
-              host.kind === "gitea"
-                ? `${host.server.replace(/\/+$/, "")}/owner/repo`
-                : "https://github.com/owner/repo"
-            }
-            aria-label="Repository URL"
-            className="font-mono text-[13px]"
-            autoFocus
-          />
+              <div className="text-[13px] font-medium">{title}</div>
+              <div className="mt-0.5 hidden text-2xs leading-snug text-muted-foreground sm:block">
+                {desc}
+              </div>
+            </button>
+          ))}
         </div>
-      )}
-      <div className="flex justify-end">
+        {source === "folder" ? (
+          <>
+            {platform.capabilities.folderPicker ? (
+              <NativeFolderField value={folder} onChange={setFolder} />
+            ) : (
+              <FolderBrowser value={folder} onChange={setFolder} />
+            )}
+            {folderServer && (
+              <div className="flex items-center gap-2.5 text-xs" data-testid="folder-on-gitea">
+                <Switch
+                  size="sm"
+                  checked={useGitea}
+                  aria-label="Use Gitea / Forgejo"
+                  onCheckedChange={setUseGitea}
+                />
+                <span>
+                  origin is on {folderServer}: use it as a Gitea / Forgejo server (issues, pull
+                  requests and checks)
+                </span>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="flex gap-2">
+            {hasGitea && (
+              <Select value={hostKey} onValueChange={setHostKey}>
+                <SelectTrigger className="h-9 w-auto min-w-36 text-[13px]" aria-label="Host">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="github">GitHub</SelectItem>
+                  {servers?.map((s) => (
+                    <SelectItem key={s.url} value={s.url}>
+                      Gitea · {s.url.replace(/^https?:\/\//, "")}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            <Input
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder={
+                host.kind === "gitea"
+                  ? `${host.server.replace(/\/+$/, "")}/owner/repo`
+                  : "https://github.com/owner/repo"
+              }
+              aria-label="Repository URL"
+              className="font-mono text-[13px]"
+              autoFocus
+            />
+          </div>
+        )}
+      </div>
+      <div className="flex shrink-0 justify-end">
         <Button disabled={!valid || create.isPending} onClick={() => create.mutate(request())}>
           {create.isPending ? (source === "clone" ? "Cloning…" : "Adding…") : submitLabel}
         </Button>
@@ -232,8 +238,9 @@ export function AddProjectDialog() {
   const navigate = useNavigate();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
+      {/* dvh, not vh: on phones the browser's toolbar must not hide the Add button. */}
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-xl">
+        <DialogHeader className="shrink-0 pr-8">
           <DialogTitle>Add a project</DialogTitle>
           <DialogDescription>
             <AddProjectBlurb />
