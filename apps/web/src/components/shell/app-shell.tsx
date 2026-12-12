@@ -5,6 +5,7 @@ import { AddProjectDialog } from "@/components/setup/add-project-dialog";
 import { HandoffDialog } from "@/components/thread/handoff-dialog";
 import { ReviewDialog } from "@/components/thread/review-dialog";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { useBrowserAutoOpen } from "@/components/workbench/browser-auto-open";
 import { RightPanel } from "@/components/workbench/right-panel";
 import { TerminalDrawer } from "@/components/workbench/terminal-drawer";
 import { useSession, useSnapshot } from "@/lib/queries";
@@ -62,6 +63,8 @@ export function AppShell() {
   const inlineSidebar = !viewport.drawerNav;
   const collapsed = viewport.railNav || layout.sidebarCollapsed;
   const panel = sessionId && hasWorkbench ? sessionId : null;
+  // Not over the transcript on phones and tablets, where the panel is a full-screen sheet.
+  useBrowserAutoOpen(panel, !viewport.sheetPanels);
 
   return (
     // Code blocks' Run buttons type into the bottom drawer, which phones don't have.
@@ -131,7 +134,7 @@ export function AppShell() {
               onResize={layout.setRightWidth}
               onReset={() => layout.setRightWidth(RIGHT.default)}
             />
-            <RightPanel sessionId={panel} width={layout.rightWidth} />
+            <RightPanel sessionId={panel} width={layout.rightWidth} slideIn />
           </>
         )}
 
