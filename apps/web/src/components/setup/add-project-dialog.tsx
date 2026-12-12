@@ -115,8 +115,8 @@ export function ProjectSourcePicker({
               FolderOpen,
               "Local folder",
               hasGitea
-                ? "Any folder; GitHub or Gitea features turn on with a remote on them."
-                : "Any folder; GitHub features turn on when it has a GitHub remote.",
+                ? "Choose or create a folder; GitHub or Gitea features turn on with a remote on them."
+                : "Choose or create a folder; GitHub features turn on when it has a GitHub remote.",
             ],
             [
               "clone",

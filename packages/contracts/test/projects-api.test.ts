@@ -4,6 +4,8 @@ import {
   DetectFolderRequest,
   DisconnectGithubResponse,
   EventEnvelope,
+  FsCreateDirectoryRequest,
+  FsCreateDirectoryResponse,
   forgeOf,
   GiteaServersResponse,
   GithubTokenSource,
@@ -163,5 +165,21 @@ describe("forges", () => {
     });
     roundTrip(GiteaServersResponse, { cli: null, servers: [] });
     roundTrip(DetectFolderRequest, { path: "/work/app" });
+  });
+});
+
+describe("folder creation contracts", () => {
+  it("round-trips an existing parent and a single folder name", () => {
+    const input = { parent: "/projects", name: "My App" };
+    expect(FsCreateDirectoryRequest.parse(JSON.parse(JSON.stringify(input)))).toEqual(input);
+    expect(FsCreateDirectoryResponse.parse({ path: "/projects/My App" })).toEqual({
+      path: "/projects/My App",
+    });
+  });
+
+  it("rejects unsafe and non-portable folder names", () => {
+    for (const name of ["", ".", "..", "../escape", "a/b", "a\\b", ".git", "CON", "foo.", "foo "]) {
+      expect(FsCreateDirectoryRequest.safeParse({ parent: "/projects", name }).success).toBe(false);
+    }
   });
 });
