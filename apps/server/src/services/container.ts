@@ -241,6 +241,8 @@ export function createServices(opts: ServicesOptions): AppServices {
     store: opts.store,
     exec,
     projectsDir: opts.projectsDir ?? join(userHome, "codeden-projects"),
+    cloneDir: () => opts.settings.get().projects.cloneDir,
+    dataHome: opts.paths.home,
     gitea: (remoteUrl) => gitea.match(remoteUrl),
     giteaCli: () => gitea.auth.cli(),
   });
