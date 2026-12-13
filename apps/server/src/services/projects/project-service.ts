@@ -22,7 +22,7 @@ import { projects, sessions } from "../../db/schema";
 import type { EventStore } from "../../events/store";
 import { badRequest, conflict, notFound, ServiceError } from "../errors";
 import type { Exec } from "../exec";
-import { sandboxRefusal } from "../git-broker";
+import { sandboxRefusal } from "../gitea/broker";
 import { cloneDestination } from "./clone-destination";
 import {
   detectPlainFolder,
