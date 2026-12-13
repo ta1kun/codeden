@@ -1,6 +1,8 @@
 import {
   ArchivedSessionsPage,
+  BoxAccountResult,
   ClaudeSdkStatus,
+  CliUpdateStatus,
   CompactSessionResponse,
   CreateProjectResponse,
   DiffResult,
@@ -47,10 +49,12 @@ import {
   Snapshot,
   SpeechSummaryResponse,
   StartSessionResponse,
+  StorageReport,
   SystemUsage,
   ToolOutputResponse,
   TranscriptSearchResponse,
   UpdateStatus,
+  WorkspaceResult,
 } from "@codeden/contracts";
 import { httpAutomationsApi } from "./automations-api";
 import type { CodeDenClient, SendMode } from "./client";
@@ -188,6 +192,9 @@ export function createHttpClient(origin: string, opts: HttpClientOptions = {}): 
     createProject: (input) => post("/projects", input, (v) => CreateProjectResponse.parse(v)),
     updateProject: (id, patch) =>
       call("PATCH", `/projects/${enc(id)}`, patch, (v) => Project.parse(v)),
+    storage: () => get("/execution/storage", (v) => StorageReport.parse(v)),
+    boxAccount: (input) => post("/execution/account", input, (v) => BoxAccountResult.parse(v)),
+    workspaceAction: (input) => post("/execution/storage", input, (v) => WorkspaceResult.parse(v)),
     executionBackends: ({ projectId, refresh } = {}) => {
       const params = new URLSearchParams();
       if (projectId) params.set("projectId", projectId);
@@ -220,6 +227,10 @@ export function createHttpClient(origin: string, opts: HttpClientOptions = {}): 
 
     getSetupStatus: (o) =>
       get(`/setup/status${o?.refresh ? "?refresh=1" : ""}`, (v) => SetupStatus.parse(v)),
+    getCliUpdates: (refresh) =>
+      get(`/setup/cli-updates${refresh ? "?refresh=1" : ""}`, (v) => CliUpdateStatus.parse(v)),
+    installCliUpdate: (request) =>
+      post("/setup/cli-updates", request, (v) => CliUpdateStatus.parse(v)),
     loginCommand: (tool) => post(`/setup/login/${tool}`, {}, (v) => LoginCommandResponse.parse(v)),
     refreshModels: (providerId) =>
       post(`/providers/${encodeURIComponent(providerId)}/refresh-models`, {}, (v) =>

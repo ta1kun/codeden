@@ -241,6 +241,11 @@ export function toGqlPullRequest(parts: GiteaPrParts): GqlPullRequest {
     headRefOid: pull.head.sha ?? null,
     // Gitea says `false` both for conflicts and while it is still checking; only open PRs count.
     mergeable: !open ? "UNKNOWN" : pull.mergeable === true ? "MERGEABLE" : "CONFLICTING",
+    // The factory's snapshot fields come with every Gitea read (one REST call per PR anyway).
+    additions: pull.additions ?? undefined,
+    deletions: pull.deletions ?? undefined,
+    changedFiles: pull.changed_files ?? undefined,
+    mergeStateStatus: mergeableState(pull).toUpperCase(),
     reviewDecision: reviewDecision(parts.reviews),
     author: loginOf(pull.user) ? { login: loginOf(pull.user) as string } : null,
     closingIssuesReferences: null,

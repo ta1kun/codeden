@@ -14,7 +14,7 @@ import type { SessionRepo } from "../sessions/repo";
 import { sessionWorkdir } from "../sessions/workdir";
 import { diffPr } from "./diff";
 import type { Forge } from "./forge";
-import { toGithubPr } from "./graphql";
+import { type FetchedPr, toGithubPr } from "./graphql";
 import type { GithubStore } from "./store";
 
 /** What `create_pull_request` asks for. */
@@ -186,6 +186,17 @@ export async function refreshPr(
   const [fetched] = await deps.forge.pullRequests(repo, [number]);
   if (!fetched)
     throw notFound(`No pull request #${number} in ${repo.owner}/${repo.repo}`, "pr_not_found");
+  return recordFetchedPr(deps, projectId, fetched, sessionId);
+}
+
+/** Apply a single GitHub snapshot, including those read together for the factory. */
+export function recordFetchedPr(
+  deps: Pick<PullRequestDeps, "store" | "events">,
+  projectId: string,
+  fetched: FetchedPr,
+  sessionId?: string | null,
+): GithubPr {
+  const number = fetched.node.number;
   const prev = deps.store.pr(projectId, number);
   const next = GithubPr.parse(
     toGithubPr(projectId, fetched.node, sessionId ?? prev?.sessionId ?? null),

@@ -28,6 +28,7 @@ const local = Project.parse({
   isGitRepo: true,
   defaultBranch: "main",
   defaultProvider: null,
+  defaultSpeed: null,
   autonomy: null,
   timezone: null,
   createdAt: ts,

@@ -2,7 +2,11 @@ import type {
   ArchivedSessionsPage,
   ArchivedSessionsQueryInit,
   ArchiveSessionResponse,
+  BoxAccountRequest,
+  BoxAccountResult,
   ClaudeSdkStatus,
+  CliUpdateRequest,
+  CliUpdateStatus,
   CompactSessionResponse,
   ConflictRecord,
   CreateProjectRequest,
@@ -63,6 +67,7 @@ import type {
   SpeechSummaryResponse,
   StartSessionRequestInit,
   StartSessionResponse,
+  StorageReport,
   SystemUsage,
   ToolOutputResponse,
   TranscriptMessage,
@@ -72,6 +77,8 @@ import type {
   UpdateSessionRequest,
   UpdateStatus,
   UserInputInit,
+  WorkspaceAction,
+  WorkspaceResult,
 } from "@codeden/contracts";
 import type { AutomationsApi } from "./automations-api";
 import type { FactoryApi } from "./factory-api";
@@ -244,6 +251,9 @@ export interface CodeDenClient {
    * Where agent sessions can run (`docs/remote-runners.md` §5), each backend with the reason it
    * can't be used; with `projectId`, also whether that project may use it.
    */
+  storage(): Promise<StorageReport>;
+  boxAccount(input: BoxAccountRequest): Promise<BoxAccountResult>;
+  workspaceAction(input: WorkspaceAction): Promise<WorkspaceResult>;
   executionBackends(query?: {
     projectId?: string;
     refresh?: boolean;
@@ -292,6 +302,8 @@ export interface CodeDenClient {
   // First-run setup (§14).
   /** Detection results; `refresh` re-runs every check instead of using the cache. */
   getSetupStatus(opts?: { refresh?: boolean }): Promise<SetupStatus>;
+  getCliUpdates(refresh?: boolean): Promise<CliUpdateStatus>;
+  installCliUpdate(request: CliUpdateRequest): Promise<CliUpdateStatus>;
   /** The npm registry version check and self-update state (`settings.updates.mode`). */
   getUpdates(opts?: { refresh?: boolean }): Promise<UpdateStatus>;
   /** This computer's CPU, memory and GPU load, for the System panel. */

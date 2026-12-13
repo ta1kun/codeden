@@ -8,8 +8,7 @@ import type { MainSince } from "./github-port";
 /**
  * The GitHub calls behind the factory's merge queue and PR ownership (§10.1): how far a PR is
  * behind the default branch and what changed there since, what the default branch's head was at
- * an earlier time, bringing a PR up to date without an agent, and whether CI can run on the
- * repository at all. `diffKeyAt` works on any forge.
+ * an earlier time, bringing a PR up to date without an agent. `diffKeyAt` works on any forge.
  */
 
 /** Commits the default branch has that the PR's head doesn't (0: up to date). */
@@ -114,7 +113,7 @@ export async function compareFiles(
 }
 
 /** Fingerprints kept per port (a commit's own change never changes, so they never go stale). */
-const DIFF_KEYS_KEPT = 64;
+const DIFF_KEYS_KEPT = 256;
 
 /**
  * The fingerprint of what the PR at `headSha` itself changes (`prDiffKey`, §10.1 Review). It is
@@ -179,24 +178,4 @@ export async function updateBranch(
       expected_head_sha: expectedHeadSha,
     }),
   );
-}
-
-/**
- * Whether CI can run on the repository: GitHub Actions are enabled and at least one workflow is
- * active. Throws when GitHub doesn't say (no permission to read the settings, a network error);
- * the port reads that as unknown.
- */
-export async function actionsAvailable(
-  client: GithubClient,
-  { owner, repo }: GitHubRepo,
-): Promise<boolean | null> {
-  return client.run(async (o) => {
-    const permissions = await o.rest.actions.getGithubActionsPermissionsRepository({
-      owner,
-      repo,
-    });
-    if (!permissions.data.enabled) return false;
-    const workflows = await o.rest.actions.listRepoWorkflows({ owner, repo, per_page: 100 });
-    return workflows.data.workflows.some((w) => w.state === "active");
-  });
 }

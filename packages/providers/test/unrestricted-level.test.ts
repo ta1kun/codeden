@@ -230,7 +230,7 @@ describe("Unrestricted (#695)", () => {
     rawInput: { command },
   });
 
-  it("Cursor and Gemini CLI (ACP): every ask approved but the plan; refusals remain", () => {
+  it("Cursor and Antigravity CLI (ACP): every ask approved but the plan; refusals remain", () => {
     const calls = [
       ...WRITES.map(acpEdit),
       ...COMMANDS.map(acpRun),

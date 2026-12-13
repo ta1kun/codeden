@@ -51,7 +51,7 @@ const ORDER: SetupToolId[] = [
   "codex",
   "opencode",
   "cursor",
-  "gemini",
+  "antigravity",
   "gh",
   "tea",
   "git",
@@ -64,7 +64,7 @@ export const PROVIDER_CHECKS: readonly SetupToolId[] = [
   "codex",
   "opencode",
   "cursor",
-  "gemini",
+  "antigravity",
 ];
 
 /**
@@ -130,9 +130,15 @@ export class SetupService {
     return this.deps.shell ?? defaultShell();
   }
 
-  private async runChecks(): Promise<SetupStatus> {
+  /** Verify one installation before upgrading it, without starting background model discovery
+   * on the executable we are about to replace (Windows locks running executables). */
+  async checkTool(id: SetupToolId): Promise<SetupCheck> {
+    return this.timed(id, this.checkEnv());
+  }
+
+  private checkEnv(): CheckEnv {
     const userHome = this.deps.userHome;
-    const env: CheckEnv = {
+    return {
       exec: this.deps.exec,
       locate:
         this.deps.locate ?? ((name, opts) => findExecutable(name, { home: userHome, ...opts })),
@@ -144,6 +150,10 @@ export class SetupService {
       ...(userHome ? { userHome } : {}),
       ...(this.deps.env ? { env: this.deps.env } : {}),
     };
+  }
+
+  private async runChecks(): Promise<SetupStatus> {
+    const env = this.checkEnv();
     const checks = await Promise.all(ORDER.map((id) => this.timed(id, env)));
     const previous = this.cached;
     const warnings = checks

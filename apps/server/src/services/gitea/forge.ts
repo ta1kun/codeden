@@ -183,6 +183,7 @@ export class GiteaForge implements Forge {
 
   // ------------------------------------------------------------ pull requests
 
+  /** One REST read per PR; nodes always carry size and merge state (`factoryDetails`). */
   async pullRequests(repo: GitHubRepo, numbers: number[]): Promise<FetchedPr[]> {
     const viewer = await this.viewer().catch(() => null);
     const out: FetchedPr[] = [];
@@ -382,8 +383,10 @@ export class GiteaForge implements Forge {
     return factoryOps.updateBranch(this.client, repo, number, expectedHeadSha);
   }
 
-  actionsAvailable(repo: GitHubRepo) {
-    return factoryOps.actionsAvailable(this.client, repo);
+  readonly workflowDirs = factoryOps.GITEA_WORKFLOW_DIRS.map((dir) => `${dir}/`);
+
+  ciPolicy(repo: GitHubRepo, branch: string) {
+    return factoryOps.ciPolicy(this.client, repo, branch);
   }
 
   /** One commit through the contents API, checked against the parent's tree (`revert.ts`). */

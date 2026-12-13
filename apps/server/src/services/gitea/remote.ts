@@ -49,6 +49,12 @@ export function parseRemote(url: string): ParsedRemote | null {
   };
 }
 
+/** The `owner/repo` a remote names, from its last two path segments (any host or sub-path). */
+export function remoteOwnerRepo(url: string): { owner: string; repo: string } | null {
+  const remote = parseRemote(url);
+  return remote ? ownerRepo(remote.segments.slice(-2)) : null;
+}
+
 function split(path: string | undefined): string[] {
   return (path ?? "").split("/").filter((s) => s.length > 0);
 }
