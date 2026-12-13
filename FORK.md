@@ -501,6 +501,46 @@ The folder browser in Add project and setup can create a new folder and select i
   Plus `fs-browser.ts` +69/-4, `folder-browser.tsx` (shared), `projects-api.test.ts` +31 and
   `native-folder-field.tsx` +1/-1. Not isolated, by rule 5 (it is upstream's PR).
 
+### Clone folder
+
+Add project shows where a clone goes (**Clone into** `<parent>/<repo>`), and **Change** picks the
+parent with the folder browser (sent as `parentDir`). **Save as default** and **Settings → General
+→ Projects → Clone folder** store it as `projects.cloneDir`, which the server uses when a request
+names no folder, so MCP `create_project` follows it too. Empty means `~/codeden-projects`. The
+server refuses a parent that isn't an absolute path to an existing, writable folder, or that is
+inside CodeDen's home (symlinks followed), both when the setting is saved and at clone time.
+
+- **PR:** fork #PR_NUMBER (merge commit: add it here once merged).
+- **Key files:**
+  - Contracts: `projects.cloneDir` in `packages/contracts/src/settings.ts`.
+  - Server: `checkCloneFolder()` and `cloneParent()` in
+    `apps/server/src/services/projects/clone-folder.ts`. Hooks: `cloneParent(source.parentDir, …)`
+    in `project-service.ts` `clone()`, the `cloneDir`/`dataHome` deps in `services/container.ts`,
+    and the check before `s.settings.update(patch)` in `routes/api.ts` (`PATCH /api/settings`).
+  - Web: `CloneInto` in `components/setup/clone-into.tsx` (used in `add-project-dialog.tsx`) and
+    `CloneFolderSettingsSection` in `components/settings/clone-folder.tsx` (used in
+    `sections-core.tsx`).
+- **Tests:** `apps/server/test/clone-folder.test.ts` and the `Settings.projects.cloneDir`
+  round-trip in `packages/contracts/test/settings.test.ts`.
+- **Check by hand:** open **Add project → Clone**, type `octo/demo`. The line reads **Clone into**
+  `~/codeden-projects/demo`. **Change**, pick a folder: the line follows and **Save as default**
+  appears; after saving, **Settings → General → Clone folder** shows it. Cloning into a folder
+  where `<repo>` already exists and isn't empty shows the error under the line.
+
+Fork-owned: the four files above plus `changes/clone-folder.md`. Upstream files, as of 2026-12-13:
+
+| Upstream file | Lines | Upstream commits, 60 days |
+|---|---|---|
+| `apps/web/src/components/setup/add-project-dialog.tsx` (shared with Gitea, phone) | +22/-2 | 4 |
+| `packages/contracts/src/settings.ts` | +11/-0 | 32 **hot** |
+| `packages/contracts/test/settings.test.ts` | +10/-0 | 9 |
+| `apps/server/src/services/projects/project-service.ts` (shared with Gitea) | +6/-1 | 12 **hot** |
+| `packages/contracts/src/api.ts` (JSDoc of `parentDir`) | +3/-1 | 37 **hot** |
+| `apps/server/src/routes/api.ts` | +3/-0 | 35 **hot** |
+| `apps/server/src/services/container.ts` (shared with Gitea) | +2/-0 | 70 **hot** |
+| `apps/web/src/components/settings/sections-core.tsx` (shared with Unrestricted) | +2/-0 | 27 **hot** |
+| `docs/getting-started.md` | +1/-1 | 30 **hot** |
+
 ## Footprint audit
 
 As of 2026-12-13, fork `main` (`84760509`) differs from upstream by:
