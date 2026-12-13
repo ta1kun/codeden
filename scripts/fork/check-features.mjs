@@ -31,6 +31,7 @@ export const FEATURES = [
       ["packages/contracts/src/entities/project.ts", 'z.enum(["github", "gitea"])'],
       ["packages/providers/src/policy/read-only.ts", 'if (name === "gt") return gtDenial(args)'],
       ["apps/web/src/lib/forge-host.ts", "export function cloneUrlFor("],
+      ["apps/web/src/lib/api/client.ts", "CodeDenClient extends GiteaClientApi"],
       ["apps/web/src/components/setup/add-project-dialog.tsx", "client.giteaServers()"],
       ["apps/web/src/routes/project.tsx", "<ProjectForge project={project} />"],
       ["apps/web/src/components/github/project-github.tsx", "<LocalRepositoryHint"],

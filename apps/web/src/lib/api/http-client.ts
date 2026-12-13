@@ -13,7 +13,6 @@ import {
   FsCreateDirectoryResponse,
   FsListResponse,
   GitCommitResponse,
-  GiteaServersResponse,
   GitPushResponse,
   GitStatusResponse,
   HandoffSessionResponse,
@@ -22,8 +21,6 @@ import {
   LoginCommandResponse,
   Project,
   ProjectChecksResponse,
-  ProjectDetection,
-  ProjectForgeResponse,
   ProjectModelsResponse,
   ProviderHistoryResponse,
   RefreshModelsResponse,
@@ -42,7 +39,6 @@ import {
   SessionFileList,
   SessionSnapshot,
   SessionTranscriptExport,
-  SetProjectForgeResponse,
   Settings,
   SetupStatus,
   SlashCommandList,
@@ -59,6 +55,7 @@ import {
 import { httpAutomationsApi } from "./automations-api";
 import type { CodeDenClient, SendMode } from "./client";
 import { httpFactoryApi } from "./factory-api";
+import { httpGiteaApi } from "./gitea-api.fork";
 import { createFetcher } from "./http";
 import {
   httpAgentConfigApi,
@@ -179,6 +176,7 @@ export function createHttpClient(origin: string, opts: HttpClientOptions = {}): 
     },
 
     ...httpSessionConflictApi(http),
+    ...httpGiteaApi(http),
     resolveInbox: (id, resolution) =>
       post(`/inbox/${enc(id)}/resolve`, resolution, (v) => InboxItem.parse(v)),
     retryInbox: (id) =>
@@ -209,11 +207,6 @@ export function createHttpClient(origin: string, opts: HttpClientOptions = {}): 
       post(`/projects/${enc(id)}/refresh`, {}, (v) => RefreshProjectResponse.parse(v)),
     disconnectGithub: (id) =>
       post(`/projects/${enc(id)}/disconnect-github`, {}, (v) => DisconnectGithubResponse.parse(v)),
-    projectForge: (id) => get(`/projects/${enc(id)}/forge`, (v) => ProjectForgeResponse.parse(v)),
-    giteaServers: () => get("/gitea/servers", (v) => GiteaServersResponse.parse(v)),
-    detectFolder: (path) => post("/projects/detect", { path }, (v) => ProjectDetection.parse(v)),
-    setProjectForge: (id, forge) =>
-      call("PUT", `/projects/${enc(id)}/forge`, { forge }, (v) => SetProjectForgeResponse.parse(v)),
     async archiveProject(id) {
       await call("DELETE", `/projects/${enc(id)}`);
     },

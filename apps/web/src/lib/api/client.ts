@@ -23,7 +23,6 @@ import type {
   FsListResponse,
   GitCommitRequest,
   GitCommitResponse,
-  GiteaServersResponse,
   GitPushRequest,
   GitPushResponse,
   GitStatusResponse,
@@ -35,9 +34,6 @@ import type {
   LoginToolId,
   Project,
   ProjectChecksResponse,
-  ProjectDetection,
-  ProjectForgeChoice,
-  ProjectForgeResponse,
   ProjectModelsResponse,
   ProviderHistoryResponse,
   RefreshModelsResponse,
@@ -58,7 +54,6 @@ import type {
   SessionSnapshot,
   SessionSnapshotQuery,
   SessionTranscriptExport,
-  SetProjectForgeResponse,
   Settings,
   SettingsPatch,
   SetupStatus,
@@ -91,6 +86,7 @@ import type {
   SecretsApi,
   VoiceApi,
 } from "./feature-apis";
+import type { GiteaClientApi } from "./gitea-api.fork";
 import type { AuthApi, NetworkApi } from "./network-api";
 import type { QueueApi } from "./queue-api";
 import type { MentionCandidate, OpenTerminalOptions, TerminalChannel } from "./types";
@@ -130,7 +126,7 @@ export interface InboxResolution {
  * WebSocket against the real server) and `createMockClient` (rich fixtures, scripted live
  * events). Screens only ever talk to this interface.
  */
-export interface CodeDenClient {
+export interface CodeDenClient extends GiteaClientApi {
   readonly kind: "http" | "mock";
 
   // Realtime (§6): snapshot, then subscribe from its seq.
@@ -270,14 +266,6 @@ export interface CodeDenClient {
   refreshProject(projectId: string): Promise<RefreshProjectResponse>;
   /** Make a GitHub project local-only, once its folder no longer has a GitHub `origin`. */
   disconnectGithub(projectId: string): Promise<DisconnectGithubResponse>;
-  /** The repository host the project uses, and the one its folder suggests (§9 Forges). */
-  projectForge(projectId: string): Promise<ProjectForgeResponse>;
-  /** The Gitea servers the user's Gitea CLI is logged in to (Add a project). */
-  giteaServers(): Promise<GiteaServersResponse>;
-  /** What a folder holds before it is added: its remote and the host it suggests. */
-  detectFolder(path: string): Promise<ProjectDetection>;
-  /** The user picks the project's repository host: GitHub, Gitea / Forgejo or none. */
-  setProjectForge(projectId: string, forge: ProjectForgeChoice): Promise<SetProjectForgeResponse>;
   /**
    * Archive a project (§13): it leaves the project list, its automations and factory loop stop,
    * and the worktrees of its sessions that aren't working are cleaned up. Nothing in the
