@@ -35,6 +35,8 @@ export const FEATURES = [
       ["apps/web/src/routes/project.tsx", "<ProjectForge project={project} />"],
       ["apps/web/src/components/github/project-github.tsx", "<LocalRepositoryHint"],
       ["apps/web/src/components/workbench/github-panel.tsx", "<LocalRepositoryHint"],
+      ["docs/fork/gitea.md", "## Design (§9 Forges)"],
+      ["docs/github.md", "(fork/gitea.md)"],
     ],
   },
   {

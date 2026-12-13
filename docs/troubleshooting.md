@@ -99,7 +99,6 @@ opencode auth login
 agent login
 agy login
 gh auth login
-gt auth login --host https://<server> --oauth   # Gitea or Forgejo, optional (or: tea login add)
 ```
 
 A Claude login close to expiry shows as a warning; signing in again clears it.
