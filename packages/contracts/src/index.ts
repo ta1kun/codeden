@@ -39,6 +39,7 @@ export * from "./factory-scorecard";
 export * from "./factory-spot-checks";
 export * from "./factory-step-times";
 export * from "./form-answers";
+export * from "./gitea-api";
 export * from "./github";
 export * from "./hook-output";
 export * from "./images-api";
