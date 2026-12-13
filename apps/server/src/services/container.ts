@@ -35,6 +35,8 @@ import {
   OrchestrationService,
 } from "./orchestration/orchestration-service";
 import type { AutomationPort, GithubPort } from "./orchestration/ports";
+import { Checkout } from "./preview/checkout";
+import { FactoryPreviews } from "./preview/preview";
 import { ProjectService } from "./projects/project-service";
 import { ProjectRedetector } from "./projects/redetector";
 import { ProviderHistoryService } from "./providers/history";
@@ -201,6 +203,7 @@ export interface AppServices {
   automations: AutomationService;
   /** Autonomy modes and the dark-factory loop (§10.1). */
   factory: FactoryService;
+  previews: FactoryPreviews;
   /** Session archive and worktree cleanup (§9). */
   worktreeCleanup: WorktreeCleanup;
   /** Denies approvals nobody is there to answer, so unattended work never waits forever. */
@@ -459,7 +462,9 @@ export function createServices(opts: ServicesOptions): AppServices {
     ...opts.worktreeCleanup,
     log: opts.log,
   });
+  const previews = new FactoryPreviews(projects, new Checkout(opts.paths.home, exec));
   const factory = new FactoryService({
+    onMerged: (id) => previews.merged(id),
     placement: (project, id, trusted) =>
       sandboxes.pools.capacity(project, sandboxes.target(project), id, trusted),
     db: opts.db,
@@ -573,6 +578,7 @@ export function createServices(opts: ServicesOptions): AppServices {
     claudeSdk,
     usage,
     factory,
+    previews,
     worktreeCleanup,
     unwatchedApprovals,
     generatedImages: new GeneratedImages({

@@ -1,8 +1,10 @@
 import type { GitHubRepo, GithubConnection } from "@codeden/contracts";
 import { errorMessage, ServiceError } from "../errors";
+import { branchPolicy } from "../factory/ci-policy";
 import { commenters } from "../factory/github-port-comments";
 import * as prOps from "../factory/github-port-prs";
 import * as revertOps from "../factory/github-port-revert";
+import { emptyRollups } from "../factory/github-port-watch";
 import type { ConditionalResult, GithubClient } from "./client";
 import type { RestIssue } from "./diff";
 import type { CompareFile, Forge, RestComment } from "./forge";
@@ -207,8 +209,12 @@ export class GithubForge implements Forge {
 
   // ------------------------------------------------------------ pull requests
 
-  pullRequests(repo: GitHubRepo, numbers: number[]): Promise<FetchedPr[]> {
-    return fetchPullRequests(this.client, repo.owner, repo.repo, numbers);
+  pullRequests(
+    repo: GitHubRepo,
+    numbers: number[],
+    factoryDetails?: boolean,
+  ): Promise<FetchedPr[]> {
+    return fetchPullRequests(this.client, repo.owner, repo.repo, numbers, factoryDetails);
   }
 
   openPrFor(repo: GitHubRepo, branch: string) {
@@ -330,8 +336,14 @@ export class GithubForge implements Forge {
     return prOps.updateBranch(this.client, repo, number, expectedHeadSha);
   }
 
-  actionsAvailable(repo: GitHubRepo) {
-    return prOps.actionsAvailable(this.client, repo);
+  readonly workflowDirs = [".github/workflows/"];
+
+  ciPolicy(repo: GitHubRepo, branch: string) {
+    return branchPolicy(this.client, repo, branch);
+  }
+
+  emptyRollups(repo: GitHubRepo, shas: string[]) {
+    return emptyRollups(this.client, repo, shas);
   }
 
   revertMerge(repo: GitHubRepo, merge: { sha: string; prNumber: number; title: string }) {

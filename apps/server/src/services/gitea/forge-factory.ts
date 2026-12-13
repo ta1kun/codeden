@@ -1,5 +1,6 @@
 import type { ChecksState, GitHubPrRef, GitHubRepo } from "@codeden/contracts";
 import { ServiceError } from "../errors";
+import type { CiPolicy } from "../factory/ci-policy";
 import type { MainSince } from "../factory/github-port";
 import type { CompareFile } from "../github/forge";
 import {
@@ -151,12 +152,53 @@ export async function updateBranch(
 }
 
 /** False when Actions are off for the repository; null otherwise (workflows aren't listed). */
-export async function actionsAvailable(
+/** Workflow folders in the order Gitea Actions reads them: the first that exists is used. */
+export const GITEA_WORKFLOW_DIRS = [".gitea/workflows", ".github/workflows"];
+/** More workflow files than this is "unknown", as on GitHub. */
+const MAX_WORKFLOWS = 12;
+
+/**
+ * Whether CI must run on PRs into `branch` (`ci-policy.ts`): "required" when its protection
+ * requires status checks, "absent" when Actions are off or no workflow folder exists, else the
+ * sources of the workflow files Gitea Actions would read at the branch's head. Anything it can't
+ * read completely is "unknown" (or throws), which never lets the factory skip CI.
+ */
+export async function ciPolicy(
   client: GiteaClient,
   repo: GitHubRepo,
-): Promise<boolean | null> {
-  const data = await client.request<{ has_actions?: boolean | null }>(path(repo));
-  return data?.has_actions === false ? false : null;
+  branch: string,
+): Promise<CiPolicy> {
+  const base = await client.request<{ commit?: { id?: string }; enable_status_check?: boolean }>(
+    path(repo, `/branches/${encodeURIComponent(branch)}`),
+  );
+  if (base?.enable_status_check) return "required";
+  const info = await client.request<{ has_actions?: boolean | null }>(path(repo));
+  if (info?.has_actions === false) return "absent";
+  const ref = base?.commit?.id;
+  if (!ref) return "unknown";
+  for (const dir of GITEA_WORKFLOW_DIRS) {
+    let entries: Array<{ name: string; path: string; type: string }>;
+    try {
+      entries = await client.request(path(repo, `/contents/${dir}`), { query: { ref } });
+    } catch (error) {
+      if (error instanceof ServiceError && error.code === "github_not_found") continue;
+      throw error;
+    }
+    if (!Array.isArray(entries)) return "unknown";
+    const files = entries.filter((e) => e.type === "file" && /\.ya?ml$/i.test(e.name));
+    if (files.length > MAX_WORKFLOWS) return "unknown";
+    const sources: string[] = [];
+    for (const f of files) {
+      const file = await client.request<{ content?: string | null; encoding?: string | null }>(
+        path(repo, `/contents/${f.path.split("/").map(encodeURIComponent).join("/")}`),
+        { query: { ref } },
+      );
+      if (!file?.content || file.encoding !== "base64") return "unknown";
+      sources.push(Buffer.from(file.content, "base64").toString());
+    }
+    return sources;
+  }
+  return "absent";
 }
 
 export async function gitCommit(client: GiteaClient, repo: GitHubRepo, sha: string) {

@@ -6,6 +6,7 @@ import {
   type GithubConnection,
 } from "@codeden/contracts";
 import { conflict } from "../errors";
+import type { CiPolicy } from "../factory/ci-policy";
 import type { Commenter, IssueAuthor, MainSince } from "../factory/github-port";
 import type { ConditionalResult, GithubClient } from "./client";
 import type { RestIssue } from "./diff";
@@ -91,8 +92,11 @@ export interface Forge {
   issueUrl(repo: GitHubRepo, number: number): string;
 
   // ------------------------------------------------------------ pull requests
-  /** PRs by number, as GraphQL pull request nodes; missing numbers are left out. */
-  pullRequests(repo: GitHubRepo, numbers: number[]): Promise<FetchedPr[]>;
+  /**
+   * PRs by number, as GraphQL pull request nodes; missing numbers are left out. With
+   * `factoryDetails`, nodes also carry their size and merge state where the host gives them.
+   */
+  pullRequests(repo: GitHubRepo, numbers: number[], factoryDetails?: boolean): Promise<FetchedPr[]>;
   /** The open PR whose head is `branch` in the repository itself, if any. */
   openPrFor(
     repo: GitHubRepo,
@@ -144,8 +148,15 @@ export interface Forge {
   compareFiles(repo: GitHubRepo, base: string, headSha: string): Promise<CompareFile[]>;
   /** Merge the default branch into the PR's branch; refused when the head moved. */
   updateBranch(repo: GitHubRepo, number: number, expectedHeadSha: string): Promise<void>;
-  /** Whether CI can run on the repository; null when the host doesn't say. */
-  actionsAvailable(repo: GitHubRepo): Promise<boolean | null>;
+  /** Folders whose workflow files the host's CI runs (a PR changing one may bring CI). */
+  readonly workflowDirs: readonly string[];
+  /**
+   * Whether CI must run on PRs into `branch`: "required" by its protection, else the sources of
+   * the workflows that could run, "absent" when none can, "unknown" when it can't tell.
+   */
+  ciPolicy(repo: GitHubRepo, branch: string): Promise<CiPolicy>;
+  /** Of `shas`, the commits confirmed to have no checks at all; hosts without the query omit it. */
+  emptyRollups?(repo: GitHubRepo, shas: string[]): Promise<Set<string>>;
   /** Open the revert of a squash merge still at the head of the default branch, else null. */
   revertMerge(
     repo: GitHubRepo,

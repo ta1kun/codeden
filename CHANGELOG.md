@@ -6,6 +6,71 @@ All notable changes to CodeDen are documented here. The format follows [Keep a C
 
 The notes for the next release are in [`changes/`](changes/README.md), one file per change. The release moves them into a version section here.
 
+## [0.13.2] - 2026-12-13
+
+### Changed
+
+- **The factory timeline comes first.** The project overview now shows the factory above the Now and Next activity cards.
+
+### Fixed
+
+- **Faster factory merges.** Projects without applicable CI checks can merge as soon as the other checks pass. Busy factories check pull requests in batches, keep independent work moving past conflicts and alert running builders when a merge touches their work.
+
+## [0.13.1] - 2026-12-13
+
+### Added
+
+- **The factory crew has a voice.** Turn on sound in the 3D room to hear quiet typing, footsteps and little reactions from the characters on screen. Select a character to hear its greeting.
+
+### Fixed
+
+- **Factories resume pull requests that stopped because the repository had no CI.** CodeDen rechecks them on the next active cycle, clears the outdated inbox alert and skips CI when no checks apply. All other merge requirements still apply.
+
+## [0.13.0] - 2026-12-13
+
+### Added
+
+- **Test the merged app locally.** Open Test app from the project, pipeline or 3D factory. CodeDen runs a separate checkout of the GitHub default branch, follows merges and restarts the app. It only fast-forwards your original checkout when the tracking branch is clean.
+
+### Changed
+
+- **The scout plans beyond open pull requests.** It can file dependent issues, refill a low backlog after a merge and start independent work in parallel. The factory shows what is holding up progress and flags repeated empty rounds in the inbox.
+- **Choose speed wherever you choose a model.** Use the lightning bolt for faster tiers on supported models, including project and provider defaults, factory agents, automations and reviews. A different model or fallback provider never inherits an unrelated paid tier.
+
+### Fixed
+
+- **Factories can merge on repositories without CI.** CodeDen checks branch rules and workflows when no checks appear, retries delayed checks and puts missing requirements or unavailable status in the inbox. Other merge requirements still apply.
+
+## [0.12.0] - 2026-12-13
+
+### Added
+
+- **App preview on the factory floor.** Watch an agent test your app on the Workshop screen. Click the screen to follow another session, inspect the full image or look back through the project's 24 latest factory browser screenshots.
+- **Optional factory sounds.** Turn on the speaker beside Fit for soft cues when a task changes hands, merges or needs you. Sound starts off and the floor remembers your choice on this device.
+
+### Changed
+
+- **More expressive factory crews.** Agents turn through corners, give each other room, glance at passing teammates and bounce gently when they land. At their desks they pause to read, nod or take a sip between tasks.
+- **More room for the factory.** Floor opens with a compact header and one bottom toolbar for Crew, App preview, PM chat, sounds and Fit. Open the three-dot menu for storeys, full screen and factory controls.
+- **A brighter workshop and lookout.** New windows, strip lights, floor markings and steel frames make each station easier to see. The big screen casts light onto nearby surfaces and agents as the app changes.
+- **Follow work through the factory.** The Board and the project diagram highlight active steps, show which work is waiting and animate issue numbers as tasks change stages. Reduced motion keeps the indicators still.
+
+## [0.11.0] - 2026-12-13
+
+### Added
+
+- Follow the agent in the Browser tab with a moving pointer, click feedback and live action labels. The panel follows the agent across tabs and keeps the pointer out of its screenshots.
+- Choose a speed beside reasoning effort in the session model picker when Codex or Claude Code offers faster responses for that model. Faster speeds may cost more.
+
+### Changed
+
+- **Antigravity CLI replaces Gemini CLI as a coding agent.** Install `agy` 1.5.30 or newer, run `agy login` and choose Antigravity CLI in CodeDen. Update any project defaults that still name `gemini` to `antigravity`. Gemini image generation is unchanged.
+- The project overview and settings now show all four project modes, highlight the current one and explain what it does. Choose a mode to review the change before switching.
+
+### Removed
+
+- **A quieter sidebar.** The green Ready indicator is gone from both sidebar sizes. Connection problems still appear in the footer.
+
 ## [0.10.0] - 2026-12-13
 
 ### Added

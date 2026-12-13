@@ -10,13 +10,14 @@ import { decideReview } from "./agent-review";
 import { settleApproval, verdictHead } from "./approval";
 import { codeFiles, evaluateChecks, hasTestResults, sameChecks } from "./checks";
 import { CI_KICK_NUDGE, kickCi } from "./ci-kick";
+import { inspectCi, readVerification, type VerificationRead } from "./ci-watch";
 import { type FactoryContext, visionOf } from "./context";
 import { handleFailure } from "./failures";
 import type { FactoryPr, PrEvidence } from "./github-port";
 import { inheritedCi } from "./inherited-ci";
 import { stopBeforeAgentTurn } from "./item-budget";
 import { prDecidedOutside, readyForYou } from "./merge";
-import { escalate, failItem, runAudit } from "./outcomes";
+import { escalate, failItem, markStuck, runAudit } from "./outcomes";
 import { changedPaths, isUiFile, withVisionFile } from "./policy";
 import { decidedPr } from "./pr-gone";
 import { joinQueue, leaveQueue } from "./queue";
@@ -56,8 +57,10 @@ export async function advanceVerifying(
   project: Project,
   loop: FactoryLoop,
   item: FactoryItem,
+  ahead?: Promise<VerificationRead> | VerificationRead,
 ): Promise<FactoryLoop> {
   if (!item.pr) return failItem(ctx, loop, item, "The item has no pull request");
+  const original = item.pr.number;
   item = adoptAgentPr(ctx, project, item);
   if (!item.pr) return loop;
   // Its builder or reviewer stopped on purpose, with a reason: that call, never a failure
@@ -76,22 +79,41 @@ export async function advanceVerifying(
     const at = ctx.now().toISOString();
     ctx.store.updateItem(item.id, (i) => ({ ...i, nudges: { ...i.nudges, ready_checked: at } }));
   }
-  let pr: FactoryPr;
+  let read: VerificationRead;
   try {
-    pr = await ctx.github.prDetails(project.id, item.pr.number);
+    read = await (ahead && item.pr.number === original
+      ? ahead
+      : readVerification(ctx, loop, item, item.pr.number));
   } catch (error) {
-    ctx.store.updateItem(item.id, (i) => ({
+    const at = ctx.now();
+    const since = item.nudges.ci_unavailable ?? at.toISOString();
+    const detail = `Cannot read PR #${item.pr.number} or its checks from GitHub: ${errorMessage(error)}`;
+    const waiting = ctx.store.updateItem(item.id, (i) => ({
       ...i,
-      note: `Could not read the PR: ${errorMessage(error)}`,
+      note: detail,
+      nudges: { ...i.nudges, ci_unavailable: since },
+      checks: [
+        ...i.checks.filter((c) => c.name !== "ci"),
+        { name: "ci", state: "pending", detail, at: since, escalate: false },
+      ],
     }));
+    if (at.getTime() - Date.parse(since) >= ctx.ciGraceMs)
+      return markStuck(
+        ctx,
+        loop,
+        waiting,
+        detail,
+        "Check GitHub connectivity and repository access, then retry the item.",
+      );
     return loop;
   }
+  const { pr } = read;
   if (pr.ref.state === "merged" || pr.ref.state === "closed") {
     prDecidedOutside(ctx, item, pr.ref);
     return loop;
   }
   // What it changes, for overlap-aware scheduling of the queue (`overlap.ts`).
-  ctx.prFiles.set(project.id, pr.ref.number, pr.files);
+  ctx.prFiles.set(project.id, pr.ref.number, changedPaths(pr));
   // Work over its spend cap moves on through the steps that start no agent turn (CI, the merge
   // queue, update-branch, the merge) and stops before one that would (`item-budget.ts`).
   const beforeAgentTurn = (current: FactoryItem) =>
@@ -152,12 +174,21 @@ export async function advanceVerifying(
   const at = now.toISOString();
   const nudgesFor = (n: FactoryItem["nudges"], review: ReviewVerdict | null) => {
     const tracked = settleConflict(trackHead(n, pr, at).nudges, pr, Boolean(review));
+    delete tracked.ci_unavailable;
+    if (pr.checks !== "none") tracked.ci_reported ??= at;
     return settleApproval(n, tracked, pr, review, at);
   };
   const head = trackHead(item.nudges, pr, at);
   const settled = { nudges: nudgesFor(item.nudges, item.review) };
   // Red CI that fails only what fails on the default branch waits for it (`inherited-ci.ts`).
   const ciInherited = await inheritedCi(ctx, project, item, pr);
+  // An unchanged head has already had time for checks to appear. Give checks
+  // discovered on resuming verification their full timeout from the restart.
+  const headAge = now.getTime() - Date.parse(head.since);
+  const age = item.nudges.verifying
+    ? Math.min(headAge, now.getTime() - Date.parse(item.nudges.verifying))
+    : headAge;
+  const ci = inspectCi(ctx, loop, item, read, { age, headAge }, kicking);
   const { checks, outcome } = evaluateChecks({
     pr,
     issueTitle: item.issue?.title ?? item.title,
@@ -171,7 +202,9 @@ export async function advanceVerifying(
     testOutput: evidence.testOutput,
     audit: auditConfigured ? (auditCache.get(auditKey) ?? null) : null,
     auditConfigured,
-    ciTimedOut: !kicking && now.getTime() - Date.parse(head.since) > ctx.ciGraceMs,
+    ciTimedOut: !kicking && age >= ctx.ciGraceMs,
+    ciAbsent: ci.absent,
+    ciWait: ci.wait,
     ciInherited,
     limits: project.factoryLimits,
     tuning: loop.tuning,
@@ -185,9 +218,12 @@ export async function advanceVerifying(
     pr: pr.ref,
     checks: sameChecks(i.checks, checks) ? i.checks : checks,
     nudges: nudgesFor(i.nudges, i.review),
+    note: i.nudges.ci_unavailable ? null : i.note,
   }));
 
   if (outcome === "escalate") return escalate(ctx, loop, current, checks);
+  if (ci.stuck && !conflicting)
+    return markStuck(ctx, loop, current, `PR #${pr.ref.number}: ${ci.stuck}`, ci.action);
   if (outcome === "fail") {
     return handleFailure(ctx, project, loop, current, conflicting ? baseBranchOf(project) : null);
   }

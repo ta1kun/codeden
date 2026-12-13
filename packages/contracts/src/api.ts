@@ -6,6 +6,7 @@ import {
   ErrorInfo,
   GitHubIssueRef,
   Id,
+  ModelSpeed,
   ProviderId,
   ReasoningEffort,
   Role,
@@ -127,6 +128,8 @@ export const UpdateProjectRequest = z.object({
   defaultModel: z.string().trim().min(1).max(200).nullable().optional(),
   /** The effort that goes with the default model (`Project.defaultEffort`). */
   defaultEffort: ReasoningEffort.nullable().optional(),
+  /** Speed for the project default model. */
+  defaultSpeed: ModelSpeed.nullable().optional(),
   autonomy: AutonomyLevel.nullable().optional(),
   timezone: z.string().nullable().optional(),
   defaultBranch: z.string().nullable().optional(),
@@ -202,6 +205,8 @@ export const StartSessionRequest = z.object({
   provider: z.union([z.literal("auto"), ProviderId]).optional(),
   model: z.string().min(1).optional(),
   effort: ReasoningEffort.optional(),
+  /** Explicit speed on a model that offers speed selection. */
+  speed: ModelSpeed.nullable().optional(),
   autonomy: AutonomyLevel.optional(),
   /**
    * Start in plan mode: the agent explores and proposes a plan, and implements only once the
@@ -311,6 +316,8 @@ export const HandoffSessionRequest = z.object({
   model: z.string().trim().min(1).nullable().optional(),
   /** The reasoning effort, chosen the same way as `model`. */
   effort: ReasoningEffort.nullable().optional(),
+  /** Keep the speed only for the same provider and model. */
+  speed: ModelSpeed.nullable().optional(),
   /** Defaults to the source's title followed by "(to <provider>)". */
   title: z.string().trim().min(1).max(200).optional(),
   /** What the new session should do next, added to the brief; "continue" when omitted. */
@@ -342,6 +349,8 @@ export const ReviewSessionRequest = z.object({
   model: z.string().trim().min(1).nullable().optional(),
   /** The reasoning effort, chosen the same way as `model`. */
   effort: ReasoningEffort.nullable().optional(),
+  /** Keep the speed only for the same provider and model. */
+  speed: ModelSpeed.nullable().optional(),
   /** Defaults to "Review: " followed by the source's title. */
   title: z.string().trim().min(1).max(200).optional(),
   /** What the reviewer should look at most closely, added to the brief. */
@@ -628,15 +637,15 @@ export type InboxCounts = z.infer<typeof InboxCounts>;
 
 /**
  * A first-run check (§14): the agent CLIs (`claude`, `codex`, `opencode`, `cursor`: the Cursor
- * CLI, `agent`; `gemini`: Gemini CLI), then `gh`, `git`, the browser and Node.js. `tea` (the Gitea
- * CLI and its logins) is optional: only Gitea projects need it (§9 Forges).
+ * CLI, `agent`; `antigravity`: Antigravity CLI, `agy`), then `gh`, `git`, the browser and Node.js.
+ * `tea` (the Gitea CLI and its logins) is optional: only Gitea projects need it (§9 Forges).
  */
 export const SetupToolId = z.enum([
   "claude",
   "codex",
   "opencode",
   "cursor",
-  "gemini",
+  "antigravity",
   "gh",
   "tea",
   "git",
@@ -647,9 +656,9 @@ export type SetupToolId = z.infer<typeof SetupToolId>;
 
 /**
  * Setup checks whose sign-in command the UI can run in its embedded terminal (`cursor` runs
- * `agent login`; `gemini` runs `gemini`, which asks how to sign in when it has no login).
+ * `agent login`; `antigravity` runs `agy login`).
  */
-export const LoginToolId = z.enum(["claude", "codex", "opencode", "cursor", "gemini", "gh"]);
+export const LoginToolId = z.enum(["claude", "codex", "opencode", "cursor", "antigravity", "gh"]);
 export type LoginToolId = z.infer<typeof LoginToolId>;
 
 /** A command the UI runs in its embedded terminal to fix a check (§14 step 3). */

@@ -51,6 +51,7 @@ export function projectToRow(p: Project): ProjectRow {
     defaultProvider: p.defaultProvider,
     defaultModel: p.defaultModel,
     defaultEffort: p.defaultEffort,
+    defaultSpeed: p.defaultSpeed ?? null,
     autonomy: p.autonomy,
     autonomyMode: p.autonomyMode,
     visionPath: p.visionPath,
@@ -87,6 +88,7 @@ export function rowToProject(r: ProjectRow): Project {
 export function sessionToRow(s: Session): Omit<SessionRow, "usage" | "startMeta"> {
   return {
     ...s,
+    speed: s.speed ?? null,
     planMode: s.planMode ?? false,
     checks: s.checks ?? null,
     result: s.result ?? null,

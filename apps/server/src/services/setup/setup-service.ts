@@ -51,7 +51,7 @@ const ORDER: SetupToolId[] = [
   "codex",
   "opencode",
   "cursor",
-  "gemini",
+  "antigravity",
   "gh",
   "tea",
   "git",
@@ -64,7 +64,7 @@ export const PROVIDER_CHECKS: readonly SetupToolId[] = [
   "codex",
   "opencode",
   "cursor",
-  "gemini",
+  "antigravity",
 ];
 
 /**

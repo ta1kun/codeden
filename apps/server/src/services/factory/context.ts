@@ -83,6 +83,8 @@ export interface FactoryContext {
    * before "no checks" counts as never started (default 10 minutes).
    */
   ciGraceMs: number;
+  recheckSoon?: (projectId: string) => void;
+  onMerged?: (projectId: string, number: number, files: readonly string[]) => void;
   log?: (message: string) => void;
 }
 

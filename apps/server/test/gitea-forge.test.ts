@@ -199,7 +199,9 @@ describe("pull requests", () => {
   it("maps a PR, its reviews, commits and commit statuses to the PR projection", async () => {
     const { gitea, forge } = setup();
     gitea.on("GET", "/user", { body: { login: "ana" } });
-    gitea.on("GET", "/repos/acme/app/pulls/7", { body: pull({ title: "WIP: Harden fetch" }) });
+    gitea.on("GET", "/repos/acme/app/pulls/7", {
+      body: pull({ title: "WIP: Harden fetch", additions: 5, deletions: 2, changed_files: 1 }),
+    });
     gitea.on("GET", "/repos/acme/app/pulls/7/reviews", {
       body: [
         { id: 1, user: { login: "bo" }, state: "APPROVED", body: "ok", submitted_at: "t1" },
@@ -229,6 +231,13 @@ describe("pull requests", () => {
     });
     const [fetched] = await forge.pullRequests(repo, [7, 8]);
     expect(fetched?.viewer).toBe("ana");
+    // The factory's snapshot reads these from the same REST answer.
+    expect(fetched?.node).toMatchObject({
+      additions: 5,
+      deletions: 2,
+      changedFiles: 1,
+      mergeStateStatus: "DRAFT",
+    });
     const pr = toGithubPr("p1", fetched?.node as never, null);
     expect(pr).toMatchObject({
       number: 7,
@@ -313,6 +322,55 @@ describe("pull requests", () => {
     gitea.on("GET", "/repos/acme/app/pulls/7", { body: pull() });
     await expect(forge.updateBranch(repo, 7, "other")).rejects.toBeInstanceOf(ServiceError);
     expect(gitea.requests.some((r) => r.url.pathname.endsWith("/update"))).toBe(false);
+  });
+});
+
+describe("CI detection", () => {
+  const branch = (enable_status_check: boolean) => ({
+    body: { name: "main", commit: { id: "c0" }, enable_status_check },
+  });
+  const file = (path: string) => ({ name: path.split("/").at(-1), path, type: "file" });
+  const source = (text: string) => ({
+    body: { content: Buffer.from(text).toString("base64"), encoding: "base64" },
+  });
+
+  it("requires CI when the branch protection requires status checks", async () => {
+    const { gitea, forge } = setup();
+    gitea.on("GET", "/repos/acme/app/branches/main", branch(true));
+    expect(await forge.ciPolicy(repo, "main")).toBe("required");
+  });
+
+  it("finds no CI with Actions off or without a workflow folder", async () => {
+    const { gitea, forge } = setup();
+    gitea.on("GET", "/repos/acme/app/branches/main", branch(false));
+    gitea.on("GET", "/repos/acme/app", { body: { has_actions: false } });
+    expect(await forge.ciPolicy(repo, "main")).toBe("absent");
+    gitea.on("GET", "/repos/acme/app", { body: { has_actions: true } });
+    expect(await forge.ciPolicy(repo, "main")).toBe("absent");
+  });
+
+  it("reads .gitea/workflows first, else .github/workflows, at the branch head", async () => {
+    const { gitea, forge } = setup();
+    expect(forge.workflowDirs).toEqual([".gitea/workflows/", ".github/workflows/"]);
+    gitea.on("GET", "/repos/acme/app/branches/main", branch(false));
+    gitea.on("GET", "/repos/acme/app", { body: { has_actions: true } });
+    gitea.on("GET", "/repos/acme/app/contents/.github/workflows", {
+      body: [file(".github/workflows/ci.yml"), file(".github/workflows/README.md")],
+    });
+    gitea.on("GET", "/repos/acme/app/contents/.github/workflows/ci.yml", source("on: push"));
+    expect(await forge.ciPolicy(repo, "main")).toEqual(["on: push"]);
+    const reads = gitea.requests.filter((r) => r.url.pathname.includes("/contents/"));
+    expect(reads.every((r) => r.url.searchParams.get("ref") === "c0")).toBe(true);
+
+    gitea.on("GET", "/repos/acme/app/contents/.gitea/workflows", {
+      body: [file(".gitea/workflows/test.yaml")],
+    });
+    gitea.on(
+      "GET",
+      "/repos/acme/app/contents/.gitea/workflows/test.yaml",
+      source("on: [pull_request]"),
+    );
+    expect(await forge.ciPolicy(repo, "main")).toEqual(["on: [pull_request]"]);
   });
 });
 

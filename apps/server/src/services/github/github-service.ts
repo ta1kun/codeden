@@ -45,6 +45,7 @@ import {
   type CreatePullRequestInput,
   type CreatePullRequestResult,
   createPullRequest,
+  recordFetchedPr,
   refreshPr,
 } from "./pull-requests";
 import { PrReviewInbox } from "./review-inbox";
@@ -266,8 +267,14 @@ export class GithubService {
   }
 
   /** `/api/prs/:id`: status plus body, size and every changed file (without patches). */
-  async getPrDetails(prId: string): Promise<GithubPrDetails> {
+  async getPrDetails(prId: string, opts: { factory?: boolean } = {}): Promise<GithubPrDetails> {
     const { projectId, number } = this.parsePrId(prId);
+    if (opts.factory) {
+      // One fresh snapshot for the final decision, including the head,
+      // checks and merge state. No second lookup against a different head.
+      const read = (await this.factoryPrReads(projectId, [number])).get(number);
+      if (read) return read();
+    }
     const repo = this.githubRepo(projectId);
     const pr = await refreshPr(this.prDeps(repo), projectId, repo, number);
     const [info, files] = await Promise.all([
@@ -283,6 +290,30 @@ export class GithubService {
       mergeState: PrMergeState.parse(info.mergeableState),
       files: files.map(withoutPatch),
     };
+  }
+
+  /** One GraphQL snapshot per 20 factory PRs (one REST read per PR on Gitea). Record it on
+   * arrival so a slow file read never overwrites a later push. Fetch file lists on demand. */
+  async factoryPrReads(projectId: string, numbers: number[]) {
+    const repo = this.githubRepo(projectId);
+    const rows = await this.forgeFor(repo).pullRequests(repo, numbers, true);
+    const reads = new Map<number, () => Promise<GithubPrDetails>>();
+    for (const row of rows) {
+      const { number, body, additions, deletions, changedFiles, mergeStateStatus } = row.node;
+      if (additions == null || deletions == null || changedFiles == null || !mergeStateStatus)
+        continue;
+      const pr = recordFetchedPr(this.prDeps(repo), projectId, row);
+      reads.set(number, async () => ({
+        ...pr,
+        body,
+        additions,
+        deletions,
+        changedFiles,
+        mergeState: PrMergeState.parse(mergeStateStatus.toLowerCase()),
+        files: await this.prFiles.metadata(repo, number, pr),
+      }));
+    }
+    return reads;
   }
 
   /** `/api/prs/:id/diff`: every changed file with its patch, at the PR's current head. */

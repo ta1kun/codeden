@@ -35,6 +35,7 @@ import type { InboxService } from "../inbox-service";
 import { projectDefaultProvider } from "../projects/project-config";
 import type { ProjectService } from "../projects/project-service";
 import type { ProjectRedetector } from "../projects/redetector";
+import { supportedSpeed } from "../providers/model-speed";
 import {
   type RunnerDeps,
   type RunnerPort,
@@ -164,6 +165,13 @@ export class SessionService {
       if (req.planMode !== undefined) {
         this.assertPlanModeSupported(session.role, session.provider, id);
       }
+    }
+    if (req.model !== undefined || req.speed !== undefined) {
+      const session = this.deps.repo.get(id);
+      const model = req.model === undefined ? session.model : req.model;
+      if (req.speed) assertSpeed(this.provider(session.provider, id), model, req.speed);
+      // Changing models never carries a paid tier over implicitly.
+      else if (model !== session.model && session.speed) req = { ...req, speed: null };
     }
     return updateSession(this.deps.repo, this.runnerOf(id), id, req);
   }
@@ -910,16 +918,24 @@ export class SessionService {
     const settings = this.deps.settings.get();
     const now = new Date().toISOString();
     const provider = this.resolveProvider(req, project ? projectDefaultProvider(project) : null);
-    const defaults = roleModelDefaults(
-      settings.providers[req.role],
-      provider,
-      this.provider(provider),
-    );
+    const preset: RoleDefaults =
+      req.role === "agent" &&
+      project?.defaultProvider === provider &&
+      (project.defaultModel || project.defaultEffort || project.defaultSpeed)
+        ? {
+            provider,
+            model: project.defaultModel,
+            effort: project.defaultEffort,
+            speed: project.defaultSpeed,
+          }
+        : settings.providers[req.role];
+    const defaults = roleModelDefaults(preset, provider, this.provider(provider));
     const autonomy = req.autonomy ?? project?.autonomy ?? settings.autonomy.default;
     // A `docker` project's sessions run in containers, which no provider credentials reach yet.
     this.deps.sandboxes?.assertStartable(req.role, project, this.provider(provider));
     const boxIdentity = this.deps.sandboxes?.identityFor?.(req, project, this.provider(provider));
     this.assertReadOnlySupported(req.role, provider, autonomy);
+    if (req.speed) assertSpeed(this.provider(provider), req.model ?? defaults.model, req.speed);
     // Either value is refused where plan mode doesn't exist, as for PATCH.
     if (req.planMode !== undefined) this.assertPlanModeSupported(req.role, provider);
     return {
@@ -937,6 +953,12 @@ export class SessionService {
       provider,
       model: req.model ?? defaults.model,
       effort: req.effort ?? defaults.effort,
+      speed:
+        req.speed !== undefined
+          ? req.speed
+          : preset.provider === provider && (!req.model || req.model === preset.model)
+            ? supportedSpeed(this.provider(provider), defaults.model, preset.speed)
+            : null,
       autonomy,
       planMode: req.planMode ?? false,
       // Frozen now, from the project's own folder (§9 Project checks).
@@ -985,4 +1007,18 @@ function roleModelDefaults(
 
 function fallbackMeta(): StoredStartMeta {
   return { workspaceMode: "worktree", workspaceFallback: null, forced: null, queuedBehind: [] };
+}
+
+/** Only allow an explicit speed for a model the runner advertises it on. */
+function assertSpeed(
+  provider: ProviderInfo | undefined,
+  model: string | null,
+  speed: NonNullable<Session["speed"]>,
+) {
+  if (!supportedSpeed(provider, model, speed)) {
+    throw badRequest(
+      "This model does not offer the selected speed. Refresh models and try again.",
+      "speed_unsupported",
+    );
+  }
 }

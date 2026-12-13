@@ -4,6 +4,7 @@ import { hostOf } from "../github/forge-cli";
 import { type FactoryContext, factoryNotice, raiseInbox } from "./context";
 import { followUpsAtMerge } from "./follow-ups";
 import type { FactoryPr } from "./github-port";
+import { changedPaths } from "./policy";
 import { spotCheckAtMerge } from "./spot-checks";
 import { stuckDecisionId, stuckInboxId } from "./stuck";
 
@@ -92,6 +93,8 @@ export function prDecidedOutside(
     mergedAt: merged ? (i.mergedAt ?? at) : i.mergedAt,
     finishedAt: i.finishedAt ?? at,
   }));
+  if (merged)
+    ctx.onMerged?.(item.projectId, ref.number, ctx.prFiles.get(item.projectId, ref.number) ?? []);
   closeInboxFor(ctx, item.id, merged ? "merged" : "closed");
 }
 
@@ -247,9 +250,9 @@ export async function autoMerge(
       nudges: { ...kept.nudges, ...Object.fromEntries(unverified) },
     };
   });
+  ctx.onMerged?.(project.id, pr.ref.number, changedPaths(pr));
   withdrawRequests(ctx, current);
-  const ready = ctx.inbox.find(readyInboxId(current.id));
-  if (ready?.status === "open") ctx.inbox.close(ready, "resolved", { note: "merged" });
+  closeInboxFor(ctx, current.id, "merged");
   if (current.issue && current.source !== "revert") {
     const passed = checks
       .filter((c) => c.state === "pass")

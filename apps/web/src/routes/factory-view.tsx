@@ -131,9 +131,7 @@ export function FactoryViewPage({ projectId }: { projectId: string }) {
   const scene = floor;
   const focusing = boardOnly && !scene;
   const [sceneOverlay, setSceneOverlay] = useState(false);
-  const sceneChat: SceneChat = chatColumn
-    ? { docked: true, open: chatOpen, setOpen: setChatOpen }
-    : { docked: false, open: sceneOverlay, setOpen: setSceneOverlay };
+  const sceneChat: SceneChat = { docked: chatColumn, open: sceneOverlay, setOpen: setSceneOverlay };
   // The open card by id, so its sheet follows the card as it moves.
   const [selected, setSelected] = useState<ViewCard | null>(null);
   const current = useMemo(() => {
@@ -217,17 +215,19 @@ export function FactoryViewPage({ projectId }: { projectId: string }) {
             ) : undefined
           }
         />
+        {f.stallReason && (
+          <p
+            role="status"
+            className="border-b border-status-waiting/30 bg-status-waiting/[0.06] px-4 py-2 text-xs"
+          >
+            <strong>Factory needs attention</strong> · {f.stallReason}
+          </p>
+        )}
         <div className="flex min-h-0 flex-1">
           {scene ? (
             // Floor fills the space; its dial and status board stand in for the figures, and
             // the PM chat is part of it.
-            <main
-              className={
-                wide
-                  ? "flex min-h-0 min-w-0 flex-1 flex-col p-3"
-                  : "flex min-h-0 min-w-0 flex-1 flex-col p-3 pb-16"
-              }
-            >
+            <main className="flex min-h-0 min-w-0 flex-1 flex-col">
               <FloorScene
                 f={f}
                 pipeline={pipeline}
@@ -272,12 +272,10 @@ export function FactoryViewPage({ projectId }: { projectId: string }) {
               <QuickChat projectId={projectId} onCollapse={() => setChatOpen(false)} />
             </aside>
           )}
-          {!focusing && wide && !(chatColumn && (chatOpen || scene)) && (
+          {!scene && !focusing && wide && !(chatColumn && chatOpen) && (
             <button
               type="button"
-              onClick={() =>
-                scene ? setSceneOverlay(true) : chatColumn ? setChatOpen(true) : setChatSheet(true)
-              }
+              onClick={() => (chatColumn ? setChatOpen(true) : setChatSheet(true))}
               className="flex w-10 shrink-0 flex-col items-center gap-2 border-l border-border py-3 text-2xs text-muted-foreground hover:bg-muted/50 hover:text-foreground"
               aria-label="Show the PM chat"
               data-testid="factory-view-chat-show"
@@ -287,10 +285,10 @@ export function FactoryViewPage({ projectId }: { projectId: string }) {
             </button>
           )}
         </div>
-        {!focusing && !wide && (
+        {!scene && !focusing && !wide && (
           <Button
             className="fixed right-4 bottom-4 z-10 rounded-full shadow-lg"
-            onClick={() => (scene ? setSceneOverlay(true) : setChatSheet(true))}
+            onClick={() => setChatSheet(true)}
             data-testid="factory-view-chat-open"
           >
             <MessageSquare /> PM chat

@@ -6,7 +6,7 @@ import {
   McpStdioEnv,
 } from "../agent-config-mcp-test";
 import { CHECK_OUTPUT_LIMIT } from "../checks";
-import { AutonomyLevel, Id, ProviderId, ReasoningEffort } from "../common";
+import { AutonomyLevel, Id, ModelSpeed, ProviderId, ReasoningEffort } from "../common";
 import { UnpushedWork } from "../execution";
 import { UserInput } from "../input";
 import { CHECK_MAX_TIMEOUT_SEC, ProjectConfigFile } from "../project-config";
@@ -108,6 +108,8 @@ export const RunnerCommand = z.discriminatedUnion("name", [
     system: z.string().optional(),
     /** Provider model id; the provider's small default when omitted. */
     model: z.string().optional(),
+    /** Explicit tier for this utility call. */
+    speed: ModelSpeed.optional(),
     timeoutMs: z.int().positive().max(300_000).optional(),
   }),
   /**
@@ -267,6 +269,8 @@ export const RunnerCommand = z.discriminatedUnion("name", [
     sessionId: Id,
     model: z.string().nullable().optional(),
     effort: ReasoningEffort.nullable().optional(),
+    /** Explicit speed on a model that offers speed selection. */
+    speed: ModelSpeed.nullable().optional(),
     autonomy: AutonomyLevel.optional(),
     planMode: z.boolean().optional(),
   }),
