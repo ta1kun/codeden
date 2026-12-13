@@ -79,7 +79,12 @@ export interface FactorySessionsDeps {
   sessions: SessionService;
   repo: SessionRepo;
   runner: RunnerPort;
-  remoteReady?: (id: string) => boolean;
+  placement?: (
+    p: import("@codeden/contracts").Project,
+    provider: string,
+    trusted: boolean,
+  ) => { warm: boolean; reason?: string };
+  remoteReady?: (id: string, projectId?: string) => boolean | undefined;
   availability: ProviderAvailability;
   /** Providers turned off in Settings (`settings.providers.disabled`): never chosen for new work. */
   disabled: () => readonly string[];
@@ -117,6 +122,9 @@ export class FactorySessions {
     return this.list(projectId).filter((s) => s.id !== except && isActiveSession(s)).length;
   }
 
+  placement(project: import("@codeden/contracts").Project, provider: string, trusted: boolean) {
+    return this.deps.placement?.(project, provider, trusted) ?? { warm: false };
+  }
   /** Providers the runner offers (the Fake provider only when nothing else is there). */
   registered(): string[] {
     const ids = this.deps.runner.providers().map((p) => p.id);
@@ -128,25 +136,24 @@ export class FactorySessions {
    * Providers new factory sessions may use: offered by the runner, not turned off in Settings,
    * installed, signed in and not at a usage limit (see `ProviderAvailability`).
    */
-  providers(): string[] {
-    return this.registered().filter((id) => !this.blocked(id));
+  providers(projectId?: string): string[] {
+    return this.registered().filter((id) => !this.blocked(id, projectId));
   }
 
   /** Registered providers that can't take new work, and why. */
-  unavailable(): Array<{ provider: string } & Unavailable> {
+  unavailable(projectId?: string): Array<{ provider: string } & Unavailable> {
     return this.registered().flatMap((provider) => {
-      const u = this.blocked(provider);
+      const u = this.blocked(provider, projectId);
       return u ? [{ provider, ...u }] : [];
     });
   }
 
   /** Why `provider` can't take new work: turned off in Settings, else what availability says. */
-  private blocked(provider: string): Unavailable | null {
-    return this.deps.disabled().includes(provider)
-      ? TURNED_OFF
-      : this.deps.remoteReady?.(provider)
-        ? null
-        : this.deps.availability.unavailable(provider);
+  private blocked(provider: string, projectId?: string): Unavailable | null {
+    if (this.deps.disabled().includes(provider)) return TURNED_OFF;
+    const remote = this.deps.remoteReady?.(provider, projectId);
+    if (remote === false) return { reason: "missing a supported runner credential", until: null };
+    return this.deps.availability.unavailable(provider, remote);
   }
 
   /**
@@ -173,9 +180,17 @@ export class FactorySessions {
         message: `${name} is ${reason}`,
       };
     }
-    if (this.deps.remoteReady?.(provider))
-      return { runnable: true, reason: null, detail: null, message: null, until: null, fix: null };
-    return this.deps.availability.runnable(provider, name, opts);
+    const remote = this.deps.remoteReady?.(provider);
+    if (remote === false)
+      return {
+        runnable: false,
+        reason: "missing a supported runner credential",
+        detail: null,
+        message: `${name} needs a runner credential`,
+        until: null,
+        fix: null,
+      };
+    return this.deps.availability.runnable(provider, name, { ...opts, remote });
   }
 
   /**
@@ -270,10 +285,26 @@ export class FactorySessions {
    * A long-lived session the scout uses round after round, if it can take another message:
    * it exists, isn't archived and didn't fail.
    */
-  reusable(sessionId: string | null | undefined): Session | undefined {
+  reusable(
+    sessionId: string | null | undefined,
+    projectId: string,
+    workKey: string,
+  ): Session | undefined {
     if (!sessionId) return undefined;
     const s = this.deps.repo.find(sessionId)?.session;
-    if (!s || s.status === "failed" || s.archivedAt) return undefined;
+    if (
+      !s ||
+      s.status === "failed" ||
+      s.archivedAt ||
+      !isFactorySession(s) ||
+      s.projectId !== projectId ||
+      s.workKey !== workKey ||
+      s.workspace?.releasing ||
+      s.worktreeRemovedAt ||
+      s.boxIdentity === "subscription" ||
+      this.deps.remoteReady?.(s.provider, projectId) === false
+    )
+      return undefined;
     return s;
   }
 

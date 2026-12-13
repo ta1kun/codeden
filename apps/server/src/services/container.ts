@@ -19,6 +19,7 @@ import { ServiceError } from "./errors";
 import { type Exec, runTool } from "./exec";
 import { type FactoryOptions, FactoryService } from "./factory/factory-service";
 import { type FactoryGithub, GithubFactoryPort } from "./factory/github-port";
+import { runnerAudit } from "./factory/runner-audit";
 import { FILE_RESET_NOTICES, reportFileReset } from "./file-reset-notice";
 import { ConfigFiles } from "./files/config-files";
 import { createGitBroker, type GitBroker } from "./git-broker";
@@ -459,6 +460,8 @@ export function createServices(opts: ServicesOptions): AppServices {
     log: opts.log,
   });
   const factory = new FactoryService({
+    placement: (project, id, trusted) =>
+      sandboxes.pools.capacity(project, sandboxes.target(project), id, trusted),
     db: opts.db,
     store: opts.store,
     projects,
@@ -472,7 +475,8 @@ export function createServices(opts: ServicesOptions): AppServices {
     exec,
     github: factoryGithub,
     complete: (job, system, prompt) => utility.complete(job, system, prompt),
-    archiveSession: (id) => worktreeCleanup.archive(id),
+    runnerAudit: runnerAudit(sessionRepo, runners, sandboxes),
+    archiveSession: (id) => worktreeCleanup.archiveFactory(id),
     options: opts.factory,
     log: opts.log,
   });

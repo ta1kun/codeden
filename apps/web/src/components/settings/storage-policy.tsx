@@ -14,6 +14,7 @@ const fields = [
   ["reserveGiB", "Free disk reserve (GiB)", 0, 100000],
   ["idleMinutes", "Pause idle runners after (minutes)", 1, 1440],
   ["maxRunners", "Concurrent runners per backend", 1, 100],
+  ["poolSize", "Boxes per project, provider and pool", 1, 20],
   ["maxRetained", "Retained runners per backend", 1, 1000],
   ["hourlyUsd", "Estimated Box cost per hour (USD)", 0, 10000],
   ["monthlyUsd", "Monthly Box limit for new starts (USD, zero disables)", 0, 1000000],
@@ -81,6 +82,24 @@ export function Policy() {
         <Switch
           checked={p.retireBranches}
           onCheckedChange={(retireBranches) => patch({ retireBranches })}
+        />
+      </SettingRow>
+      <SettingRow
+        label="Allow device sign-in on a private Box"
+        help="For manually started Codex tasks without a delegated key. Use Sign in in the task or under Private Boxes. The login remains on that Box until logout or deletion. Anyone with Box access can use it. Each new Box needs its own sign-in."
+      >
+        <Switch
+          checked={p.boxDeviceLogin}
+          onCheckedChange={(boxDeviceLogin) => patch({ boxDeviceLogin })}
+        />
+      </SettingRow>
+      <SettingRow
+        label="Back up and delete clean factory Boxes"
+        help="With cleanup enabled, archive finished factory tasks to the server and delete their Box after a verified restore rehearsal. Files outside Git and provider sessions are lost. Other idle Boxes pause and keep their disks."
+      >
+        <Switch
+          checked={p.factoryBoxBackups}
+          onCheckedChange={(factoryBoxBackups) => patch({ factoryBoxBackups })}
         />
       </SettingRow>
       <SettingRow

@@ -68,8 +68,10 @@ function chooseReviewer(
       model: builder?.model ?? null,
     },
     tuning: loop.tuning,
-    available: ctx.sessions.providers().filter((p) => !skipped.some((s) => s.provider === p)),
-    unavailable: [...ctx.sessions.unavailable(), ...skipped],
+    available: ctx.sessions
+      .providers(item.projectId)
+      .filter((p) => !skipped.some((s) => s.provider === p)),
+    unavailable: [...ctx.sessions.unavailable(item.projectId), ...skipped],
     name: (id) => ctx.sessions.displayName(id),
   });
 }
@@ -90,6 +92,9 @@ async function startReviewer(
 > {
   const choice = chooseReviewer(ctx, loop, item);
   if (choice.wait) return { waiting: choice.note };
+  // Reviews always need a separate checkout, even with a ready builder pool.
+  const { reason } = ctx.sessions.placement(project, choice.provider, false);
+  if (reason) return { waiting: `Waiting for review capacity. ${reason}` };
   const res = await ctx.sessions.startReviewer(
     item,
     vision,

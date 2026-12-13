@@ -21,6 +21,8 @@ const titles = {
   pin: "Pin",
   unpin: "Unpin",
   save: "Save and release",
+  "return-box": "Return to pool",
+  "backup-box": "Back up and delete Box",
   release: "Release",
   finish: "Finish and release",
   retire: "Retire branch",
@@ -29,8 +31,12 @@ const titles = {
   restore: "Restore",
 };
 const reasons = {
+  "return-box":
+    "Stop this task, verify a Git backup on the server and clear its clean checkout. The paused Box keeps its sign-in, tools and other files for the next trusted task. Storage charges may apply.",
   release:
     "Clean folders will be checked again before removal. Conversations and recovery references stay available.",
+  "backup-box":
+    "Stop the session and save Git history, checkpoints, staged, unstaged and untracked files to the server. Review files for secrets first. This deletes the entire Box after verification. Files outside the checkout, provider history and runtime settings are lost. Restoring starts a new billable Box.",
   save: "This stores staged, unstaged and untracked files as Git objects on this machine. Inspect for secrets before saving. Ignored build output is discarded.",
   retire:
     "Remove the verified local branch and keep its protected recovery reference. Remote branches are untouched.",
@@ -44,6 +50,7 @@ const reasons = {
 type Action = WorkspaceAction["action"];
 type Plan = { action: Action; rows: StorageRow[] };
 
+import { PrivateBoxes } from "./private-boxes";
 import { Policy } from "./storage-policy";
 export function StorageSettings() {
   const client = useClient();
@@ -154,7 +161,7 @@ export function StorageSettings() {
               <p>Logical size includes shared files. Actual disk recovery can be smaller.</p>
               <p>
                 History {bytes(data.databaseBytes)} · Artifacts {bytes(data.artifactBytes)} · Trash{" "}
-                {bytes(data.trashBytes)}
+                {bytes(data.trashBytes)} · Box backups {bytes(data.backupBytes ?? 0)}
               </p>
               <p>
                 {data.branches} local task branches · {data.checkpoints} checkpoint references
@@ -166,8 +173,25 @@ export function StorageSettings() {
                     (policy.hourlyUsd
                       ? ` · estimated $${u.estimatedUsd.toFixed(2)}`
                       : " · no cost rate set")}
+                  {u.observedCpuSeconds !== undefined &&
+                    ` · ${u.observedCpuSeconds.toFixed(1)} observed CPU seconds`}
+                  {u.observedUsd !== undefined &&
+                    ` · observed compute $${u.observedUsd.toFixed(4)}`}
+                  {u.incomplete && " · incomplete billing data"}
                 </p>
               ))}
+              {data.boxes && (
+                <p>
+                  Upstash · {data.boxes.count} current Boxes · lifetime{" "}
+                  {data.boxes.cpuSeconds === undefined
+                    ? "CPU unavailable"
+                    : `${data.boxes.cpuSeconds.toFixed(1)} CPU seconds`}{" "}
+                  ·{" "}
+                  {data.boxes.computeUsd === undefined
+                    ? "compute cost unavailable"
+                    : `reported compute $${data.boxes.computeUsd.toFixed(4)}`}
+                </p>
+              )}
               {!!data.unknown.length && (
                 <details>
                   <summary>{data.unknown.length} unverified resources kept</summary>
@@ -236,6 +260,14 @@ export function StorageSettings() {
           <Workspace
             key={row.sessionId}
             row={row}
+            pooled={
+              !!data?.accounts?.some(
+                (a) =>
+                  a.sessionId === row.sessionId &&
+                  a.purpose !== "dedicated" &&
+                  a.state === "leased",
+              )
+            }
             group={group(row)}
             disabled={busy}
             choose={(action) => setPlan({ action, rows: [row] })}
@@ -247,6 +279,29 @@ export function StorageSettings() {
           </Button>
         )}
       </SettingsSection>
+      <PrivateBoxes accounts={data?.accounts ?? []} refresh={refresh} />
+      {!!data?.recentReleases?.length && (
+        <SettingsSection
+          title="Recent releases"
+          description="The last ten released workspaces that have not been restored."
+        >
+          {data.recentReleases.map((row) => (
+            <div key={row.sessionId} className="flex flex-wrap items-center gap-2 p-3 text-xs">
+              <Link
+                className="mr-auto truncate hover:underline"
+                to="/sessions/$sessionId"
+                params={{ sessionId: row.sessionId }}
+              >
+                {row.title}
+              </Link>
+              <span className="text-muted-foreground">
+                {row.backedUp ? "Git backup · " : ""}
+                {new Date(row.at).toLocaleString()}
+              </span>
+            </div>
+          ))}
+        </SettingsSection>
+      )}
       <Policy />
       {plan && (
         <Preview
@@ -261,11 +316,13 @@ export function StorageSettings() {
 }
 function Workspace({
   row: r,
+  pooled,
   group,
   choose,
   disabled,
 }: {
   row: StorageRow;
+  pooled: boolean;
   group: string;
   disabled: boolean;
   choose: (action: Action) => void;
@@ -278,7 +335,10 @@ function Workspace({
       actions.unshift("restore");
       if (r.retirable) actions.push("retire");
     }
-    if (r.backend !== "local" && r.state !== "active")
+    if (r.backend === "upstash-box" && r.state === "retained" && r.branch)
+      actions.unshift("backup-box");
+    if (pooled && r.state === "retained" && r.branch) actions.unshift("return-box");
+    if (r.backend !== "local" && (r.state === "paused" || r.state === "retained"))
       actions.unshift(r.state === "paused" ? "wake" : "pause");
   }
   return (
@@ -308,7 +368,27 @@ function Workspace({
         )}
       </div>
       <div className="text-muted-foreground">
-        {r.reason} · {new Date(r.lastUsed).toLocaleString()}
+        {r.login ? (
+          <div className="my-2 space-y-2 rounded-lg border bg-muted/40 p-3">
+            <strong className="text-foreground">Sign in to Codex on {r.login.name}</strong>
+            <p>
+              In the Upstash Console, open this Box and select Terminal. Run the command below and
+              follow the OpenAI link. Keep the code private. This task starts automatically after
+              sign-in.
+            </p>
+            <code className="block select-all break-all">{r.login.command}</code>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void copyWithFeedback(r.login?.command ?? "", "Command copied")}
+            >
+              Copy sign-in command
+            </Button>
+          </div>
+        ) : (
+          r.reason
+        )}{" "}
+        · {new Date(r.lastUsed).toLocaleString()}
         {r.recovery && ` · ${r.recovery.head.slice(0, 10)}`}
         {r.state === "ready" && r.dueAt && ` · Eligible ${new Date(r.dueAt).toLocaleString()}`}
         {!!r.attempts?.length && (
@@ -374,7 +454,11 @@ function Preview({
       <h2 className="text-base font-semibold">
         {titles[plan.action]} · {plan.rows.length}
       </h2>
-      <p className="text-sm text-muted-foreground">{reasons[plan.action]}</p>
+      <p className="text-sm text-muted-foreground">
+        {plan.action === "restore" && plan.rows[0]?.backend === "upstash-box"
+          ? "Create a new Upstash Box and restore the saved Git checkout. Cloud charges may apply. CodeDen keeps this conversation. The provider starts a fresh session."
+          : reasons[plan.action]}
+      </p>
       <ul className="max-h-[34vh] space-y-2 overflow-y-auto text-xs">
         {plan.rows.map((r) => (
           <li key={r.sessionId}>
@@ -389,7 +473,11 @@ function Preview({
         <Button variant="outline" disabled={busy} onClick={close}>
           Cancel
         </Button>
-        <Button disabled={busy} onClick={apply}>
+        <Button
+          variant={plan.action === "backup-box" ? "destructive" : "default"}
+          disabled={busy}
+          onClick={apply}
+        >
           {busy ? "Working…" : titles[plan.action]}
         </Button>
       </div>
