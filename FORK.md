@@ -510,7 +510,7 @@ names no folder, so MCP `create_project` follows it too. Empty means `~/codeden-
 server refuses a parent that isn't an absolute path to an existing, writable folder, or that is
 inside CodeDen's home (symlinks followed), both when the setting is saved and at clone time.
 
-- **PR:** fork #PR_NUMBER (merge commit: add it here once merged).
+- **PR:** fork #21 (merge commit: add it here once merged).
 - **Key files:**
   - Contracts: `projects.cloneDir` in `packages/contracts/src/settings.ts`.
   - Server: `checkCloneFolder()` and `cloneParent()` in
