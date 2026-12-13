@@ -13,7 +13,7 @@ import {
 import type { ReactNode } from "react";
 import { PanelLoading, ReloadPrompt } from "@/components/common/lazy-component";
 import { FactoryGuideSheet } from "@/components/factory/factory-guide";
-import { AppShell } from "@/components/shell/app-shell";
+import { AppShellWithTerminalRun as AppShell } from "@/components/shell/app-shell.fork";
 import { AppToaster } from "@/components/shell/app-toaster";
 import { SignInScreen } from "@/components/shell/sign-in";
 import { UnauthorizedScreen } from "@/components/shell/unauthorized";

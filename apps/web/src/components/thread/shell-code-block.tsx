@@ -17,7 +17,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { runInTerminal, shellCommand, TerminalRunContext } from "@/lib/terminal-run";
+import {
+  runInTerminal,
+  SHELL_LANGUAGES,
+  shellCommand,
+  TerminalRunContext,
+} from "@/lib/terminal-run";
+
+/** Fork: Streamdown's custom renderers for `MarkdownRenderer`, so shell blocks get Run. */
+export const shellRenderers = [{ language: SHELL_LANGUAGES, component: ShellCodeBlock }];
 
 /**
  * A shell code block: Streamdown's own block and buttons, plus Run, which types the command into

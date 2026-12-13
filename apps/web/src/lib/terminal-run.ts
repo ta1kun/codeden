@@ -1,4 +1,6 @@
-import { createContext } from "react";
+// Type only: the terminal library itself stays out of the entry chunk.
+import type { Terminal } from "@xterm/xterm";
+import { createContext, type RefObject, useEffect } from "react";
 import { useLayoutStore } from "@/stores/layout";
 
 /** Code fence languages that get a Run button. */
@@ -39,7 +41,7 @@ export function runInTerminal(text: string): void {
 }
 
 /** The drawer's active terminal receives what `runInTerminal` sends. */
-export function onTerminalRun(l: RunListener): () => void {
+function onTerminalRun(l: RunListener): () => void {
   listener = l;
   // After the mount settles: a terminal mounted and dropped at once (Strict Mode) would lose it.
   queueMicrotask(() => {
@@ -51,4 +53,19 @@ export function onTerminalRun(l: RunListener): () => void {
   return () => {
     if (listener === l) listener = null;
   };
+}
+
+/** While `active` (the drawer's active tab), types what `runInTerminal` sends into `term`. */
+export function useTerminalRuns(term: RefObject<Terminal | null>, active: boolean): void {
+  useEffect(() => {
+    if (!active) return;
+    return onTerminalRun((text) => {
+      const t = term.current;
+      if (!t) return;
+      // Typed as a paste (bracketed when the shell asks), then Enter.
+      t.paste(text);
+      t.input("\r");
+      t.focus();
+    });
+  }, [term, active]);
 }

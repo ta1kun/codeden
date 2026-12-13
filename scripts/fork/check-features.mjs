@@ -90,10 +90,15 @@ export const FEATURES = [
     name: "Run in terminal",
     anchors: [
       ["apps/web/src/lib/terminal-run.ts", "export const TerminalRunContext"],
-      ["apps/web/src/components/shell/app-shell.tsx", "<TerminalRunContext"],
+      ["apps/web/src/components/shell/app-shell.fork.tsx", "<TerminalRunContext"],
+      ["apps/web/src/router.tsx", '"@/components/shell/app-shell.fork"'],
       ["apps/web/src/components/thread/shell-code-block.tsx", "export function ShellCodeBlock("],
-      ["apps/web/src/components/thread/markdown-renderer.tsx", "component: ShellCodeBlock"],
-      ["apps/web/src/components/workbench/terminal-view.tsx", "runTarget"],
+      ["apps/web/src/components/thread/markdown-renderer.tsx", "renderers: shellRenderers"],
+      [
+        "apps/web/src/components/workbench/terminal-view.tsx",
+        "useTerminalRuns(termRef, runTarget)",
+      ],
+      ["apps/web/src/components/workbench/terminal-drawer.tsx", "runTarget={active === t}"],
     ],
   },
   {

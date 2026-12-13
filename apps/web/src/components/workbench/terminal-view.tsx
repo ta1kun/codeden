@@ -3,7 +3,7 @@ import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { useEffect, useRef } from "react";
 import { useClient } from "@/lib/api";
-import { onTerminalRun } from "@/lib/terminal-run";
+import { useTerminalRuns } from "@/lib/terminal-run";
 import { cn } from "@/lib/utils";
 import { useResolvedTheme } from "@/stores/theme";
 
@@ -123,17 +123,7 @@ export function TerminalView({
     };
   }, [client, sessionId, command, slot, ephemeral]);
 
-  useEffect(() => {
-    if (!runTarget) return;
-    return onTerminalRun((text) => {
-      const term = termRef.current;
-      if (!term) return;
-      // Typed as a paste (bracketed when the shell asks), then Enter.
-      term.paste(text);
-      term.input("\r");
-      term.focus();
-    });
-  }, [runTarget]);
+  useTerminalRuns(termRef, runTarget);
 
   useEffect(() => {
     if (termRef.current) termRef.current.options.theme = themes[theme];
