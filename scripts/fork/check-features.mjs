@@ -78,9 +78,10 @@ export const FEATURES = [
     name: "Alt+Enter inserts a newline",
     anchors: [
       [
-        "apps/web/src/components/composer/composer-box.tsx",
+        "apps/web/src/components/composer/composer-box.fork.ts",
         "export function insertNewlineOnAltEnter(",
       ],
+      ["apps/web/src/components/composer/composer-box.tsx", "!e.shiftKey && !e.altKey"],
       ["apps/web/src/components/composer/composer.tsx", "insertNewlineOnAltEnter("],
       ["apps/web/src/components/orchestration/role-chat.tsx", "insertNewlineOnAltEnter("],
       ["apps/web/src/lib/shortcuts.ts", 'combo: "alt+enter"'],
