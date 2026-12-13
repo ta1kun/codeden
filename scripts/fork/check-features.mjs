@@ -91,7 +91,8 @@ export const FEATURES = [
     anchors: [
       ["apps/web/src/components/thread/followup-chips.tsx", "scroll-fade-x"],
       ["apps/web/src/components/thread/followup-chips.tsx", "wheelScrollsSideways"],
-      ["apps/web/src/index.css", "@utility scroll-fade-x"],
+      ["apps/web/src/fork.css", "@utility scroll-fade-x"],
+      ["apps/web/src/index.css", '@import "./fork.css";'],
       ["apps/web/src/lib/wheel-sideways.ts", "export function wheelToSideways("],
     ],
   },
