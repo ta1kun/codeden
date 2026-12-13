@@ -1,0 +1,153 @@
+#!/usr/bin/env node
+// Checks that every fork-only feature in FORK.md is still wired in, so an upstream sync that
+// drops one fails `pnpm test` instead of shipping without it.
+//
+//   node scripts/fork/check-features.mjs [root]    (root defaults to this checkout)
+//
+// One entry per feature section of FORK.md, same name. Each anchor is a file and a string that
+// must be in it: the feature's own module, and the hook that wires it into an upstream file
+// (the part a sync loses first). Prints OK/MISSING per feature; exits 1 if any is missing.
+// When a sync moves a file, update the anchor and FORK.md in the same pull request.
+
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+/** @type {{ name: string, anchors: [file: string, text: string][] }[]} */
+export const FEATURES = [
+  {
+    name: "Gitea and Forgejo forge",
+    anchors: [
+      ["apps/server/src/services/github/forge.ts", "export interface Forge {"],
+      ["apps/server/src/services/github/forge.ts", "export function forgeFor("],
+      ["apps/server/src/services/gitea/forge.ts", "class GiteaForge implements Forge"],
+      ["apps/server/src/services/container.ts", "new GiteaForges("],
+      ["apps/server/src/routes/github.ts", "/api/gitea/servers"],
+      ["apps/server/src/services/setup/checks.ts", "tea: checkTea"],
+      ["apps/server/src/services/git-broker.ts", "export function sandboxRefusal("],
+      ["packages/contracts/src/entities/project.ts", 'z.enum(["github", "gitea"])'],
+      ["packages/providers/src/policy/read-only.ts", 'if (name === "gt") return gtDenial(args)'],
+      ["apps/web/src/lib/forge-host.ts", "export function cloneUrlFor("],
+      ["apps/web/src/components/setup/add-project-dialog.tsx", "client.giteaServers()"],
+      ["apps/web/src/routes/project.tsx", "<ProjectForge project={project} />"],
+      ["apps/web/src/components/github/project-github.tsx", "<LocalRepositoryHint"],
+      ["apps/web/src/components/workbench/github-panel.tsx", "<LocalRepositoryHint"],
+    ],
+  },
+  {
+    name: "Context meter chip",
+    anchors: [
+      ["apps/web/src/components/thread/thread-header.tsx", "<SessionContextChip"],
+      ["apps/web/src/components/usage/context-chip.tsx", "export function SessionContextChip("],
+      ["apps/web/src/lib/context-usage.ts", "export function contextReading("],
+      ["apps/web/src/components/workbench/details-panel.tsx", "contextReading(usage)"],
+      ["apps/server/src/services/sessions/snapshot.ts", "const usage = row.usage ?? null;"],
+    ],
+  },
+  {
+    name: "Unrestricted permission level",
+    anchors: [
+      ["packages/contracts/src/common.ts", '"full", "unrestricted"'],
+      ["packages/providers/src/claude/permissions.ts", 'this.autonomy === "unrestricted"'],
+      [
+        "apps/web/src/components/thread/unrestricted-confirm.tsx",
+        "export function useUnrestrictedConfirm(",
+      ],
+      ["apps/web/src/components/composer/pickers.tsx", "useUnrestrictedConfirm("],
+    ],
+  },
+  {
+    name: "Batched runner events",
+    anchors: [
+      ["apps/server/src/runner/event-intake.ts", "export class RunnerEventIntake"],
+      ["apps/server/src/runner/client.ts", "new RunnerEventIntake("],
+      ["apps/server/src/events/ingest-batch.ts", "export function ingestRunnerEvents("],
+      ["apps/server/src/events/store.ts", "appendSteps("],
+    ],
+  },
+  {
+    name: "Alt+Enter inserts a newline",
+    anchors: [
+      [
+        "apps/web/src/components/composer/composer-box.tsx",
+        "export function insertNewlineOnAltEnter(",
+      ],
+      ["apps/web/src/components/composer/composer.tsx", "insertNewlineOnAltEnter("],
+      ["apps/web/src/components/orchestration/role-chat.tsx", "insertNewlineOnAltEnter("],
+      ["apps/web/src/lib/shortcuts.ts", 'combo: "alt+enter"'],
+    ],
+  },
+  {
+    name: "Follow-up chips on one row",
+    anchors: [
+      ["apps/web/src/components/thread/followup-chips.tsx", "scroll-fade-x"],
+      ["apps/web/src/components/thread/followup-chips.tsx", "wheelScrollsSideways"],
+      ["apps/web/src/index.css", "@utility scroll-fade-x"],
+      ["apps/web/src/lib/wheel-sideways.ts", "export function wheelToSideways("],
+    ],
+  },
+  {
+    name: "Run in terminal",
+    anchors: [
+      ["apps/web/src/lib/terminal-run.ts", "export const TerminalRunContext"],
+      ["apps/web/src/components/shell/app-shell.tsx", "<TerminalRunContext"],
+      ["apps/web/src/components/thread/shell-code-block.tsx", "export function ShellCodeBlock("],
+      ["apps/web/src/components/thread/markdown-renderer.tsx", "component: ShellCodeBlock"],
+      ["apps/web/src/components/workbench/terminal-view.tsx", "runTarget"],
+    ],
+  },
+  {
+    name: "Add project dialog on a phone",
+    anchors: [
+      ["apps/web/src/components/setup/add-project-dialog.tsx", "max-h-[calc(100dvh-2rem)]"],
+      ["apps/web/src/components/setup/folder-browser.tsx", "Tap to select"],
+      ["apps/web/src/lib/viewport.ts", "coarse: boolean"],
+    ],
+  },
+  {
+    name: "Photos and Files when attaching on touch",
+    anchors: [["apps/web/src/components/composer/composer-box.tsx", 'accept="image/*"']],
+  },
+  {
+    name: "New folder in the folder picker",
+    anchors: [
+      ["apps/server/src/services/files/fs-browser.ts", "export function createDirectory("],
+      ["apps/server/src/services/files/fs-browser.ts", "constants.R_OK"],
+      ["apps/server/src/routes/system.ts", '"/fs/mkdir"'],
+      ["packages/contracts/src/api.ts", "export const FolderName"],
+      ["packages/contracts/src/api.ts", "charCodeAt(0) === 127"],
+      ["apps/web/src/components/setup/folder-browser.tsx", "client.createDirectory("],
+    ],
+  },
+];
+
+/** Every feature with the anchors it is missing under `root` (empty when it is intact). */
+export function checkFeatures(root) {
+  return FEATURES.map(({ name, anchors }) => {
+    const missing = [];
+    for (const [file, text] of anchors) {
+      let source;
+      try {
+        source = readFileSync(join(root, file), "utf8");
+      } catch {
+        missing.push(`${file}: file missing`);
+        continue;
+      }
+      if (!source.includes(text)) missing.push(`${file}: no ${JSON.stringify(text)}`);
+    }
+    return { name, missing };
+  });
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const root = resolve(process.argv[2] ?? fileURLToPath(new URL("../..", import.meta.url)));
+  const results = checkFeatures(root);
+  for (const { name, missing } of results) {
+    console.log(`${missing.length ? "MISSING" : "OK     "} ${name}`);
+    for (const line of missing) console.log(`        ${line}`);
+  }
+  if (results.some((r) => r.missing.length)) {
+    console.log("\nA fork feature lost its anchor. See FORK.md: restore it, or update its anchor.");
+    process.exit(1);
+  }
+}
