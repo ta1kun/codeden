@@ -45,7 +45,11 @@ export const FEATURES = [
       ["apps/web/src/components/thread/thread-header.tsx", "<SessionContextChip"],
       ["apps/web/src/components/usage/context-chip.tsx", "export function SessionContextChip("],
       ["apps/web/src/lib/context-usage.ts", "export function contextReading("],
-      ["apps/web/src/components/workbench/details-panel.tsx", "contextReading(usage)"],
+      ["apps/web/src/components/usage/context-window.fork.tsx", "contextReading(usage)"],
+      [
+        "apps/web/src/components/workbench/details-panel.tsx",
+        "<ContextWindowWithLevel session={session} />",
+      ],
       ["apps/server/src/services/sessions/snapshot.ts", "const usage = row.usage ?? null;"],
     ],
   },
