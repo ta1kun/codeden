@@ -23,13 +23,8 @@ import { automationRoutes, projectAutomationRoutes } from "./automations";
 import { browserRoutes, sessionBrowserRoutes } from "./browser";
 import { executionRoutes } from "./execution";
 import { factoryRoutes, projectFactoryRoutes } from "./factory";
-import {
-  giteaRoutes,
-  githubRoutes,
-  projectGithubRoutes,
-  prRoutes,
-  sessionGithubRoutes,
-} from "./github";
+import { giteaForkRoutes } from "./gitea.fork";
+import { githubRoutes, projectGithubRoutes, prRoutes, sessionGithubRoutes } from "./github";
 import { imageRoutes } from "./images";
 import { inboxRoutes } from "./inbox";
 import { authRoutes, type NetworkRouteContext, networkRoutes } from "./network";
@@ -84,6 +79,7 @@ export function createApi(ctx: ApiContext) {
       .get("/sessions/:id/snapshot", queryOf(SessionSnapshotQuery), (c) =>
         c.json(sessionSnapshot(s, c.req.param("id"), c.req.valid("query"))),
       )
+      .route("/", giteaForkRoutes(s))
       .route("/projects", projectRoutes(s))
       .route("/execution", executionRoutes(s))
       .route("/projects", projectGithubRoutes(s))
@@ -91,7 +87,6 @@ export function createApi(ctx: ApiContext) {
       .route("/factory", factoryRoutes(s))
       .route("/prs", prRoutes(s))
       .route("/github", githubRoutes(s))
-      .route("/gitea", giteaRoutes(s))
       .route("/sessions", sessionGithubRoutes(s))
       .route("/sessions", sessionRoutes(s, ctx.network.token))
       .route("/sessions", workbenchRoutes(s))

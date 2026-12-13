@@ -3,6 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import type { PackageManager, ProjectDetection } from "@codeden/contracts";
 import { badRequest } from "../errors";
 import type { Exec } from "../exec";
+import { type GiteaMatcher, giteaDetection } from "./detect-gitea.fork";
 
 /** Remove credentials embedded in URLs (`https://user:token@host`). */
 export function redactUrls(text: string): string {
@@ -162,14 +163,8 @@ export function detectPlainFolder(dir: string): ProjectDetection | null {
   }
 }
 
-/** Finds the user's Gitea server (a `tea` login) behind a remote URL (`GiteaForges.match`). */
-export type GiteaMatcher = (
-  remoteUrl: string,
-) => Promise<{ owner: string; repo: string; serverUrl: string } | null>;
-
 /**
- * Inspect a folder: git checkout, remote, GitHub coordinates, branches, package manager, and
- * with `gitea`, the Gitea coordinates an `origin` on one of the user's `tea` servers suggests.
+ * Inspect a folder: git checkout, remote, GitHub coordinates, branches, package manager.
  * `askOrigin` also asks the remote for its default branch, a network call: adding a project
  * sets it; the checks that run at server start and after turns, which keep a stored default
  * branch, read only what the clone already has.
@@ -179,7 +174,6 @@ export async function detectProject(
   dir: string,
   opts: { askOrigin?: boolean; gitea?: GiteaMatcher } = {},
 ): Promise<ProjectDetection> {
-  const { gitea } = opts;
   const root = await git(exec, dir, ["rev-parse", "--show-toplevel"]);
   const base = baseDetection(dir, root);
   if (!root) return base;
@@ -193,24 +187,12 @@ export async function detectProject(
   const defaultBranch =
     (rawRemote ? await originDefault(exec, dir, opts.askOrigin === true) : null) ?? current;
   const gh = remoteUrl ? parseGitHubRemote(remoteUrl) : null;
-  const tea = remoteUrl && !gh && gitea ? await gitea(remoteUrl).catch(() => null) : null;
   return {
     ...base,
     remoteUrl,
     currentBranch: current,
     defaultBranch,
     github: gh && remoteUrl ? { ...gh, remoteUrl, defaultBranch: defaultBranch ?? "main" } : null,
-    ...(tea && remoteUrl
-      ? {
-          gitea: {
-            owner: tea.owner,
-            repo: tea.repo,
-            remoteUrl,
-            defaultBranch: defaultBranch ?? "main",
-            forge: "gitea" as const,
-            serverUrl: tea.serverUrl,
-          },
-        }
-      : {}),
+    ...(await giteaDetection(opts.gitea, gh ? null : remoteUrl, defaultBranch)),
   };
 }
