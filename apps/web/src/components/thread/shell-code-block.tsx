@@ -24,14 +24,45 @@ import {
   TerminalRunContext,
 } from "@/lib/terminal-run";
 
+/**
+ * Streamdown only hands blocks with a language to custom renderers, so `rehypeUntaggedCode`
+ * gives blocks without one this stand-in, and `ShellCodeBlock` shows them as untagged again.
+ */
+const UNTAGGED = "codeden-untagged";
+
 /** Fork: Streamdown's custom renderers for `MarkdownRenderer`, so shell blocks get Run. */
-export const shellRenderers = [{ language: SHELL_LANGUAGES, component: ShellCodeBlock }];
+export const shellRenderers = [
+  { language: [...SHELL_LANGUAGES, UNTAGGED], component: ShellCodeBlock },
+];
+
+type HastNode = { tagName?: string; properties?: Record<string, unknown>; children?: HastNode[] };
+
+/** Fork: rehype step that tags fenced code blocks without a language as `UNTAGGED`. */
+export function rehypeUntaggedCode() {
+  const walk = (node: HastNode) => {
+    for (const child of node.children ?? []) {
+      if (node.tagName === "pre" && child.tagName === "code") {
+        const className = child.properties?.className;
+        const classes = Array.isArray(className) ? className.map(String) : [];
+        if (!classes.some((c) => c.startsWith("language-"))) {
+          child.properties = {
+            ...child.properties,
+            className: [...classes, `language-${UNTAGGED}`],
+          };
+        }
+      }
+      walk(child);
+    }
+  };
+  return walk;
+}
 
 /**
  * A shell code block: Streamdown's own block and buttons, plus Run, which types the command into
  * the bottom terminal. Shown only where that terminal exists.
  */
-export function ShellCodeBlock({ code, isIncomplete, language, meta }: CustomRendererProps) {
+export function ShellCodeBlock({ code, isIncomplete, language: tag, meta }: CustomRendererProps) {
+  const language = tag === UNTAGGED ? "" : tag;
   const { controls, lineNumbers } = useContext(StreamdownContext);
   const canRun = useContext(TerminalRunContext);
   const [confirming, setConfirming] = useState(false);
