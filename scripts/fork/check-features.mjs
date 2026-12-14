@@ -119,6 +119,23 @@ export const FEATURES = [
       ["apps/web/src/components/setup/folder-browser.tsx", "client.createDirectory("],
     ],
   },
+  {
+    name: "Clone folder",
+    anchors: [
+      ["packages/contracts/src/settings.ts", "cloneDir: z.string().min(1).nullable()"],
+      ["apps/server/src/services/projects/clone-folder.ts", "export function checkCloneFolder("],
+      ["apps/server/src/services/projects/project-service.ts", "cloneParent(source.parentDir"],
+      ["apps/server/src/services/container.ts", "cloneDir: () => opts.settings.get()"],
+      ["apps/server/src/routes/api.ts", "checkCloneFolder(cloneDir, s.paths.home)"],
+      ["apps/web/src/components/setup/clone-into.tsx", "export function CloneInto("],
+      ["apps/web/src/components/setup/add-project-dialog.tsx", "<CloneInto"],
+      [
+        "apps/web/src/components/settings/clone-folder.tsx",
+        "export function CloneFolderSettingsSection(",
+      ],
+      ["apps/web/src/components/settings/sections-core.tsx", "<CloneFolderSettingsSection />"],
+    ],
+  },
 ];
 
 /** Every feature with the anchors it is missing under `root` (empty when it is intact). */

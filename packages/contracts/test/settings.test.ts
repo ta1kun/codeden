@@ -11,6 +11,16 @@ describe("Settings.providers.disabled", () => {
   });
 });
 
+describe("Settings.projects.cloneDir", () => {
+  it("defaults to null, round-trips a folder and rejects an empty one", () => {
+    expect(defaultSettings().projects.cloneDir).toBeNull();
+    const parsed = Settings.parse({ projects: { cloneDir: "/home/me/code" } });
+    expect(parsed.projects.cloneDir).toBe("/home/me/code");
+    expect(Settings.parse(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed);
+    expect(() => Settings.parse({ projects: { cloneDir: "" } })).toThrow();
+  });
+});
+
 describe("Settings.models", () => {
   it("defaults to no favourites or hidden models, so older settings files still parse", () => {
     expect(defaultSettings().models).toEqual({ favorites: [], hidden: {}, custom: {} });

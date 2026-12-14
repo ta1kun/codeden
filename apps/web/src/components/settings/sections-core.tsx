@@ -11,6 +11,7 @@ import { useLayoutStore } from "@/stores/layout";
 import { type ThemePreference, useThemeStore } from "@/stores/theme";
 import { AgentEnvironmentSettings } from "./agent-environment";
 import { CliUpdates } from "./cli-updates";
+import { CloneFolderSettingsSection } from "./clone-folder";
 import { CustomModelSettings } from "./custom-models";
 import { ModelVisibilitySettings } from "./model-visibility";
 import { ProviderHistorySettings } from "./provider-history";
@@ -108,6 +109,7 @@ export function GeneralSettings() {
       </SettingsSection>
       <TokenSaverSettingsSection />
       <AgentEnvironmentSettings />
+      <CloneFolderSettingsSection />
       <SettingsSection title="Background work">
         <SettingRow
           label="Automations"

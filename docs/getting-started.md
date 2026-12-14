@@ -68,7 +68,7 @@ CodeDen also re-checks silently on every launch and warns when something changes
 Click **+** next to **Projects** in the sidebar and choose:
 
 - **Local folder.** Browse your disk with the built-in folder picker. Any folder works; GitHub features switch on when it has a GitHub remote, including one added later (by you or an agent, see [GitHub](github.md#when-a-folder-gets-a-github-remote-later)). Use **New folder** in the CodeDen folder browser to create and select a child folder before adding the project.
-- **Clone from GitHub.** Paste a repository URL or `owner/repo` and CodeDen clones it.
+- **Clone from GitHub.** Paste a repository URL or `owner/repo` and CodeDen clones it into `~/codeden-projects/<repo>`. **Change** next to **Clone into** picks another folder for this clone, and **Save as default** keeps it; the default is **Settings → General → Clone folder**.
 
 CodeDen then opens the new project's **New session** view, ready for your first task (the last step of first-run setup lands there too).
 
