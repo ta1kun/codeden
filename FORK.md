@@ -163,8 +163,9 @@ Each footprint table lists the **upstream-owned** files the feature edits: lines
 in `git diff v0.13.2...fork/main`, and how many upstream commits touched the file in the 60 days
 before v0.13.2. A file is **hot** when upstream touched it 10 or more times: that is where syncs
 conflict. Shared files count in full for each feature that edits them. **Before** is fork `main`
-`dc882e56` (2026-12-13), **after** is the isolation PR (`codeden/fork-isolation`, 2026-12-14). Both
-are measured against upstream v0.13.2.
+`b055c888` (2026-12-14, Clone folder included), **after** is the isolation PR
+(`codeden/fork-isolation` with that `main` merged in, 2026-12-14). Both are measured against
+upstream v0.13.2.
 
 ### Gitea and Forgejo forge
 
@@ -234,13 +235,13 @@ Upstream issue: leonvanzyl/codeden#682 (open). The upstream-clean version, fork 
 2. On a project whose origin is on that server, **Settings → Repository host** shows **Gitea /
    Forgejo**, and the project tab reads **Gitea** with its issues and PRs.
 
-**Footprint:** 103 upstream files, +1759/-798 before; **98 files, +1090/-774 after** (shared
+**Footprint:** 103 upstream files, +1794/-801 before; **98 files, +1125/-777 after** (shared
 files counted in full). What is left is mostly the forge seam and the wording (see "What can't
 shrink" in the isolation plan).
 
 | Upstream file | Before | After | Upstream commits, 60 days |
 |---|---|---|---|
-| `apps/web/src/components/setup/add-project-dialog.tsx` (shared with #739) | +166/-69 | +166/-69 | 4 |
+| `apps/web/src/components/setup/add-project-dialog.tsx` (shared with #739, Clone folder) | +187/-70 | +187/-70 | 4 |
 | `apps/server/src/services/factory/github-port.ts` | +72/-160 | +72/-160 | 17 **hot** |
 | `apps/server/src/services/factory/github-port-prs.ts` | +42/-56 | +42/-56 | 7 |
 | `packages/providers/src/policy/read-only-tools.ts` | +131/-0 | 0 | 3 |
@@ -248,11 +249,11 @@ shrink" in the isolation plan).
 | `apps/server/src/services/github/issues.ts` | +32/-89 | +32/-89 | 4 |
 | `apps/server/src/services/git-broker.ts` | +100/-8 | +21/-6 | 1 |
 | `packages/contracts/test/projects-api.test.ts` (shared with New folder) | +108/-0 | +31/-0 (New folder only) | 1 |
-| `apps/server/src/services/projects/project-service.ts` | +89/-14 | +17/-15 | 12 **hot** |
+| `apps/server/src/services/projects/project-service.ts` (shared with Clone folder) | +95/-15 | +23/-16 | 12 **hot** |
 | `apps/server/src/services/projects/reconcile.ts` | +70/-6 | +8/-1 | 2 |
 | `apps/server/src/services/github/sync.ts` | +22/-51 | +22/-51 | 7 |
 | `apps/server/src/services/github/pull-requests.ts` | +24/-44 | +25/-44 | 7 |
-| `packages/contracts/src/api.ts` (shared with New folder) | +56/-0 | +31/-0 (New folder +25) | 37 **hot** |
+| `packages/contracts/src/api.ts` (shared with New folder, Clone folder) | +59/-1 | +34/-1 (New folder +25, Clone folder +3/-1) | 37 **hot** |
 | `packages/contracts/src/index.ts` | 0 | +1/-0 | 57 **hot** |
 | `apps/web/src/lib/api/mock/projects.ts` | +54/-1 | +1/-1 | 9 |
 | `apps/web/src/lib/api/mock/index.ts` | 0 | +2/-0 | 30 **hot** |
@@ -265,7 +266,7 @@ shrink" in the isolation plan).
 | `apps/server/src/services/automations/triage.ts` | +19/-8 | +19/-8 | 10 **hot** |
 | `apps/server/src/services/sessions/pr-feedback.ts` | +23/-4 | +23/-4 | 3 |
 | `apps/server/src/services/github/attach.ts` | +18/-6 | +18/-6 | 6 |
-| `apps/server/src/services/container.ts` | +21/-3 | +10/-1 | 64 **hot** |
+| `apps/server/src/services/container.ts` (shared with Clone folder) | +23/-3 | +12/-1 | 64 **hot** |
 | `apps/server/src/services/projects/detect.ts` | +22/-2 | +3/-1 | 4 |
 | `apps/server/src/services/factory/queue.ts` | +14/-9 | +14/-9 | 9 |
 | `apps/server/src/services/github/projection.ts` | +14/-8 | +14/-8 | 3 |
@@ -278,7 +279,7 @@ shrink" in the isolation plan).
 | `apps/web/src/lib/api/http-client.ts` (shared with New folder) | +12/-0 | +5/-0 | 41 **hot** |
 | `apps/server/src/services/factory/merge.ts` | +5/-4 | +5/-4 | 14 **hot** |
 | `docs/remote-runners.md` | +6/-3 | 0 | 12 **hot** |
-| `apps/server/src/routes/api.ts` | +8/-1 | +2/-0 | 31 **hot** |
+| `apps/server/src/routes/api.ts` (shared with Clone folder) | +11/-1 | +5/-0 | 31 **hot** |
 | `apps/server/src/services/factory/context.ts` | +9/-0 | +9/-0 | 18 **hot** |
 | `apps/web/src/components/factory/factory-panel.tsx` | +3/-2 | +3/-2 | 21 **hot** |
 
@@ -536,14 +537,60 @@ The folder browser in Add project and setup can create a new folder and select i
   Plus `fs-browser.ts` +69/-4, `folder-browser.tsx` (shared), `projects-api.test.ts` +31 and
   `native-folder-field.tsx` +1/-1. Not isolated, by rule 5 (it is upstream's PR).
 
+### Clone folder
+
+Add project shows where a clone goes (**Clone into** `<parent>/<repo>`), and **Change** picks the
+parent with the folder browser (sent as `parentDir`). **Save as default** and **Settings → General
+→ Projects → Clone folder** store it as `projects.cloneDir`, which the server uses when a request
+names no folder, so MCP `create_project` follows it too. Empty means `~/codeden-projects`. The
+server refuses a parent that isn't an absolute path to an existing, writable folder, or that is
+inside CodeDen's home (symlinks followed), both when the setting is saved and at clone time.
+
+- **PR:** fork #21, `b055c888315a987863184b1ff3958c332b42569a`.
+- **Key files:**
+  - Contracts: `projects.cloneDir` in `packages/contracts/src/settings.ts`.
+  - Server: `checkCloneFolder()` and `cloneParent()` in
+    `apps/server/src/services/projects/clone-folder.ts`. Hooks: `cloneParent(source.parentDir, …)`
+    in `project-service.ts` `clone()`, the `cloneDir`/`dataHome` deps in `services/container.ts`,
+    and the check before `s.settings.update(patch)` in `routes/api.ts` (`PATCH /api/settings`).
+  - Web: `CloneInto` in `components/setup/clone-into.tsx` (used in `add-project-dialog.tsx`) and
+    `CloneFolderSettingsSection` in `components/settings/clone-folder.tsx` (used in
+    `sections-core.tsx`).
+- **Tests:** `apps/server/test/clone-folder.test.ts` and the `Settings.projects.cloneDir`
+  round-trip in `packages/contracts/test/settings.test.ts`.
+- **Check by hand:** open **Add project → Clone**, type `octo/demo`. The line reads **Clone into**
+  `~/codeden-projects/demo`. **Change**, pick a folder: the line follows and **Save as default**
+  appears; after saving, **Settings → General → Clone folder** shows it. Cloning into a folder
+  where `<repo>` already exists and isn't empty shows the error under the line.
+
+Built fork-owned from the start (`clone-folder.ts`, `clone-into.tsx`, `settings/clone-folder.tsx`,
+`clone-folder.test.ts` and `changes/clone-folder.md`), with one-line hooks in upstream files. The
+isolation PR changed none of its lines; it only took the Gitea lines out of the files they share.
+
+**Footprint:** 9 upstream files, +60/-5 of Clone folder's own lines, the same before and after.
+Whole-file totals of the shared ones are in the Gitea table.
+
+| Upstream file | Before | After | Upstream commits, 60 days |
+|---|---|---|---|
+| `apps/web/src/components/setup/add-project-dialog.tsx` (shared with Gitea, phone) | +22/-2 | +22/-2 | 4 |
+| `packages/contracts/src/settings.ts` | +11/-0 | +11/-0 | 29 **hot** |
+| `packages/contracts/test/settings.test.ts` | +10/-0 | +10/-0 | 9 |
+| `apps/server/src/services/projects/project-service.ts` (shared with Gitea) | +6/-1 | +6/-1 | 12 **hot** |
+| `packages/contracts/src/api.ts` (JSDoc of `parentDir`) | +3/-1 | +3/-1 | 37 **hot** |
+| `apps/server/src/routes/api.ts` (shared with Gitea) | +3/-0 | +3/-0 | 31 **hot** |
+| `apps/server/src/services/container.ts` (shared with Gitea) | +2/-0 | +2/-0 | 64 **hot** |
+| `apps/web/src/components/settings/sections-core.tsx` (shared with Unrestricted) | +2/-0 | +2/-0 | 27 **hot** |
+| `docs/getting-started.md` (shared with New folder) | +1/-1 | +1/-1 | 30 **hot** |
+
 ## Footprint audit
 
 Against upstream v0.13.2:
 
 | | Fork-owned files | Upstream-owned files (where syncs conflict) |
 |---|---|---|
-| Before isolation: fork `main` `dc882e56` (2026-12-13) | 85 (+8576) | **157 (+2628/-1094)** |
-| After isolation: `codeden/fork-isolation` (2026-12-14) | 104 (+9764) | **151 (+1788/-957)** |
+| Fork `main` `dc882e56` (2026-12-13, before Clone folder) | 85 (+8576) | **157 (+2628/-1094)** |
+| Before isolation: fork `main` `b055c888` (2026-12-14, Clone folder merged) | 90 (+8937) | **159 (+2687/-1098)** |
+| After isolation: `codeden/fork-isolation` with `b055c888` merged (2026-12-14) | 109 (+10203) | **153 (+1847/-961)** |
 
 Upstream never touches fork-owned files, so they never conflict. The upstream-owned lines left
 are mostly the carried upstream PRs (rule 5) and the Gitea seams in "What can't shrink" below.
@@ -557,7 +604,8 @@ Before the v0.13.2 sync, a trial merge of fork `main` (`84760509`) with v0.8.0
 - `apps/web/src/components/shell/app-shell.tsx`
 - `docs/DESIGN.md`
 
-The isolation took `app-shell.tsx` to zero lines and `container.ts` to `+10/-1`.
+The isolation took `app-shell.tsx` to zero lines and `container.ts` to `+12/-1` (Gitea +10/-1,
+Clone folder +2).
 
 Regenerate the numbers after a sync:
 
@@ -574,16 +622,17 @@ git merge-tree --write-tree --name-only fork/main v<next>                    # c
 | File | Fork lines, before → after | Upstream commits, 60 days | Feature |
 |---|---|---|---|
 | `docs/DESIGN.md` | +24/-9 → +9/-2 | 252 | Unrestricted (Gitea moved out) |
-| `apps/server/src/services/container.ts` | +21/-3 → +10/-1 | 64 | Gitea |
+| `apps/server/src/services/container.ts` | +23/-3 → +12/-1 | 64 | Gitea, Clone folder |
 | `apps/web/src/lib/api/client.ts`, `http-client.ts` | +16, +12 → +5/-1, +5 | 46, 41 | Gitea, New folder |
-| `packages/contracts/src/api.ts` | +56 → +31 | 37 | Gitea, New folder |
+| `packages/contracts/src/api.ts` | +59/-1 → +34/-1 | 37 | Gitea, New folder, Clone folder |
+| `packages/contracts/src/settings.ts` | +11 | 29 | Clone folder |
 | `apps/server/src/services/factory/*` wording | 1–16 lines each | 11–47 | Gitea |
 | `apps/server/src/db/rows.ts` | +11/-2 | 24 | Gitea |
 | `apps/server/src/runner/client.ts` | +41/-1 | 16 | Batched runner events |
 | `apps/server/src/services/factory/github-port.ts` | +72/-160 | 17 | Gitea |
 | `apps/web/src/routes/project.tsx` | +12/-3 | 17 | Gitea |
 | `apps/web/src/components/shell/app-shell.tsx` | +84/-80 → 0 | 12 | Run in terminal |
-| `apps/server/src/services/projects/project-service.ts` | +89/-14 → +17/-15 | 12 | Gitea |
+| `apps/server/src/services/projects/project-service.ts` | +95/-15 → +23/-16 | 12 | Gitea, Clone folder |
 | `apps/web/src/components/workbench/details-panel.tsx` | +22/-35 → +3/-1 | 11 | Context meter |
 | `apps/web/src/index.css` | +41/-0 → +1/-0 | 10 | Follow-up chips |
 
@@ -600,7 +649,8 @@ feature, each revertable on its own). Items 4, 12 and 14 are still open, for the
 under each. Carried upstream PRs (#668, #696, #728, #739, #740) are left alone (rule 5): their
 footprint disappears when upstream merges them, so the isolation that pays off is asking upstream
 to merge them. The fork's #739 and #740 hunks were checked against the upstream PR heads and match
-them.
+them. The "Done" figures below are each feature's own lines, measured before Clone folder (fork
+#21) merged. Clone folder was built with fork-owned files from the start and has no plan item.
 
 Patterns the isolation uses, for the next feature:
 

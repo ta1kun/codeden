@@ -48,7 +48,9 @@ export const ProjectSource = z.discriminatedUnion("type", [
     url: z.string().min(1),
     /**
      * Exact target folder. When omitted the repo is cloned into `<parentDir>/<repo>`, with
-     * `parentDir` defaulting to `~/codeden-projects`.
+     * `parentDir` defaulting to the Clone folder setting (`projects.cloneDir`), else
+     * `~/codeden-projects`. A `parentDir` must be an existing, writable folder outside CodeDen's
+     * home.
      */
     path: z.string().min(1).optional(),
     parentDir: z.string().min(1).optional(),

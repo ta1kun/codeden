@@ -237,6 +237,8 @@ export function createServices(opts: ServicesOptions): AppServices {
     store: opts.store,
     exec,
     projectsDir: opts.projectsDir ?? join(userHome, "codeden-projects"),
+    cloneDir: () => opts.settings.get().projects.cloneDir,
+    dataHome: opts.paths.home,
     ...gitea.projectDeps,
   });
   const sessionRepo = new SessionRepo(opts.db, opts.store);

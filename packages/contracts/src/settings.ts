@@ -315,6 +315,17 @@ export const Settings = z.object({
     .prefault({}),
   /** The token saver note in agent system prompts (#602); see `TokenSaverSettings`. */
   tokenSaver: TokenSaverSettings.prefault({}),
+  /** Adding projects. */
+  projects: z
+    .object({
+      /**
+       * "Clone folder": where Add project clones a repository (into `<cloneDir>/<repo>`) when the
+       * request names no folder. Null: `~/codeden-projects`. The server only saves an absolute
+       * path to an existing, writable folder outside CodeDen's home.
+       */
+      cloneDir: z.string().min(1).nullable().default(null),
+    })
+    .prefault({}),
   /** Master switch; individual automations are still off by default (§10). */
   automations: z
     .object({

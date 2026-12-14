@@ -16,6 +16,7 @@ import { automations, inboxItems, sessions } from "../db/schema";
 import { isRemoteRequest } from "../security";
 import type { AppServices } from "../services/container";
 import { badRequest, forbidden } from "../services/errors";
+import { checkCloneFolder } from "../services/projects/clone-folder";
 import { archivedSessionCounts, snapshotSessions } from "../services/sessions/archived";
 import { sessionSnapshot } from "../services/sessions/snapshot";
 import { agentConfigRoutes, sessionAgentConfigRoutes } from "./agent-config";
@@ -144,6 +145,8 @@ export function createApi(ctx: ApiContext) {
               throw forbidden("Manage private runners on the computer running CodeDen.");
           }
         }
+        const cloneDir = patch.projects?.cloneDir;
+        if (typeof cloneDir === "string") checkCloneFolder(cloneDir, s.paths.home);
         const before = s.settings.get().providers;
         let settings: ReturnType<typeof s.settings.update>;
         try {

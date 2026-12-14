@@ -24,6 +24,7 @@ import { badRequest, conflict, notFound, ServiceError } from "../errors";
 import type { Exec } from "../exec";
 import { sandboxRefusal } from "../gitea/broker";
 import { cloneDestination } from "./clone-destination";
+import { cloneParent } from "./clone-folder";
 import {
   detectPlainFolder,
   detectProject,
@@ -43,6 +44,10 @@ export interface ProjectServiceDeps extends GiteaProjectDeps {
   exec: Exec;
   /** Where clones go when the user doesn't pick a folder (`~/codeden-projects`). */
   projectsDir: string;
+  /** The Clone folder setting, used instead of `projectsDir` when set. */
+  cloneDir?: () => string | null;
+  /** CodeDen's home: no clone folder may be inside it. */
+  dataHome?: string;
 }
 
 const CLONE_TIMEOUT_MS = 10 * 60_000;
@@ -395,7 +400,7 @@ export class ProjectService {
 
   private async clone(source: Extract<CreateProjectRequest["source"], { type: "clone" }>) {
     const { url, name } = normalizeCloneUrl(source.url);
-    const dest = resolve(source.path ?? join(source.parentDir ?? this.deps.projectsDir, name));
+    const dest = resolve(source.path ?? join(cloneParent(source.parentDir, this.deps), name));
     // Already a checkout of this repository (a reinstall, a second profile): add it as is.
     if ((await cloneDestination(this.deps.exec, dest, url)) === "reuse") return dest;
     mkdirSync(dirname(dest), { recursive: true });

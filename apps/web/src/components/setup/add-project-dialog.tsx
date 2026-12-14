@@ -29,6 +29,7 @@ import { snapshotKey } from "@/lib/queries";
 import { withCreatedProject } from "@/lib/snapshot-reducer";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui";
+import { CloneInto } from "./clone-into";
 import { FolderBrowser } from "./folder-browser";
 import { NativeFolderField } from "./native-folder-field";
 
@@ -48,6 +49,7 @@ export function ProjectSourcePicker({
   const [source, setSource] = useState<"folder" | "clone">("folder");
   const [folder, setFolder] = useState<string | null>(null);
   const [url, setUrl] = useState("");
+  const [cloneParent, setCloneParent] = useState<string | null>(null);
   // Gitea appears only when the user's Gitea CLI is logged in to a server.
   const servers = useQuery({
     queryKey: ["gitea", "servers"],
@@ -89,7 +91,10 @@ export function ProjectSourcePicker({
       });
       onCreated(project.id);
     },
-    onError: (e) => toast.error("Couldn't add the project", { description: e.message }),
+    // A failed clone shows its error under "Clone into" instead.
+    onError: (e, input) =>
+      input.source.type === "local" &&
+      toast.error("Couldn't add the project", { description: e.message }),
   });
   const cloneUrl = cloneUrlFor(url, host);
   const valid = source === "folder" ? Boolean(folder) : cloneUrl !== null;
@@ -101,7 +106,11 @@ export function ProjectSourcePicker({
           ...(folderServer && useGitea ? { forge: "gitea" as const } : {}),
         }
       : {
-          source: { type: "clone", url: cloneUrl ?? url.trim() },
+          source: {
+            type: "clone",
+            url: cloneUrl ?? url.trim(),
+            ...(cloneParent ? { parentDir: cloneParent } : {}),
+          },
           ...(host.kind === "gitea" ? { forge: "gitea" as const } : {}),
         };
 
@@ -205,6 +214,17 @@ export function ProjectSourcePicker({
               autoFocus
             />
           </div>
+        )}
+        {source === "clone" && (
+          <CloneInto
+            cloneUrl={cloneUrl}
+            parent={cloneParent}
+            onParentChange={(dir) => {
+              create.reset();
+              setCloneParent(dir);
+            }}
+            error={create.variables?.source.type === "clone" ? create.error?.message : undefined}
+          />
         )}
       </div>
       <div className="flex shrink-0 justify-end">
