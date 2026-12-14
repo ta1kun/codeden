@@ -2,12 +2,10 @@ import {
   ArchivedSessionsQuery,
   CreateProjectRequest,
   checksOf,
-  DetectFolderRequest,
   type ProjectChecksResponse,
   ProjectCommandsQuery,
   ReorderProjectsRequest,
   type SessionFileList,
-  SetProjectForgeRequest,
   type SlashCommandList,
   UpdateProjectRequest,
 } from "@codeden/contracts";
@@ -27,8 +25,6 @@ import { jsonBody, queryOf } from "./validate";
  * `commands` and `files` feed the composer's `/` and `@` menus in the New session draft, before
  * the session and its worktree exist: they read the project folder. `checks` lists the project's
  * checks a new session would freeze, for "Keep going until checks pass" (§9 Project checks).
- * `forge` reads and sets the repository host the user picks in the project's settings (§9
- * Forges); only the UI calls it, no MCP tool reaches it.
  */
 export function projectRoutes(s: AppServices) {
   return new Hono()
@@ -37,9 +33,6 @@ export function projectRoutes(s: AppServices) {
     )
     .post("/", jsonBody(CreateProjectRequest), async (c) =>
       c.json(await s.projects.create(c.req.valid("json")), 201),
-    )
-    .post("/detect", jsonBody(DetectFolderRequest), async (c) =>
-      c.json(await s.projects.detectFolder(c.req.valid("json").path)),
     )
     .put("/order", jsonBody(ReorderProjectsRequest), (c) =>
       c.json({ projects: s.projects.reorder(c.req.valid("json").projectIds) }),
@@ -71,20 +64,10 @@ export function projectRoutes(s: AppServices) {
       const { config, problems } = inspectProjectConfig(s.projects.get(c.req.param("id")).path);
       return c.json<ProjectChecksResponse>({ checks: checksOf(config), problems });
     })
-    .post("/:id/refresh", async (c) => {
-      // "Check again" after a new `tea login add` sees it without a restart.
-      s.github.gitea.auth.reload();
-      return c.json(await s.redetector.refresh(c.req.param("id")));
-    })
+    .post("/:id/refresh", async (c) => c.json(await s.redetector.refresh(c.req.param("id"))))
     .post("/:id/disconnect-github", async (c) =>
       c.json(await s.projects.disconnectGithub(c.req.param("id"))),
     )
-    .get("/:id/forge", async (c) => c.json(await s.projects.forgeInfo(c.req.param("id"))))
-    .put("/:id/forge", jsonBody(SetProjectForgeRequest), async (c) => {
-      const result = await s.projects.setForge(c.req.param("id"), c.req.valid("json").forge);
-      s.github.sync.soon(result.project.id, { now: true });
-      return c.json(result);
-    })
     .delete("/:id", (c) => {
       s.projects.archive(c.req.param("id"));
       return c.json({ ok: true as const });

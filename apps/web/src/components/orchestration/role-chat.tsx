@@ -8,9 +8,9 @@ import {
   ComposerBox,
   canSendDraft,
   composerPlaceholders,
-  insertNewlineOnAltEnter,
   isSendKey,
 } from "@/components/composer/composer-box";
+import { insertNewlineOnAltEnter } from "@/components/composer/composer-box.fork";
 import { MobileNavButton } from "@/components/shell/mobile-nav";
 import { ThreadView } from "@/components/thread/thread-view";
 import { Button } from "@/components/ui/button";

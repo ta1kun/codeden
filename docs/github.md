@@ -2,6 +2,8 @@
 
 Projects with a GitHub remote get the full flow: issues and PRs synced into CodeDen, sessions linked to their issue, branch and PR, evidence that renders inline, and PR reviews in your inbox. Local-only folders work without any of this.
 
+Projects on a Gitea or Forgejo server get the same flow: see [Gitea and Forgejo](fork/gitea.md).
+
 ## Connecting
 
 CodeDen uses your **GitHub CLI login**. Run `gh auth login` once (or use **Sign in** on the setup checklist) and you're done.
@@ -12,37 +14,6 @@ CodeDen uses your **GitHub CLI login**. Run `gh auth login` once (or use **Sign 
 - Agents use `gh` inside their own worktrees for everything else (for example `gh issue create`).
 
 Without a connection, GitHub views show a hint and GitHub actions fail with a clear "not connected" error; nothing else breaks.
-
-## Gitea and Forgejo
-
-A project whose `origin` is on a Gitea or Forgejo server (Codeberg included) gets the same flow: issues and triage, pull requests opened from sessions and linked to their issue, checks, PR items in the inbox, trusted authors, and the Software and Dark Factories.
-
-1. Install the [Gitea CLI](https://gitea.com/gitea/cli) (package `gitea-cli`, command `gt`; on Arch `sudo pacman -S gitea-cli`, on macOS `brew install gitea-cli`) and log in to your server once:
-
-   ```sh
-   gt auth login --host https://git.example.com --oauth
-   # or, with an access token from your Gitea user settings > Applications:
-   gt auth login --host https://git.example.com --with-token < token-file
-   ```
-
-   The older `tea` CLI still works when `gt` isn't installed (`tea login add --url https://git.example.com`); with both, CodeDen uses `gt`. The setup checklist and `codeden doctor` show which Gitea CLI is installed and which servers it's logged in to.
-2. Add the project on Gitea: in **Add a project**, the clone card lets you pick the Gitea server you're logged in to (paste its URL, an ssh URL or `owner/repo`), and a local folder whose `origin` is on that server is added on Gitea unless you turn the switch off. For a project you added before, open its **Settings** tab, **Repository host**, pick **Gitea / Forgejo** (it is preselected when `origin` is on a server you're logged in to) and **Save**. The row shows whether CodeDen can reach the server. Projects that agents, the PM or the orchestrator add stay local-only until you pick the host.
-
-   Cloning uses your own git credentials. If git has none for the server, the error says how to add them (`gt auth setup-git --host https://<server>`, or clone over ssh); CodeDen never changes your git configuration itself.
-
-Only you choose the host: agents, the PM and issue text can't change it, and CodeDen never switches it on its own. **None (local only)** turns the issue and PR flow off.
-
-- **Login.** CodeDen reuses your Gitea CLI login and stores no token: it reads the token at runtime (`gt auth token --host …`, or `tea login helper get` with `tea`), keeps it in memory, and sends it only to that login's server. Log in again and **Check again** picks it up without a restart.
-- **Server version.** `gt` says it needs Gitea 28 or newer. CodeDen's own calls use Gitea's REST API and were tested on Gitea 1.25, where `gt auth login`, `gt auth token`, `gt api` and `gt issue` also worked; some newer `gt` commands an agent runs may not.
-- **Checks** come from the commit statuses on the pull request's head, which is where Gitea Actions (and most CI) report.
-- **Trusted authors.** Write access comes from the repository's collaborator permissions; when Gitea can't answer, the author counts as untrusted.
-- **Agents** use the installed Gitea CLI (`gt`, else `tea`) and git where GitHub projects use `gh`.
-- **Evidence** files and screenshots are attached to the evidence comment itself (Gitea's comment attachments): images show inline, other files are linked. A file the server refuses (attachments turned off, a type it doesn't allow, too large) is named with the reason; the summary and test output still post.
-- **Automatic revert:** when CI on the default branch fails after a merge, the factory opens the revert itself through the API, as on GitHub, and asks an agent to write it when the API can't do it exactly (the branch moved on, a symlink or executable changed).
-- **Docker sandboxes:** a Gitea project can pick **Docker** under **Where sessions run**. The container clones from your Gitea server and pushes back with your Gitea CLI login's token, sent with one git operation at a time, over https, to that server only ([remote-runners.md](remote-runners.md) §9.2). What works:
-  - a server on https with a certificate from a public authority (Let's Encrypt included), reachable from containers on this machine: a public server, or a LAN or VPN server when the host routes containers to it (Docker Engine on Linux usually does; Docker Desktop depends on its network settings);
-  - not a server on plain `http://` (CodeDen sends your token only over https), on `localhost` or `127.0.0.1` (inside a container that is the container itself), or with a self-signed or private-CA certificate (the container trusts only public authorities, and CodeDen never turns certificate checks off). Names only in this machine's `/etc/hosts` don't resolve in a container either.
-  - Upstash Box sandboxes stay GitHub-only.
 
 ## Sync
 

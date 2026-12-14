@@ -23,7 +23,7 @@ import { runnerAudit } from "./factory/runner-audit";
 import { FILE_RESET_NOTICES, reportFileReset } from "./file-reset-notice";
 import { ConfigFiles } from "./files/config-files";
 import { createGitBroker, type GitBroker } from "./git-broker";
-import { GiteaForges } from "./gitea/forges";
+import { giteaWiring, projectForgeOf } from "./gitea/wiring";
 import { GithubService, type GithubServiceDeps } from "./github/github-service";
 import { projectTrustedAuthors } from "./github/review-trust";
 import { ImageService } from "./images/image-service";
@@ -120,10 +120,7 @@ export interface ServicesOptions {
   /** Orchestration seams and timings (§8): GitHub and automation ports, wake debounce. */
   orchestration?: OrchestrationOptions & { github?: GithubPort; automation?: AutomationPort };
   /** GitHub API transport and poll intervals (tests point them at a fake GitHub). */
-  github?: Pick<
-    GithubServiceDeps,
-    "fetch" | "baseUrl" | "giteaFetch" | "idleIntervalMs" | "activeIntervalMs"
-  >;
+  github?: Pick<GithubServiceDeps, "fetch" | "baseUrl" | "idleIntervalMs" | "activeIntervalMs">;
   /** Automation clock, scheduler timings and file rescans (tests). */
   automations?: Pick<
     AutomationServiceDeps,
@@ -234,8 +231,7 @@ export function createServices(opts: ServicesOptions): AppServices {
       settings: () => opts.settings.get(),
       oneShot: runnerOneShot(opts.runner),
     });
-  // The user's `tea` logins, shared by project detection and the Gitea forges (§9 Forges).
-  const gitea = new GiteaForges({ exec, fetch: opts.github?.giteaFetch });
+  const gitea = giteaWiring(exec);
   const projects = new ProjectService({
     db: opts.db,
     store: opts.store,
@@ -243,8 +239,7 @@ export function createServices(opts: ServicesOptions): AppServices {
     projectsDir: opts.projectsDir ?? join(userHome, "codeden-projects"),
     cloneDir: () => opts.settings.get().projects.cloneDir,
     dataHome: opts.paths.home,
-    gitea: (remoteUrl) => gitea.match(remoteUrl),
-    giteaCli: () => gitea.auth.cli(),
+    ...gitea.projectDeps,
   });
   const sessionRepo = new SessionRepo(opts.db, opts.store);
   const artifacts = new ArtifactService(opts.db, opts.store, opts.paths.artifacts);
@@ -265,14 +260,13 @@ export function createServices(opts: ServicesOptions): AppServices {
     return sessions.respond(sessionId, { requestId, response });
   });
   // Runners that don't share this disk clone the project and get git credentials per operation
-  // (§9.2). The token is read when an operation needs it, from the GitHub connection below or
-  // the Gitea CLI login of a Gitea project's own server.
+  // (§9.2). The token is read when an operation needs it, from the GitHub connection below.
   const gitBroker =
     opts.gitBroker ??
     createGitBroker({
       exec,
       token: async () => (await github.auth.token())?.value ?? null,
-      giteaToken: async (serverUrl) => (await gitea.auth.token(serverUrl))?.value ?? null,
+      giteaToken: gitea.giteaToken,
     });
   const meter = new StorageMeter(opts.paths.home);
   const launcher = new SessionLauncher({
@@ -376,7 +370,7 @@ export function createServices(opts: ServicesOptions): AppServices {
     secrets: opts.secrets,
     home: opts.paths.home,
     git: gitBroker,
-    gitea,
+    gitea: gitea.forges,
     ...opts.github,
     log: opts.log,
   });
@@ -598,10 +592,7 @@ export function createServices(opts: ServicesOptions): AppServices {
       settings: () => opts.settings.get(),
       send: (id, input) => sessions.send(id, { input, whenBusy: "queue" }, "codeden"),
       trustedAuthors,
-      forgeOf: (projectId) => {
-        const project = projects.get(projectId);
-        return project.kind === "github" ? project.github.forge : undefined;
-      },
+      forgeOf: projectForgeOf(projects),
       log: opts.log,
     }),
     providerHistory,

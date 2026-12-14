@@ -7,7 +7,8 @@ import {
 } from "@codeden/contracts";
 import type { EventStore } from "../../events/store";
 import { badRequest, conflict, notFound } from "../errors";
-import { type GitBroker, repoCloneUrl } from "../git-broker";
+import type { GitBroker } from "../git-broker";
+import { repoCloneUrl } from "../gitea/broker";
 import { type RunnerDeps, type RunnerPort, runnerForSession, toServiceError } from "../runner-port";
 import { ownBranch } from "../sessions/own-branch";
 import type { SessionRepo } from "../sessions/repo";

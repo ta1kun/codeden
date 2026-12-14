@@ -1,6 +1,7 @@
 import type { GitHubRepo, Project } from "@codeden/contracts";
 import { describe, expect, it } from "vitest";
-import { createGitBroker, giteaScope, sandboxRefusal } from "../src/services/git-broker";
+import { createGitBroker } from "../src/services/git-broker";
+import { giteaScope, sandboxRefusal } from "../src/services/gitea/broker";
 import type { RunnerPort } from "../src/services/runner-port";
 
 /**

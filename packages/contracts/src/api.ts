@@ -65,30 +65,10 @@ export const CreateProjectRequest = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   defaultProvider: ProviderId.nullable().optional(),
   autonomy: AutonomyLevel.nullable().optional(),
-  /**
-   * The user's choice in the Add a project dialog (§9 Forges): `gitea` creates the project on
-   * Gitea when its `origin` is on a server the user's Gitea CLI is logged in to (the server comes
-   * from that login, never from the request); otherwise it is ignored. Only the UI sends it: no
-   * MCP tool takes it, so projects agents add stay local-only until the user picks the host.
-   */
+  /** Fork: create on Gitea if `origin` is on a logged-in server; UI only (docs/fork/gitea.md). */
   forge: z.literal("gitea").optional(),
 });
 export type CreateProjectRequest = z.infer<typeof CreateProjectRequest>;
-
-/**
- * `GET /api/gitea/servers`: the Gitea servers the user's Gitea CLI (`gt`, else `tea`) is logged
- * in to, for the Add a project dialog. Names and accounts only, never tokens. Empty (and `cli`
- * null) when no Gitea CLI is installed.
- */
-export const GiteaServersResponse = z.object({
-  cli: z.enum(["gt", "tea"]).nullable(),
-  servers: z.array(z.object({ url: z.url(), user: z.string().nullable() })),
-});
-export type GiteaServersResponse = z.infer<typeof GiteaServersResponse>;
-
-/** `POST /api/projects/detect`: what a folder holds, before it is added (`ProjectDetection`). */
-export const DetectFolderRequest = z.object({ path: z.string().min(1) });
-export type DetectFolderRequest = z.infer<typeof DetectFolderRequest>;
 
 /** What CodeDen found in a project folder. */
 export const ProjectDetection = z.object({
@@ -97,12 +77,7 @@ export const ProjectDetection = z.object({
   gitRoot: z.string().nullable(),
   remoteUrl: z.string().nullable(),
   github: GitHubRepo.nullable(),
-  /**
-   * Gitea coordinates (`forge: "gitea"`) when `origin` is on a server the user is logged in to
-   * with `tea`; the server URL is the login's. Only a suggestion: the project becomes a Gitea
-   * project when the user picks it (`PUT /api/projects/:id/forge`). Null otherwise, and in
-   * detections made before Gitea support.
-   */
+  /** Fork: Gitea coordinates when `origin` is on a logged-in server; a suggestion only. */
   gitea: GitHubRepo.nullable().optional(),
   defaultBranch: z.string().nullable(),
   currentBranch: z.string().nullable(),

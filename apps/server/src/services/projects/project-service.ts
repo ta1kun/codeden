@@ -11,10 +11,7 @@ import {
   isFactoryMode,
   type Project,
   type ProjectDetection,
-  type ProjectForgeChoice,
-  type ProjectForgeResponse,
   type RefreshProjectResponse,
-  type SetProjectForgeResponse,
   sortProjects,
   type UpdateProjectRequest,
 } from "@codeden/contracts";
@@ -25,24 +22,23 @@ import { projects, sessions } from "../../db/schema";
 import type { EventStore } from "../../events/store";
 import { badRequest, conflict, notFound, ServiceError } from "../errors";
 import type { Exec } from "../exec";
-import { sandboxRefusal } from "../git-broker";
+import { sandboxRefusal } from "../gitea/broker";
 import { cloneDestination } from "./clone-destination";
 import { cloneParent } from "./clone-folder";
 import {
   detectPlainFolder,
   detectProject,
-  type GiteaMatcher,
   isDirectory,
   normalizeCloneUrl,
   redactUrls,
   sameRealPath,
 } from "./detect";
-import { applyForgeChoice, currentForge, suggestedForge } from "./forge-choice";
+import { type GiteaProjectDeps, withGiteaCloneHint, withGiteaPick } from "./gitea-projects";
 import { type Reconciled, reconcileProject } from "./reconcile";
 
 export { redactUrls };
 
-export interface ProjectServiceDeps {
+export interface ProjectServiceDeps extends GiteaProjectDeps {
   db: Db;
   store: EventStore;
   exec: Exec;
@@ -52,10 +48,6 @@ export interface ProjectServiceDeps {
   cloneDir?: () => string | null;
   /** CodeDen's home: no clone folder may be inside it. */
   dataHome?: string;
-  /** Finds an `origin` on one of the user's Gitea servers (Gitea CLI logins), for suggestions. */
-  gitea?: GiteaMatcher;
-  /** The installed Gitea CLI, for the commands in messages (`gt` when unknown). */
-  giteaCli?: () => Promise<"gt" | "tea" | null>;
 }
 
 const CLONE_TIMEOUT_MS = 10 * 60_000;
@@ -150,50 +142,13 @@ export class ProjectService {
     if (existing) {
       // Restored: take what the folder looks like today (it may have gained a GitHub remote).
       const restored = { ...existing, archivedAt: null, updatedAt: now };
-      const project = this.withForge(
-        req,
-        this.reconcile(restored, detected, now).project,
-        detected,
-      );
+      const project = withGiteaPick(req, this.reconcile(restored, detected, now).project, detected);
       this.deps.store.append([{ type: "project.updated", sessionId: null, payload: { project } }]);
       return { project, detected };
     }
-    const project = this.withForge(req, this.build(req, path, detected, now), detected);
+    const project = withGiteaPick(req, this.build(req, path, detected, now), detected);
     this.deps.store.append([{ type: "project.created", sessionId: null, payload: { project } }]);
     return { project, detected };
-  }
-
-  /**
-   * The user's pick of Gitea in the Add a project dialog (`req.forge`): applied when `origin` is
-   * on a server their Gitea CLI is logged in to, as Settings → Repository host would.
-   */
-  private withForge(req: CreateProjectRequest, project: Project, detected: ProjectDetection) {
-    if (req.forge !== "gitea" || !detected.gitea || currentForge(project) === "gitea") {
-      return project;
-    }
-    return applyForgeChoice(project, "gitea", detected, project.updatedAt);
-  }
-
-  /**
-   * How to let git clone from a Gitea server when it failed for lack of credentials: CodeDen
-   * never changes git's configuration itself, so it names the command for the installed CLI.
-   */
-  private async cloneLoginHint(url: string, stderr: string): Promise<string | null> {
-    const denied =
-      /could not read (username|password)|authentication failed|terminal prompts disabled|permission denied \(publickey\)|403|401/i;
-    if (!denied.test(stderr)) return null;
-    const server = (await this.deps.gitea?.(url).catch(() => null))?.serverUrl;
-    if (!server) return null;
-    const cli = (await this.deps.giteaCli?.().catch(() => null)) ?? "gt";
-    const command = cli === "tea" ? "tea login helper setup" : `gt auth setup-git --host ${server}`;
-    return `git has no credentials for ${server}. Run \`${command}\` (or clone over ssh with your key), then try again.`;
-  }
-
-  /** What a folder holds, before it is added (the Add a project dialog). */
-  detectFolder(path: string): Promise<ProjectDetection> {
-    const folder = resolve(path);
-    if (!isDirectory(folder)) throw badRequest(`Folder not found: ${folder}`, "folder_not_found");
-    return this.detect(folder);
   }
 
   update(id: string, patch: UpdateProjectRequest): Project {
@@ -360,32 +315,8 @@ export class ProjectService {
     return { project: next };
   }
 
-  /**
-   * The user's pick of repository host from the project's settings (`applyForgeChoice`). Only
-   * the UI route calls this; no MCP tool can.
-   */
-  async setForge(id: string, choice: ProjectForgeChoice): Promise<SetProjectForgeResponse> {
-    const before = this.get(id);
-    const detected = isDirectory(before.path) ? await this.detect(before.path) : null;
-    // Re-read: another change may have landed while git and tea ran.
-    const current = this.get(id);
-    const next = applyForgeChoice(current, choice, detected, new Date().toISOString());
-    if (next !== current) {
-      this.deps.store.append([
-        { type: "project.updated", sessionId: null, payload: { project: next } },
-      ]);
-    }
-    return { project: next, detected };
-  }
-
-  /** The host a project uses and the one its folder suggests, for the settings' select. */
-  async forgeInfo(id: string): Promise<ProjectForgeResponse> {
-    const project = this.get(id);
-    const detected = isDirectory(project.path) ? await this.detect(project.path) : null;
-    return { current: currentForge(project), suggested: suggestedForge(detected), detected };
-  }
-
-  private detect(path: string, opts: { askOrigin?: boolean } = {}): Promise<ProjectDetection> {
+  /** `detectProject` with the Gitea matcher (fork: `gitea-projects.ts` uses it too). */
+  detect(path: string, opts: { askOrigin?: boolean } = {}): Promise<ProjectDetection> {
     return detectProject(this.deps.exec, path, { ...opts, gitea: this.deps.gitea });
   }
 
@@ -480,12 +411,8 @@ export class ProjectService {
     if (result.notFound) throw new ServiceError(503, "git_missing", "git is not installed");
     if (result.code !== 0) {
       const detail = redactUrls(result.stderr.trim().split("\n").slice(-3).join("\n"));
-      const hint = await this.cloneLoginHint(url, result.stderr);
-      throw new ServiceError(
-        502,
-        "clone_failed",
-        [detail || "git clone failed", hint].filter(Boolean).join("\n"),
-      );
+      const message = await withGiteaCloneHint(this.deps, url, result.stderr, detail);
+      throw new ServiceError(502, "clone_failed", message || "git clone failed");
     }
     return dest;
   }

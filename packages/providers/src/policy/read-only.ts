@@ -1,7 +1,8 @@
 import { gitDenial } from "./read-only-git";
 import { gtDenial } from "./read-only-gt";
 import { groupingDenial, optionSensitive, writingOptionDenial } from "./read-only-options";
-import { ghDenial, sedDenial, teaDenial } from "./read-only-tools";
+import { teaDenial } from "./read-only-tea";
+import { ghDenial, sedDenial } from "./read-only-tools";
 import { parseShellWords, redirectsToFile, unquoted } from "./shell-words";
 
 /**

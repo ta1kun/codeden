@@ -2,12 +2,16 @@ import { describe, expect, it } from "vitest";
 import { shellCommand } from "@/lib/terminal-run";
 
 describe("shellCommand", () => {
-  it("runs only shell blocks", () => {
+  it("runs only shell blocks and blocks without a language", () => {
     expect(shellCommand("bash", "pnpm test\n")).toBe("pnpm test");
     expect(shellCommand("zsh", "ls")).toBe("ls");
+    expect(shellCommand("", "pnpm test")).toBe("pnpm test");
     expect(shellCommand("ts", "pnpm test")).toBeNull();
-    expect(shellCommand("", "pnpm test")).toBeNull();
+    for (const plain of ["text", "txt", "plaintext", "log", "output"]) {
+      expect(shellCommand(plain, "pnpm test")).toBeNull();
+    }
     expect(shellCommand("sh", "  \n")).toBeNull();
+    expect(shellCommand("", "  \n")).toBeNull();
   });
 
   it("sends a multi-line block as it is", () => {

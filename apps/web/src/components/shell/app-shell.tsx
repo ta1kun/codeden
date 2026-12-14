@@ -12,7 +12,6 @@ import { RightPanel } from "@/components/workbench/right-panel";
 import { TerminalDrawer } from "@/components/workbench/terminal-drawer";
 import { useSession, useSnapshot } from "@/lib/queries";
 import { hasRightPanel } from "@/lib/session-workspace";
-import { TerminalRunContext } from "@/lib/terminal-run";
 import { useViewport } from "@/lib/viewport";
 import { DRAWER, RIGHT, SIDEBAR, useLayoutStore } from "@/stores/layout";
 import { useUiStore } from "@/stores/ui";
@@ -70,98 +69,95 @@ export function AppShell() {
   useBrowserAutoOpen(panel, !viewport.sheetPanels && !focused);
 
   return (
-    // Code blocks' Run buttons type into the bottom drawer, which phones and focus mode don't show.
-    <TerminalRunContext value={!viewport.phone && !focused}>
-      <div
-        data-density={layout.density}
-        className="flex h-dvh overflow-hidden bg-background text-foreground"
-      >
-        {inlineSidebar &&
-          (collapsed ? (
-            <SidebarRail onExpand={viewport.railNav ? () => setNavOpen(true) : undefined} />
-          ) : (
-            <Sidebar width={layout.sidebarWidth} />
-          ))}
-        {!inlineSidebar ? null : !collapsed ? (
-          <ResizeHandle
-            label="Resize sidebar"
-            value={layout.sidebarWidth}
-            direction={1}
-            onResize={layout.setSidebarWidth}
-            onReset={() => layout.setSidebarWidth(SIDEBAR.default)}
-            className="bg-sidebar-border"
-          />
+    <div
+      data-density={layout.density}
+      className="flex h-dvh overflow-hidden bg-background text-foreground"
+    >
+      {inlineSidebar &&
+        (collapsed ? (
+          <SidebarRail onExpand={viewport.railNav ? () => setNavOpen(true) : undefined} />
         ) : (
-          <div className="w-px shrink-0 bg-sidebar-border" />
-        )}
+          <Sidebar width={layout.sidebarWidth} />
+        ))}
+      {!inlineSidebar ? null : !collapsed ? (
+        <ResizeHandle
+          label="Resize sidebar"
+          value={layout.sidebarWidth}
+          direction={1}
+          onResize={layout.setSidebarWidth}
+          onReset={() => layout.setSidebarWidth(SIDEBAR.default)}
+          className="bg-sidebar-border"
+        />
+      ) : (
+        <div className="w-px shrink-0 bg-sidebar-border" />
+      )}
 
-        <main className="relative flex min-w-0 flex-1 flex-col">
-          <UpdateBanner />
-          {focused && (
-            <button
-              type="button"
-              onClick={layout.toggleFocus}
-              className="flex shrink-0 items-center justify-center gap-2 border-b bg-sidebar px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
-              <Minimize2 className="size-3.5" />
-              Exit focus <Hotkey keys="Alt Shift F" />
-            </button>
-          )}
-          <div className="flex min-h-0 flex-1 flex-col">
-            <Outlet />
-          </div>
-          {!focused && layout.drawerOpen && !viewport.phone && (
-            <>
-              <ResizeHandle
-                orientation="horizontal"
-                label="Resize terminal"
-                value={layout.drawerHeight}
-                direction={-1}
-                onResize={layout.setDrawerHeight}
-                onReset={() => layout.setDrawerHeight(DRAWER.default)}
-              />
-              <div style={{ height: layout.drawerHeight }} className="shrink-0">
-                <TerminalDrawer sessionId={sessionId ?? null} />
-              </div>
-            </>
-          )}
-        </main>
-
-        {panel && viewport.sheetPanels && (
-          <Sheet open={layout.rightSheetOpen} onOpenChange={(open) => layout.toggleRight(open)}>
-            <SheetContent
-              side="right"
-              showCloseButton={false}
-              className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none md:data-[side=right]:w-[min(42rem,85vw)]"
-              data-testid="right-sheet"
-            >
-              <SheetTitle className="sr-only">Session panel</SheetTitle>
-              <SheetDescription className="sr-only">Diff, files, browser and more</SheetDescription>
-              <RightPanel sessionId={panel} width="100%" />
-            </SheetContent>
-          </Sheet>
+      <main className="relative flex min-w-0 flex-1 flex-col">
+        <UpdateBanner />
+        {focused && (
+          <button
+            type="button"
+            onClick={layout.toggleFocus}
+            className="flex shrink-0 items-center justify-center gap-2 border-b bg-sidebar px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <Minimize2 className="size-3.5" />
+            Exit focus <Hotkey keys="Alt Shift F" />
+          </button>
         )}
-        {panel && !focused && !viewport.sheetPanels && layout.rightOpen && (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <Outlet />
+        </div>
+        {!focused && layout.drawerOpen && !viewport.phone && (
           <>
             <ResizeHandle
-              label="Resize panel"
-              value={layout.rightWidth}
+              orientation="horizontal"
+              label="Resize terminal"
+              value={layout.drawerHeight}
               direction={-1}
-              onResize={layout.setRightWidth}
-              onReset={() => layout.setRightWidth(RIGHT.default)}
+              onResize={layout.setDrawerHeight}
+              onReset={() => layout.setDrawerHeight(DRAWER.default)}
             />
-            <RightPanel sessionId={panel} width={layout.rightWidth} slideIn />
+            <div style={{ height: layout.drawerHeight }} className="shrink-0">
+              <TerminalDrawer sessionId={sessionId ?? null} />
+            </div>
           </>
         )}
+      </main>
 
-        {(viewport.drawerNav || viewport.railNav) && <MobileNavDrawer />}
-        <CommandPalette />
-        <AddProjectDialog />
-        <HandoffDialog />
-        <ReviewDialog />
-        <ShortcutsDialog />
-        <LiveEffects />
-      </div>
-    </TerminalRunContext>
+      {panel && viewport.sheetPanels && (
+        <Sheet open={layout.rightSheetOpen} onOpenChange={(open) => layout.toggleRight(open)}>
+          <SheetContent
+            side="right"
+            showCloseButton={false}
+            className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none md:data-[side=right]:w-[min(42rem,85vw)]"
+            data-testid="right-sheet"
+          >
+            <SheetTitle className="sr-only">Session panel</SheetTitle>
+            <SheetDescription className="sr-only">Diff, files, browser and more</SheetDescription>
+            <RightPanel sessionId={panel} width="100%" />
+          </SheetContent>
+        </Sheet>
+      )}
+      {panel && !focused && !viewport.sheetPanels && layout.rightOpen && (
+        <>
+          <ResizeHandle
+            label="Resize panel"
+            value={layout.rightWidth}
+            direction={-1}
+            onResize={layout.setRightWidth}
+            onReset={() => layout.setRightWidth(RIGHT.default)}
+          />
+          <RightPanel sessionId={panel} width={layout.rightWidth} slideIn />
+        </>
+      )}
+
+      {(viewport.drawerNav || viewport.railNav) && <MobileNavDrawer />}
+      <CommandPalette />
+      <AddProjectDialog />
+      <HandoffDialog />
+      <ReviewDialog />
+      <ShortcutsDialog />
+      <LiveEffects />
+    </div>
   );
 }

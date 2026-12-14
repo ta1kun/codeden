@@ -7,6 +7,7 @@ import { type Database, openDatabase } from "../src/db/client";
 import { EventStore } from "../src/events/store";
 import { allTools } from "../src/mcp/tools";
 import { type Exec, runTool } from "../src/services/exec";
+import { detectFolder } from "../src/services/projects/gitea-projects";
 import { ProjectService } from "../src/services/projects/project-service";
 import { removeTree } from "./support/remove-tree";
 
@@ -81,7 +82,7 @@ describe("adding a project on Gitea", () => {
   });
 
   it("detects a folder before it is added", async () => {
-    const detected = await service().detectFolder(checkout());
+    const detected = await detectFolder(service(), checkout());
     expect(detected).toMatchObject({ remoteUrl: ORIGIN, github: null });
     expect(detected.gitea?.serverUrl).toBe(SERVER);
   });

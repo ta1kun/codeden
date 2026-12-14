@@ -7,14 +7,13 @@ import {
   Streamdown,
   type StreamdownProps,
 } from "streamdown";
-import { SHELL_LANGUAGES } from "@/lib/terminal-run";
 import { cn } from "@/lib/utils";
 import { LinkConfirmDialog } from "./link-confirm-dialog";
 import { MarkdownImage, MarkdownSource } from "./markdown-image";
-import { ShellCodeBlock } from "./shell-code-block";
+import { rehypeUntaggedCode, shellRenderers } from "./shell-code-block";
 
 const code = createCodePlugin({ themes: ["github-light-default", "github-dark-default"] });
-const plugins = { code, renderers: [{ language: SHELL_LANGUAGES, component: ShellCodeBlock }] };
+const plugins = { code, renderers: shellRenderers };
 
 /** Remote images wait for a click; `<source>` can't route around that (#317). */
 const imageComponents: Components = { img: MarkdownImage, source: MarkdownSource };
@@ -44,6 +43,7 @@ function rehypePlugins() {
 }
 
 const rehype = rehypePlugins() as NonNullable<StreamdownProps["rehypePlugins"]>;
+rehype.push(rehypeUntaggedCode);
 
 /** Renderer options a page of docs needs: its own links and headings, nothing clipped. */
 export type MarkdownOptions = Pick<

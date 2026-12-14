@@ -16,9 +16,9 @@ import {
   canSendDraft,
   composerPlaceholders,
   draftInput,
-  insertNewlineOnAltEnter,
   isSendKey,
 } from "./composer-box";
+import { insertNewlineOnAltEnter } from "./composer-box.fork";
 import { SessionOptions } from "./session-options";
 import { SuggestionMenu, suggestionOptionId, suggestionStatus } from "./suggestion-menu";
 import { applyTrigger } from "./trigger";

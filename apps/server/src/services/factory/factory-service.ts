@@ -48,6 +48,7 @@ import { remoteEnv } from "../../execution/limits";
 import type { SettingsStore } from "../../settings-store";
 import { badRequest, conflict, errorMessage, notFound } from "../errors";
 import type { Exec } from "../exec";
+import { projectForgeOf } from "../gitea/wiring";
 import type { InboxService } from "../inbox-service";
 import type { NoticeDraft } from "../orchestration/notices";
 import type { ProjectService } from "../projects/project-service";
@@ -202,10 +203,7 @@ export class FactoryService {
           log: deps.log,
         }),
         disabled: () => deps.settings.get().providers.disabled,
-        forgeOf: (projectId) => {
-          const project = deps.projects.get(projectId);
-          return project.kind === "github" ? project.github.forge : undefined;
-        },
+        forgeOf: projectForgeOf(deps.projects),
         log: deps.log,
       }),
       projects: deps.projects,
