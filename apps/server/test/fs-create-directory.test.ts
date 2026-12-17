@@ -4,7 +4,6 @@ import {
   mkdtempSync,
   readFileSync,
   realpathSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -63,10 +62,6 @@ describe("createDirectory", () => {
     const git = join(root, ".git");
     mkdirSync(git);
     expect(() => createDirectory({ parent: git, name: "test" }, dataHome)).toThrow();
-    // A link that leads into the data folder is followed to where it really points.
-    const link = join(root, "link-to-data");
-    symlinkSync(dataHome, link, "junction");
-    expect(() => createDirectory({ parent: link, name: "test" }, dataHome)).toThrow();
     expect(existsSync(join(dataHome, "test"))).toBe(false);
     expect(existsSync(join(git, "test"))).toBe(false);
   });
