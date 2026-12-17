@@ -101,7 +101,7 @@ Then in the same PR:
 
 - Update this file and the checker: paths, anchors, SHAs and the footprint numbers. Regenerate
   them with the commands under "Footprint audit".
-- If upstream merged a PR the fork carries (#668, #696, #728, #739, #740), drop its section and its
+- If upstream merged a PR the fork carries (only #696 since v0.13.3), drop its section and its
   checker entry. Also delete its `changes/` fragment, because upstream's release already lists it.
   The fork merged the PR branch and upstream released a squash, so git keeps the fork's copy.
   Leftovers right now are `changes/` fragments of upstream PRs released in 0.7.16–0.7.20:
@@ -156,6 +156,23 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
 | #11 | v0.7.18 | `57ea73bec3890708f0d38a2688eec15a4f643e86` |
 | #15 | v0.7.19 | `5b7a4952aba6297a6dd707d528c750c1b71aadeb` |
 | #17 | v0.7.20 | `d4c2eb253fbc5653bf0ade6f373bc8b343fe3eb5` |
+| #19 | v0.8.0, v0.10.0, v0.13.2 | `7b8497ec9e04cd6c10cedd4e8b88a3d883662cbf` |
+| `codeden/sync-upstream-0.13.3` | v0.13.3 (rollback tag `fork-pre-sync-0.13.3`) | set when merged |
+
+### Carried upstream PRs that upstream now ships
+
+v0.13.3 (2026-12-17) released four PRs the fork carried, so their sections and checker entries are
+gone. Their files are upstream's version now, and their `changes/` fragments were deleted.
+
+| Former fork feature | Upstream PR | Fork merge it came in |
+|---|---|---|
+| Batched runner events | #668 | `21cb6e5a9b410376f0e4ce952a13a6b821528ed3` |
+| New folder in the folder picker | #728 | `847605095aac58a3075634d7db21b98d0afc8613` (#18) |
+| Add project dialog on a phone | #739 | `847605095aac58a3075634d7db21b98d0afc8613` (#18) |
+| Photos and Files when attaching on touch | #740 | `847605095aac58a3075634d7db21b98d0afc8613` (#18) |
+
+Upstream's #728 lacks two checks of the fork's hardening (`86837ab3`), which stay as
+[New folder hardening](#new-folder-hardening).
 
 ## Features
 
@@ -166,6 +183,10 @@ conflict. Shared files count in full for each feature that edits them. **Before*
 `b055c888` (2026-12-14, Clone folder included), **after** is the isolation PR
 (`codeden/fork-isolation` with that `main` merged in, 2026-12-14). Both are measured against
 upstream v0.13.2.
+
+**Base now: upstream v0.13.3** (2026-12-17). The before/after columns stay as measured against
+v0.13.2. Rows of files shared with the PRs upstream shipped in v0.13.3 say what is left of them
+against v0.13.3 (`git diff v0.13.3 <sync>`); the other files' fork lines didn't change.
 
 ### Gitea and Forgejo forge
 
@@ -241,19 +262,19 @@ shrink" in the isolation plan).
 
 | Upstream file | Before | After | Upstream commits, 60 days |
 |---|---|---|---|
-| `apps/web/src/components/setup/add-project-dialog.tsx` (shared with #739, Clone folder) | +187/-70 | +187/-70 | 4 |
+| `apps/web/src/components/setup/add-project-dialog.tsx` (shared with Clone folder; #739 is upstream since v0.13.3) | +187/-70 | +187/-70; +140/-30 against v0.13.3 | 4 |
 | `apps/server/src/services/factory/github-port.ts` | +72/-160 | +72/-160 | 17 **hot** |
 | `apps/server/src/services/factory/github-port-prs.ts` | +42/-56 | +42/-56 | 7 |
 | `packages/providers/src/policy/read-only-tools.ts` | +131/-0 | 0 | 3 |
 | `apps/server/src/services/github/github-service.ts` | +64/-73 | +64/-73 | 10 **hot** |
 | `apps/server/src/services/github/issues.ts` | +32/-89 | +32/-89 | 4 |
 | `apps/server/src/services/git-broker.ts` | +100/-8 | +21/-6 | 1 |
-| `packages/contracts/test/projects-api.test.ts` (shared with New folder) | +108/-0 | +31/-0 (New folder only) | 1 |
+| `packages/contracts/test/projects-api.test.ts` | +108/-0 | +31/-0 (New folder only); 0 against v0.13.3 | 1 |
 | `apps/server/src/services/projects/project-service.ts` (shared with Clone folder) | +95/-15 | +23/-16 | 12 **hot** |
 | `apps/server/src/services/projects/reconcile.ts` | +70/-6 | +8/-1 | 2 |
 | `apps/server/src/services/github/sync.ts` | +22/-51 | +22/-51 | 7 |
 | `apps/server/src/services/github/pull-requests.ts` | +24/-44 | +25/-44 | 7 |
-| `packages/contracts/src/api.ts` (shared with New folder, Clone folder) | +59/-1 | +34/-1 (New folder +25, Clone folder +3/-1) | 37 **hot** |
+| `packages/contracts/src/api.ts` (shared with Clone folder, New folder hardening) | +59/-1 | +34/-1 (New folder +25, Clone folder +3/-1); +10/-2 against v0.13.3 (Gitea +6, Clone folder +3/-1, hardening +1/-1) | 37 **hot** |
 | `packages/contracts/src/index.ts` | 0 | +1/-0 | 57 **hot** |
 | `apps/web/src/lib/api/mock/projects.ts` | +54/-1 | +1/-1 | 9 |
 | `apps/web/src/lib/api/mock/index.ts` | 0 | +2/-0 | 30 **hot** |
@@ -272,11 +293,11 @@ shrink" in the isolation plan).
 | `apps/server/src/services/github/projection.ts` | +14/-8 | +14/-8 | 3 |
 | `apps/server/src/services/factory/prompts.ts` | +13/-4 | +13/-4 | 26 **hot** |
 | `apps/server/src/services/factory/sessions.ts` | +16/-1 | +16/-1 | 40 **hot** |
-| `apps/web/src/lib/api/client.ts` (shared with New folder) | +16/-0 | +5/-1 | 46 **hot** |
+| `apps/web/src/lib/api/client.ts` | +16/-0 | +5/-1; +2/-1 against v0.13.3 | 46 **hot** |
 | `apps/web/src/routes/project.tsx` | +12/-3 | +12/-3 | 17 **hot** |
 | `apps/web/src/components/factory/meta.ts` | +7/-7 | +7/-7 | 15 **hot** |
 | `apps/server/src/db/rows.ts` | +11/-2 | +11/-2 | 24 **hot** |
-| `apps/web/src/lib/api/http-client.ts` (shared with New folder) | +12/-0 | +5/-0 | 41 **hot** |
+| `apps/web/src/lib/api/http-client.ts` | +12/-0 | +5/-0; +2/-0 against v0.13.3 | 41 **hot** |
 | `apps/server/src/services/factory/merge.ts` | +5/-4 | +5/-4 | 14 **hot** |
 | `docs/remote-runners.md` | +6/-3 | 0 | 12 **hot** |
 | `apps/server/src/routes/api.ts` (shared with Clone folder) | +11/-1 | +5/-0 | 31 **hot** |
@@ -379,25 +400,6 @@ every subagent. It is opt-in behind a confirmation.
   `thread/autonomy.tsx` +20/-5, `automations/permissions-field.tsx` +19/-4 and
   `automations-sharing.test.ts` +21. It is not isolated, by rule 5.
 
-### Batched runner events
-
-The server stores runner events that arrive together in one transaction, which stops long
-streaming replies from stalling it.
-
-- **Source:** upstream PR leonvanzyl/codeden#668 (**open upstream**), merged into the fork as
-  `21cb6e5a9b410376f0e4ce952a13a6b821528ed3` ("Merge upstream PR #668"). Keep it identical, and
-  drop this section once upstream merges it. The v0.7.14 sync (#5) kept it next to upstream's
-  runner watchdog in `runner/client.ts`.
-- **Key files:** `RunnerEventIntake` (`apps/server/src/runner/event-intake.ts`, created in
-  `runner/client.ts`), `ingestRunnerEvents()` and `mergeStreamedDeltas()` (in
-  `apps/server/src/events/ingest-batch.ts`) and `appendSteps()` (in `events/store.ts`).
-- **Tests:** `apps/server/test/ingest-batch.test.ts` and `runner-client-intake.test.ts`.
-- **Check by hand:** run `pnpm exec vitest run apps/server/test/ingest-batch.test.ts
-  apps/server/test/runner-client-intake.test.ts`. In the app, a very long streamed reply doesn't
-  freeze other chats.
-- **Footprint:** `apps/server/src/runner/client.ts` +41/-1 (16 commits, **hot**) and
-  `apps/server/src/events/store.ts` +29/-2 (2). Not isolated, by rule 5.
-
 ### Alt+Enter inserts a newline
 
 In every composer, Alt+Enter (Option+Enter on macOS) inserts a newline like Shift+Enter. Enter
@@ -415,7 +417,7 @@ still sends.
 
 | Upstream file | Before | After | Upstream commits, 60 days |
 |---|---|---|---|
-| `apps/web/src/components/composer/composer-box.tsx` (whole file, shared with Photos) | +66/-17 (Alt+Enter +16/-2) | +52/-17 (Alt+Enter +2/-2) | 9 |
+| `apps/web/src/components/composer/composer-box.tsx` (Photos, #740, is upstream since v0.13.3) | +66/-17 (Alt+Enter +16/-2) | +52/-17 (Alt+Enter +2/-2); +2/-2 against v0.13.3 | 9 |
 | `apps/web/src/components/composer/composer.tsx` | +2/-0 | +2/-0 | 16 **hot** |
 | `apps/web/src/components/orchestration/role-chat.tsx` | +2/-0 | +2/-0 | 6 |
 | `apps/web/src/lib/shortcuts.ts` | +2/-0 | +2/-0 | 6 |
@@ -473,69 +475,33 @@ language (`text`, `log`, `ts`…) get no button, and neither do phones or focus 
 | `apps/web/src/components/thread/markdown-renderer.tsx` | +3/-1 | +3/-1 | 1 |
 | `apps/web/src/components/workbench/terminal-drawer.tsx` | +1/-1 | +1/-1 | 3 |
 
-### Add project dialog on a phone
+### New folder hardening
 
-The Add project dialog and its folder browser fit a phone screen: a column layout capped at
-`100dvh`, compact source cards, and a places row.
+Two checks on top of upstream's New folder (`POST /api/fs/mkdir`, upstream #728 since v0.13.3)
+that upstream's version lacks:
 
-- **Source:** our upstream PR leonvanzyl/codeden#739. **Sent upstream: drop this section from
-  FORK.md once upstream merges it.** In the fork it is commit
-  `d1d24eead8d39397768bdf09d83c3032b52c1964` inside fork #18
-  (`847605095aac58a3075634d7db21b98d0afc8613`).
-- **Key files:** `max-h-[calc(100dvh-2rem)]` in `components/setup/add-project-dialog.tsx`, the
-  places row and `Tap to select` in `components/setup/folder-browser.tsx`, and `coarse` in
-  `lib/viewport.ts`.
-- **Tests:** the anchor check (layout only).
-- **Check by hand:** in devtools, emulate a 390×844 touch phone and open **Add project**. Nothing
-  is cut off, and the **Add project** button stays visible while the body scrolls.
-- **Footprint:** `add-project-dialog.tsx` +100/-93 from #18 (shared with Gitea; 4 commits),
-  `folder-browser.tsx` +99/-9 (shared with New folder; 3) and `viewport.ts` +9/-1 (2).
+- **Readable parent only.** `createDirectory()` refuses a parent the server can't read (`R_OK`),
+  with `403 folder_unreadable`. The folder browser can't list such a folder, so this keeps the API
+  from creating folders where the UI could never show them, such as a write-only drop folder.
+- **No DEL in folder names.** `FolderName` refuses DEL (`U+007F`) along with the other control
+  characters, so a name can't hide or garble characters in listings and terminals.
 
-### Photos and Files when attaching on touch
+Upstream's code already follows links to where they point before its CodeDen-data and `.git`
+check. The fork keeps the test for it (a symlink into CodeDen's data is refused), which upstream's
+test file lacks.
 
-On a touch screen, the composer's attach button offers **Photos** (an `image/*` input, so the
-phone shows its gallery) and **Files**.
-
-- **Source:** our upstream PR leonvanzyl/codeden#740. **Sent upstream: drop this section from
-  FORK.md once upstream merges it.** In the fork it is commit
-  `faec2ebee28ebd642f50c232467d02e21563b19e` inside fork #18
-  (`847605095aac58a3075634d7db21b98d0afc8613`).
-- **Key files:** the Photos input (`accept="image/*"`) and its `DropdownMenu` in
-  `apps/web/src/components/composer/composer-box.tsx`. It uses `useViewport().coarse`.
-- **Tests:** the anchor check (UI only).
-- **Check by hand:** emulate a touch phone in devtools. The attach (paperclip) button opens
-  **Photos / Files**, and with a mouse it opens the file dialog directly.
-- **Footprint:** `composer-box.tsx` about +50/-15 (shared with Alt+Enter; 9 commits).
-
-### New folder in the folder picker
-
-The folder browser in Add project and setup can create a new folder and select it.
-
-- **Source:** **taken from an open upstream PR**, leonvanzyl/codeden#728 (by another author).
-  Upstream commit `f3f983f5ded767a6cb8587c620f086a23a9af922` was merged unchanged as
-  `4e61b75841bc594710fea6564418679250f517a8`. Our hardening is
-  `86837ab3f2a055dfdda5ff5e86eeab3a08dc909a`: the parent must be readable (`R_OK`), DEL is refused
-  in names, and a test refuses a symlink into CodeDen's data. All of it is inside fork #18
-  (`847605095aac58a3075634d7db21b98d0afc8613`). If upstream merges #728, keep only the hardening
-  (or send it upstream).
-- **Key files:** `createDirectory()` (in `apps/server/src/services/files/fs-browser.ts`, behind
-  `POST /api/fs/mkdir` in `routes/system.ts`), `FolderName` and `FsCreateDirectoryRequest` (in
-  `packages/contracts/src/api.ts`) and the New folder form in `components/setup/folder-browser.tsx`
-  (`client.createDirectory(`).
-- **Tests:** `apps/server/test/fs-create-directory.test.ts` and the `FsCreateDirectoryRequest`
-  cases in `packages/contracts/test/projects-api.test.ts`.
-- **Check by hand:** open **Add project → Local folder → Browse**, click **New folder**, enter
-  `x`, then **Create**. The folder is listed, selected and filled into the path.
-- **Footprint:** 10 upstream files, about +394/-18, 6 hot:
-  - `contracts/src/api.ts` +25 from #18 (34 commits)
-  - `lib/api/client.ts` +3 (45)
-  - `lib/api/http-client.ts` +3 (40)
-  - `mock/workbench-api.ts` +26/-1 (23)
-  - `docs/getting-started.md` +1/-1 (29)
-  - `routes/system.ts` +5/-1 (10)
-
-  Plus `fs-browser.ts` +69/-4, `folder-browser.tsx` (shared), `projects-api.test.ts` +31 and
-  `native-folder-field.tsx` +1/-1. Not isolated, by rule 5 (it is upstream's PR).
+- **Source:** fork hardening `86837ab3f2a055dfdda5ff5e86eeab3a08dc909a` inside fork #18
+  (`847605095aac58a3075634d7db21b98d0afc8613`), moved to a fork-owned file in the v0.13.3 sync.
+  Worth sending upstream as a small PR; drop this section once upstream has both checks.
+- **Key files:** `assertListable()` in `apps/server/src/services/files/fs-browser.fork.ts`, called
+  once in `createDirectory()` (`fs-browser.ts`), and `charCodeAt(0) === 127` in `FolderName`
+  (`packages/contracts/src/api.ts`).
+- **Tests:** `apps/server/test/fs-create-directory.fork.test.ts` (DEL, the symlink, and a `0o300`
+  parent; the last one is skipped on Windows and as root).
+- **Check by hand:** run `mkdir -m 300 /tmp/drop`, then `POST /api/fs/mkdir` (with the install
+  token) and `{"parent": "/tmp/drop", "name": "x"}`. It answers 403 and creates nothing.
+- **Footprint:** `fs-browser.ts` +2/-0 (an import and a call) and `contracts/src/api.ts` +1/-1
+  (37 commits, **hot**).
 
 ### Clone folder
 
@@ -572,7 +538,7 @@ Whole-file totals of the shared ones are in the Gitea table.
 
 | Upstream file | Before | After | Upstream commits, 60 days |
 |---|---|---|---|
-| `apps/web/src/components/setup/add-project-dialog.tsx` (shared with Gitea, phone) | +22/-2 | +22/-2 | 4 |
+| `apps/web/src/components/setup/add-project-dialog.tsx` (shared with Gitea) | +22/-2 | +22/-2 | 4 |
 | `packages/contracts/src/settings.ts` | +11/-0 | +11/-0 | 29 **hot** |
 | `packages/contracts/test/settings.test.ts` | +10/-0 | +10/-0 | 9 |
 | `apps/server/src/services/projects/project-service.ts` (shared with Gitea) | +6/-1 | +6/-1 | 12 **hot** |
@@ -580,17 +546,18 @@ Whole-file totals of the shared ones are in the Gitea table.
 | `apps/server/src/routes/api.ts` (shared with Gitea) | +3/-0 | +3/-0 | 31 **hot** |
 | `apps/server/src/services/container.ts` (shared with Gitea) | +2/-0 | +2/-0 | 64 **hot** |
 | `apps/web/src/components/settings/sections-core.tsx` (shared with Unrestricted) | +2/-0 | +2/-0 | 27 **hot** |
-| `docs/getting-started.md` (shared with New folder) | +1/-1 | +1/-1 | 30 **hot** |
+| `docs/getting-started.md` | +1/-1 | +1/-1 | 30 **hot** |
 
 ## Footprint audit
 
-Against upstream v0.13.2:
+Against upstream v0.13.2 (first three rows) and v0.13.3 (last row):
 
 | | Fork-owned files | Upstream-owned files (where syncs conflict) |
 |---|---|---|
 | Fork `main` `dc882e56` (2026-12-13, before Clone folder) | 85 (+8576) | **157 (+2628/-1094)** |
 | Before isolation: fork `main` `b055c888` (2026-12-14, Clone folder merged) | 90 (+8937) | **159 (+2687/-1098)** |
 | After isolation: `codeden/fork-isolation` with `b055c888` merged (2026-12-14) | 109 (+10203) | **153 (+1847/-961)** |
+| Against upstream **v0.13.3**: `codeden/sync-upstream-0.13.3` (2026-12-17) | 102 (+9506) | **145 (+1411/-886)** |
 
 Upstream never touches fork-owned files, so they never conflict. The upstream-owned lines left
 are mostly the carried upstream PRs (rule 5) and the Gitea seams in "What can't shrink" below.
@@ -623,12 +590,11 @@ git merge-tree --write-tree --name-only fork/main v<next>                    # c
 |---|---|---|---|
 | `docs/DESIGN.md` | +24/-9 → +9/-2 | 252 | Unrestricted (Gitea moved out) |
 | `apps/server/src/services/container.ts` | +23/-3 → +12/-1 | 64 | Gitea, Clone folder |
-| `apps/web/src/lib/api/client.ts`, `http-client.ts` | +16, +12 → +5/-1, +5 | 46, 41 | Gitea, New folder |
-| `packages/contracts/src/api.ts` | +59/-1 → +34/-1 | 37 | Gitea, New folder, Clone folder |
+| `apps/web/src/lib/api/client.ts`, `http-client.ts` | +16, +12 → +5/-1, +5 (v0.13.3: +2/-1, +2) | 46, 41 | Gitea |
+| `packages/contracts/src/api.ts` | +59/-1 → +34/-1 (v0.13.3: +10/-2) | 37 | Gitea, Clone folder, New folder hardening |
 | `packages/contracts/src/settings.ts` | +11 | 29 | Clone folder |
 | `apps/server/src/services/factory/*` wording | 1–16 lines each | 11–47 | Gitea |
 | `apps/server/src/db/rows.ts` | +11/-2 | 24 | Gitea |
-| `apps/server/src/runner/client.ts` | +41/-1 | 16 | Batched runner events |
 | `apps/server/src/services/factory/github-port.ts` | +72/-160 | 17 | Gitea |
 | `apps/web/src/routes/project.tsx` | +12/-3 | 17 | Gitea |
 | `apps/web/src/components/shell/app-shell.tsx` | +84/-80 → 0 | 12 | Run in terminal |
@@ -646,11 +612,10 @@ unit of effort (S = small, M = medium).
 **Status (2026-12-14):** items 1–3, 5–11 and 13 are done in the isolation PR
 (`codeden/fork-isolation`, one `refactor(<area>): isolate <feature> in fork-owned files` commit per
 feature, each revertable on its own). Items 4, 12 and 14 are still open, for the reasons given
-under each. Carried upstream PRs (#668, #696, #728, #739, #740) are left alone (rule 5): their
-footprint disappears when upstream merges them, so the isolation that pays off is asking upstream
-to merge them. The fork's #739 and #740 hunks were checked against the upstream PR heads and match
-them. The "Done" figures below are each feature's own lines, measured before Clone folder (fork
-#21) merged. Clone folder was built with fork-owned files from the start and has no plan item.
+under each. Carried upstream PRs are left alone (rule 5): their footprint disappears when
+upstream merges them, so the isolation that pays off is asking upstream to merge them. Upstream
+shipped #668, #728, #739 and #740 in v0.13.3; only #696 is still carried. The "Done" figures
+below are each feature's own lines, measured before Clone folder (fork #21) merged. Clone folder was built with fork-owned files from the start and has no plan item.
 
 Patterns the isolation uses, for the next feature:
 
@@ -731,7 +696,8 @@ Patterns the isolation uses, for the next feature:
     - Move the host Select and the "create on Gitea" switch into `setup/clone-host-select.fork.tsx`
       and `setup/gitea-folder-switch.fork.tsx`.
     - Do it after upstream decides on #739, which rewrites the same JSX.
-    - **Open:** waiting on #739. The Clone folder feature (fork #21) also edits this dialog.
+    - **Open, now unblocked:** upstream shipped #739 in v0.13.3. The Clone folder feature
+      (fork #21) also edits this dialog.
 13. **Gitea → `git-broker.ts` (M, 1 commit), `read-only-tools.ts` (S, 3 commits), tests in
     upstream test files (S).**
     - Move the Gitea credential logic to `services/gitea/broker.ts`.
