@@ -157,7 +157,7 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
 | #15 | v0.7.19 | `5b7a4952aba6297a6dd707d528c750c1b71aadeb` |
 | #17 | v0.7.20 | `d4c2eb253fbc5653bf0ade6f373bc8b343fe3eb5` |
 | #19 | v0.8.0, v0.10.0, v0.13.2 | `7b8497ec9e04cd6c10cedd4e8b88a3d883662cbf` |
-| `codeden/sync-upstream-0.13.3` | v0.13.3 (rollback tag `fork-pre-sync-0.13.3`) | set when merged |
+| #23 | v0.13.3 (rollback tag `fork-pre-sync-0.13.3`) | the PR's merge commit (fill in at the next sync) |
 
 ### Carried upstream PRs that upstream now ships
 
