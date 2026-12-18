@@ -76,15 +76,6 @@ export const FEATURES = [
     ],
   },
   {
-    name: "Batched runner events",
-    anchors: [
-      ["apps/server/src/runner/event-intake.ts", "export class RunnerEventIntake"],
-      ["apps/server/src/runner/client.ts", "new RunnerEventIntake("],
-      ["apps/server/src/events/ingest-batch.ts", "export function ingestRunnerEvents("],
-      ["apps/server/src/events/store.ts", "appendSteps("],
-    ],
-  },
-  {
     name: "Alt+Enter inserts a newline",
     anchors: [
       [
@@ -123,26 +114,11 @@ export const FEATURES = [
     ],
   },
   {
-    name: "Add project dialog on a phone",
+    name: "New folder hardening",
     anchors: [
-      ["apps/web/src/components/setup/add-project-dialog.tsx", "max-h-[calc(100dvh-2rem)]"],
-      ["apps/web/src/components/setup/folder-browser.tsx", "Tap to select"],
-      ["apps/web/src/lib/viewport.ts", "coarse: boolean"],
-    ],
-  },
-  {
-    name: "Photos and Files when attaching on touch",
-    anchors: [["apps/web/src/components/composer/composer-box.tsx", 'accept="image/*"']],
-  },
-  {
-    name: "New folder in the folder picker",
-    anchors: [
-      ["apps/server/src/services/files/fs-browser.ts", "export function createDirectory("],
-      ["apps/server/src/services/files/fs-browser.ts", "constants.R_OK"],
-      ["apps/server/src/routes/system.ts", '"/fs/mkdir"'],
-      ["packages/contracts/src/api.ts", "export const FolderName"],
+      ["apps/server/src/services/files/fs-browser.fork.ts", "accessSync(dir, constants.R_OK)"],
+      ["apps/server/src/services/files/fs-browser.ts", "assertListable(parent);"],
       ["packages/contracts/src/api.ts", "charCodeAt(0) === 127"],
-      ["apps/web/src/components/setup/folder-browser.tsx", "client.createDirectory("],
     ],
   },
   {

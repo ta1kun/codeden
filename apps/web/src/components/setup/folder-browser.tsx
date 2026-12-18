@@ -20,8 +20,8 @@ export function FolderBrowser({
   onChange: (path: string) => void;
 }) {
   const client = useClient();
-  const queryClient = useQueryClient();
   const { coarse } = useViewport();
+  const queryClient = useQueryClient();
   const [newName, setNewName] = useState<string | null>(null);
   const create = useMutation({
     mutationFn: (input: { parent: string; name: string }) => client.createDirectory(input),

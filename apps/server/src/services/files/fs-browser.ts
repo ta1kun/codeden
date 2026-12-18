@@ -1,13 +1,4 @@
-import {
-  accessSync,
-  constants,
-  type Dirent,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  realpathSync,
-  statSync,
-} from "node:fs";
+import { type Dirent, existsSync, mkdirSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 import {
@@ -17,6 +8,7 @@ import {
   type FsListResponse,
 } from "@codeden/contracts";
 import { badRequest, conflict, forbidden, notFound } from "../errors";
+import { assertListable } from "./fs-browser.fork";
 
 const MAX_ENTRIES = 2000;
 
@@ -100,8 +92,7 @@ export function createDirectory(
     if (!statSync(parent).isDirectory()) {
       throw badRequest("The parent must be a directory", "not_a_folder");
     }
-    // Only where the folder browser could list: a write-only drop folder stays off limits.
-    accessSync(parent, constants.R_OK);
+    assertListable(parent);
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code === "ENOENT" || code === "ENOTDIR") {
