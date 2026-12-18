@@ -111,12 +111,12 @@ export const loginOf = (u: GiteaUser | null | undefined): string | null =>
  * offset (`2026-12-18T12:00:00+01:00`) and Go's zero time for unset dates, which become null,
  * as do unreadable ones.
  */
-export function utcOrNull(at: string | null | undefined): string | null {
+function utcOrNull(at: string | null | undefined): string | null {
   const ms = at ? Date.parse(at) : Number.NaN;
-  // Go's zero time is year 1; a negative offset moves it into year 0.
+  // Go's zero time is year 1 in UTC, whatever offset the server adds.
   if (Number.isNaN(ms) || new Date(ms).getUTCFullYear() <= 1) return null;
-  // Whole seconds keep the form GitHub and rows stored before this send, as the stamps compare as text.
-  return new Date(ms).toISOString().replace(".000Z", "Z");
+  // Whole seconds, as GitHub sends and stored rows hold: the stamps compare as text.
+  return new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
 /** A required Gitea date in UTC; an unreadable one passes through for validation to reject. */
