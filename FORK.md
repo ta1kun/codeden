@@ -102,8 +102,8 @@ Then in the same PR:
 - Update this file and the checker: paths, anchors, SHAs and the footprint numbers. Regenerate
   them with the commands under "Footprint audit".
 - If upstream merged a PR the fork carries (none is carried since v0.13.4), drop its section and
-  its checker entry. Also delete its `changes/` fragment, because upstream's release already lists it.
-  The fork merged the PR branch and upstream released a squash, so git keeps the fork's copy.
+  its checker entry. Also delete its `changes/` fragment, because upstream's release already
+  lists it. The fork merged the PR branch and upstream released a squash, so git keeps the fork's copy.
   Leftovers right now are `changes/` fragments of upstream PRs released in 0.7.16–0.7.20:
   `652-turn-providers-off`, `653-turn-timestamps`, `657-queue-stall`, `673-stale-triage-inbox`,
   `688-opencode-reasoning-effort`, `clone-reuse-existing-checkout`, `diff-panel-large-diffs`,
@@ -253,7 +253,8 @@ Upstream issue: leonvanzyl/codeden#682 (open). The upstream-clean version, fork 
 
 - `apps/server/test/`: `gitea-forge`, `gitea-remote`, `gitea-cli`, `gitea-evidence`,
   `gitea-revert`, `forge-choice`, `forge-prompts`, `git-broker-gitea`, `project-create-gitea`,
-  `project-docker-gitea`, `factory-gitea-notes` (all `.test.ts`) and `gitea-routes.fork.test.ts`.
+  `project-docker-gitea`, `factory-gitea-notes`, `gitea-preview` (all `.test.ts`) and
+  `gitea-routes.fork.test.ts`.
   They use the fake server `support/fake-gitea.ts`.
 - `packages/contracts/test/gitea-api.fork.test.ts`.
 - `packages/providers/test/gt-policy.test.ts` and `tea-policy.test.ts`.
@@ -541,7 +542,7 @@ Against upstream v0.13.2 (first three rows), v0.13.3 (next two rows) and v0.13.4
 | After isolation: `codeden/fork-isolation` with `b055c888` merged (2026-12-14) | 109 (+10203) | **153 (+1847/-961)** |
 | Against upstream **v0.13.3**: `codeden/sync-upstream-0.13.3` (2026-12-17) | 102 (+9506) | **145 (+1411/-886)** |
 | Against upstream **v0.13.3**: `codeden/fork-unrestricted-696` (#696 at `f3bb9099`, 2026-12-18) | 104 (+9848) | **157 (+1658/-952)** |
-| Against upstream **v0.13.4**: `codeden/sync-upstream-0.13.4` (2026-12-18, nothing carried) | 98 (+9092) | **119 (+1142/-804)** |
+| Against upstream **v0.13.4**: `codeden/sync-upstream-0.13.4` (2026-12-18, nothing carried) | 98 (+9094) | **119 (+1142/-804)** |
 
 Upstream never touches fork-owned files, so they never conflict. With no upstream PR carried, the
 upstream-owned lines left are the fork features' hooks and the Gitea seams in "What can't shrink"
@@ -573,7 +574,6 @@ git merge-tree --write-tree --name-only fork/main v<next>                    # c
 
 | File | Fork lines, before → after | Upstream commits, 60 days | Feature |
 |---|---|---|---|
-| `docs/DESIGN.md` | +24/-9 → +9/-2 → 0 (v0.13.4 ships Unrestricted) | 252 | none (Gitea moved out) |
 | `apps/server/src/services/container.ts` | +23/-3 → +12/-1 | 64 | Gitea, Clone folder |
 | `apps/web/src/lib/api/client.ts`, `http-client.ts` | +16, +12 → +5/-1, +5 (v0.13.3: +2/-1, +2) | 46, 41 | Gitea |
 | `packages/contracts/src/api.ts` | +59/-1 → +34/-1 (v0.13.3: +10/-2) | 37 | Gitea, Clone folder, New folder hardening |
@@ -599,8 +599,9 @@ unit of effort (S = small, M = medium).
 feature, each revertable on its own). Items 4, 12 and 14 are still open, for the reasons given
 under each. Carried upstream PRs are left alone (rule 5): their footprint disappears when
 upstream merges them, so the isolation that pays off is asking upstream to merge them. Upstream
-shipped #668, #728, #739 and #740 in v0.13.3 and #696 in v0.13.4, so none is carried now. The "Done" figures
-below are each feature's own lines, measured before Clone folder (fork #21) merged. Clone folder was built with fork-owned files from the start and has no plan item.
+shipped #668, #728, #739 and #740 in v0.13.3 and #696 in v0.13.4, so none is carried now. The
+"Done" figures below are each feature's own lines, measured before Clone folder (fork #21)
+merged. Clone folder was built with fork-owned files from the start and has no plan item.
 
 Patterns the isolation uses, for the next feature:
 
@@ -703,7 +704,8 @@ Patterns the isolation uses, for the next feature:
   calls through `Forge`, in two places:
   - `services/github/*`: `github-service`, `issues`, `sync`, `pull-requests`, `pr-files`,
     `projection`, `attach`, `follow-up` and `client`.
-  - `services/factory/github-port*.ts`.
+  - `services/factory/github-port*.ts`, plus `factory/ci-policy.ts` (+17/-12) and
+    `preview/checkout.ts` (+9/-4).
 
   That is about 900 changed lines, and `github-port.ts` is hot. Each call site has to go through
   the seam, so nothing can move to a side file. The only real fix is to send upstream the seam on
