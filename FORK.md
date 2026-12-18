@@ -101,9 +101,9 @@ Then in the same PR:
 
 - Update this file and the checker: paths, anchors, SHAs and the footprint numbers. Regenerate
   them with the commands under "Footprint audit".
-- If upstream merged a PR the fork carries (only #696 since v0.13.3), drop its section and its
-  checker entry. Also delete its `changes/` fragment, because upstream's release already lists it.
-  The fork merged the PR branch and upstream released a squash, so git keeps the fork's copy.
+- If upstream merged a PR the fork carries (none is carried since v0.13.4), drop its section and
+  its checker entry. Also delete its `changes/` fragment, because upstream's release already
+  lists it. The fork merged the PR branch and upstream released a squash, so git keeps the fork's copy.
   Leftovers right now are `changes/` fragments of upstream PRs released in 0.7.16–0.7.20:
   `652-turn-providers-off`, `653-turn-timestamps`, `657-queue-stall`, `673-stale-triage-inbox`,
   `688-opencode-reasoning-effort`, `clone-reuse-existing-checkout`, `diff-panel-large-diffs`,
@@ -157,23 +157,24 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
 | #15 | v0.7.19 | `5b7a4952aba6297a6dd707d528c750c1b71aadeb` |
 | #17 | v0.7.20 | `d4c2eb253fbc5653bf0ade6f373bc8b343fe3eb5` |
 | #19 | v0.8.0, v0.10.0, v0.13.2 | `7b8497ec9e04cd6c10cedd4e8b88a3d883662cbf` |
-| #23 | v0.13.3 (rollback tag `fork-pre-sync-0.13.3`) | the PR's merge commit (fill in at the next sync) |
+| #23 | v0.13.3 (rollback tag `fork-pre-sync-0.13.3`) | `9c4212984450c77c8d69fa2db278e632d13992d1` |
+| #25 | v0.13.4 (rollback tag `fork-pre-sync-0.13.4`) | the PR's merge commit (fill in at the next sync) |
 
 ### Carried upstream PRs
 
 Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feature section below.
-
-| Fork feature | Upstream PR | Fork merge it came in |
-|---|---|---|
-| [Unrestricted permission level](#unrestricted-permission-level) | #696 at `f3bb9099`, merged as-is; drop when upstream ships it | `8eb03ff3acdb1c629176b9e5c6a82ea4890180fa` (replaces `4c32d714`) |
+**None since v0.13.4.** List the next one here as `| Fork feature | Upstream PR | Fork merge it
+came in |`.
 
 ### Carried upstream PRs that upstream now ships
 
-v0.13.3 (2026-12-17) released four PRs the fork carried, so their sections and checker entries are
-gone. Their files are upstream's version now, and their `changes/` fragments were deleted.
+v0.13.3 (2026-12-17) released four PRs the fork carried and v0.13.4 (2026-12-18) released the
+fifth, so their sections and checker entries are gone. Their files are upstream's version now, and
+their `changes/` fragments were deleted.
 
 | Former fork feature | Upstream PR | Fork merge it came in |
 |---|---|---|
+| Unrestricted permission level (v0.13.4, with #762) | #696 | `8eb03ff3acdb1c629176b9e5c6a82ea4890180fa` (#696 at `f3bb9099`, in #24 `420180d2`; replaced `4c32d714`) |
 | Batched runner events | #668 | `21cb6e5a9b410376f0e4ce952a13a6b821528ed3` |
 | New folder in the folder picker | #728 | `847605095aac58a3075634d7db21b98d0afc8613` (#18) |
 | Add project dialog on a phone | #739 | `847605095aac58a3075634d7db21b98d0afc8613` (#18) |
@@ -192,9 +193,10 @@ conflict. Shared files count in full for each feature that edits them. **Before*
 (`codeden/fork-isolation` with that `main` merged in, 2026-12-14). Both are measured against
 upstream v0.13.2.
 
-**Base now: upstream v0.13.3** (2026-12-17). The before/after columns stay as measured against
-v0.13.2. Rows of files shared with the PRs upstream shipped in v0.13.3 say what is left of them
-against v0.13.3 (`git diff v0.13.3 <sync>`); the other files' fork lines didn't change.
+**Base now: upstream v0.13.4** (2026-12-18). The before/after columns stay as measured against
+v0.13.2. Rows of files shared with the PRs upstream shipped in v0.13.3 and v0.13.4 say what is
+left of them against that version (`git diff v0.13.4 <sync>`); the other files' fork lines didn't
+change.
 
 ### Gitea and Forgejo forge
 
@@ -251,7 +253,8 @@ Upstream issue: leonvanzyl/codeden#682 (open). The upstream-clean version, fork 
 
 - `apps/server/test/`: `gitea-forge`, `gitea-remote`, `gitea-cli`, `gitea-evidence`,
   `gitea-revert`, `forge-choice`, `forge-prompts`, `git-broker-gitea`, `project-create-gitea`,
-  `project-docker-gitea`, `factory-gitea-notes` (all `.test.ts`) and `gitea-routes.fork.test.ts`.
+  `project-docker-gitea`, `factory-gitea-notes`, `gitea-preview` (all `.test.ts`) and
+  `gitea-routes.fork.test.ts`.
   They use the fake server `support/fake-gitea.ts`.
 - `packages/contracts/test/gitea-api.fork.test.ts`.
 - `packages/providers/test/gt-policy.test.ts` and `tea-policy.test.ts`.
@@ -289,10 +292,10 @@ shrink" in the isolation plan).
 | `packages/contracts/src/entities/project.ts` | +36/-1 | +36/-1 | 12 **hot** |
 | `packages/contracts/src/projects-api.ts` | +35/-0 | 0 | 4 |
 | `apps/server/src/services/github/pr-files.ts` | +22/-11 | +22/-11 | 4 |
-| `docs/DESIGN.md` (shared with Unrestricted) | +24/-9 | +9/-2 (Unrestricted only) | 252 **hot** |
+| `docs/DESIGN.md` | +24/-9 | +9/-2 (Unrestricted only); 0 against v0.13.4 | 252 **hot** |
 | `docs/github.md` | +31/-0 | +2/-0 | 8 |
-| `apps/server/src/mcp/prompt.ts` (shared with Unrestricted, #696 +4/-1) | +24/-4 | +24/-4; Gitea +22/-4 against v0.13.3 | 10 **hot** |
-| `apps/server/src/services/automations/triage.ts` (shared with Unrestricted, #696 +2/-2) | +19/-8 | +19/-8 | 10 **hot** |
+| `apps/server/src/mcp/prompt.ts` | +24/-4 | +24/-4; +22/-4 against v0.13.4 | 10 **hot** |
+| `apps/server/src/services/automations/triage.ts` | +19/-8 | +19/-8 | 10 **hot** |
 | `apps/server/src/services/sessions/pr-feedback.ts` | +23/-4 | +23/-4 | 3 |
 | `apps/server/src/services/github/attach.ts` | +18/-6 | +18/-6 | 6 |
 | `apps/server/src/services/container.ts` (shared with Clone folder) | +23/-3 | +12/-1 | 64 **hot** |
@@ -304,7 +307,7 @@ shrink" in the isolation plan).
 | `apps/web/src/lib/api/client.ts` | +16/-0 | +5/-1; +2/-1 against v0.13.3 | 46 **hot** |
 | `apps/web/src/routes/project.tsx` | +12/-3 | +12/-3 | 17 **hot** |
 | `apps/web/src/components/factory/meta.ts` | +7/-7 | +7/-7 | 15 **hot** |
-| `apps/server/src/db/rows.ts` (shared with Unrestricted, #696 +14/-2) | +11/-2 | +11/-2 | 24 **hot** |
+| `apps/server/src/db/rows.ts` | +11/-2 | +11/-2 | 24 **hot** |
 | `apps/web/src/lib/api/http-client.ts` | +12/-0 | +5/-0; +2/-0 against v0.13.3 | 41 **hot** |
 | `apps/server/src/services/factory/merge.ts` | +5/-4 | +5/-4 | 14 **hot** |
 | `docs/remote-runners.md` | +6/-3 | 0 | 12 **hot** |
@@ -325,7 +328,7 @@ Hot ones (figures from v0.8.0): `services/factory/loop.ts` +2/-1 (36),
 
 Others (under 10 commits): `factory/github-port-revert.ts` +8/-11,
 `project/project-execution.tsx` +15/-3, `workbench/github-panel.tsx`
-+6/-9, `github/remote-check.tsx` +10/-4, `policy/provider-logins.ts` +14/-0 (shared with Unrestricted, #696 +3/-2), `services/exec.ts`
++6/-9, `github/remote-check.tsx` +10/-4, `policy/provider-logins.ts` +14/-0, `services/exec.ts`
 +10/-3, `github/pr-files.tsx` +7/-6, `github/github-bits.tsx` +9/-3,
 `automations/triage-prompts.ts` +7/-4, `policy/login-names.ts` +10/-0, `setup/check-base.ts`
 +10/-0, `factory/github-port-comments.ts` +5/-5, `github/project-github.tsx` +7/-3,
@@ -380,60 +383,6 @@ opens the figures and **Compact now**.
 | `docs/orchestration.md` | +2/-0 | +2/-0 | 21 **hot** |
 | `apps/web/src/lib/transcript/reducer.ts` | +1/-0 | +1/-0 | 7 |
 
-### Unrestricted permission level
-
-A fifth permission level after Full that skips every approval, writes and commands outside the
-worktree included, for the session and the subagents it runs. What every level asks about still
-asks: CodeDen's own home, credential and runner files, the agent CLIs' logins and the agents'
-allow-lists. Only a session a person starts runs it: sessions the factory, a PM, the orchestrator
-or an automation starts, and forks or handoffs of their work, run at Full instead. It is opt-in
-behind a confirmation.
-
-- **Source:** upstream PR leonvanzyl/codeden#696 (ours, **open upstream**) at `f3bb9099`, carried
-  as-is (rule 5; see [Carried upstream PRs](#carried-upstream-prs)). It replaces the PR's earlier
-  version (`4c32d714`), which skipped those guards and let factory, PM and automation sessions
-  inherit the level. Drop this section and its checker entry once upstream ships it.
-- **Key files:**
-  - `AutonomyLevel` (`"full", "unrestricted"`) in `packages/contracts/src/common.ts`, and
-    `AutomationLevel` (`AutonomyLevel.exclude(["unrestricted"])`, Read-only to Full) in
-    `packages/contracts/src/entities/automation.ts`.
-  - `allowedLevel()` and `unrestrictedRefused()` in `apps/server/src/services/sessions/permissions.ts`
-    (with `workStarter()` in `origin.ts`), applied in `launcher.ts`, `reconfigure.ts`,
-    `session-service.ts` (`unrestricted_refused`) and `mcp/prompt.ts`.
-  - The provider policies skip all but `asksAtEveryLevel` verdicts: `claude/permissions.ts`,
-    `codex/policy.ts`, `opencode/policy.ts` and `acp/policy.ts`. The guards themselves are in
-    `providers/src/policy/` (`codeden-home.ts`, `provider-logins.ts`, `deletes.ts`, `targets.ts`,
-    `workdir.ts`, `variables.ts`, `risk.ts`).
-  - `useUnrestrictedConfirm` in `apps/web/src/components/thread/unrestricted-confirm.tsx`, used in
-    `composer/pickers.tsx`, `settings/sections-core.tsx` and `project/project-settings.tsx`. The
-    automation editor doesn't offer the level.
-- **Upgrading from the old version:**
-  - The provider policies run in the runner, which outlives a server restart and is only drained
-    when the version changes. Fork builds keep upstream's version, so run `codeden stop` (it stops
-    the runner too) after installing a build that changes policy code.
-  - Sessions the old version saved at Unrestricted that a PM, the factory or an automation
-    started now run at Full but still show Unrestricted. A project's **Apply to open sessions**
-    sets them to Full.
-  - An automation file asking for `unrestricted` now fails validation and drops out on the next
-    sync. Set it to `full` first.
-- **Tests:**
-  - `packages/providers/test/unrestricted-level.test.ts`, `risk-piped-deletes.test.ts`,
-    `risk-start-and-pops.test.ts`
-  - `packages/contracts/test/permissions.test.ts`
-  - `apps/server/test/unrestricted-agent-tools.test.ts`, `unrestricted-sessions.test.ts`,
-    `unrestricted-forks.test.ts`
-  - the Unrestricted case in `apps/server/test/automations-sharing.test.ts`
-- **Check by hand:** in **Settings → Autonomy**, Unrestricted is listed after Full. Picking it
-  opens a warning dialog first. An automation's Permissions field stops at Full.
-- **Footprint** (`git diff v0.13.3 f3bb9099`): 43 upstream files, +516/-148, 11 hot:
-  `docs/DESIGN.md` (254), `docs/security.md` (59), `sessions/session-service.ts` (55),
-  `policy/risk.ts` (33), `sessions/launcher.ts` (31), `settings/sections-core.tsx` (27),
-  `db/rows.ts` (24), `packages/providers/README.md` (14), `providers/src/fake/session.ts` (14),
-  `mcp/prompt.ts` (10) and `automations/triage.ts` (10). The largest edits are
-  `composer/pickers.tsx` +52/-40, `contracts/test/permissions.test.ts` +46/-1,
-  `sessions/permissions.ts` +43/-1, `policy/codeden-home.ts` +34/-1 and
-  `automations-sharing.test.ts` +21. Plus 6 new files of its own. It is not isolated, by rule 5.
-
 ### Alt+Enter inserts a newline
 
 In every composer, Alt+Enter (Option+Enter on macOS) inserts a newline like Shift+Enter. Enter
@@ -451,7 +400,7 @@ still sends.
 
 | Upstream file | Before | After | Upstream commits, 60 days |
 |---|---|---|---|
-| `apps/web/src/components/composer/composer-box.tsx` (Photos, #740, is upstream since v0.13.3) | +66/-17 (Alt+Enter +16/-2) | +52/-17 (Alt+Enter +2/-2); +2/-2 against v0.13.3 | 9 |
+| `apps/web/src/components/composer/composer-box.tsx` (Photos, #740, is upstream since v0.13.3) | +66/-17 (Alt+Enter +16/-2) | +52/-17 (Alt+Enter +2/-2); +2/-2 against v0.13.4 (#729 edited the file, not these lines) | 9 |
 | `apps/web/src/components/composer/composer.tsx` | +2/-0 | +2/-0 | 16 **hot** |
 | `apps/web/src/components/orchestration/role-chat.tsx` | +2/-0 | +2/-0 | 6 |
 | `apps/web/src/lib/shortcuts.ts` | +2/-0 | +2/-0 | 6 |
@@ -579,12 +528,12 @@ Whole-file totals of the shared ones are in the Gitea table.
 | `packages/contracts/src/api.ts` (JSDoc of `parentDir`) | +3/-1 | +3/-1 | 37 **hot** |
 | `apps/server/src/routes/api.ts` (shared with Gitea) | +3/-0 | +3/-0 | 31 **hot** |
 | `apps/server/src/services/container.ts` (shared with Gitea) | +2/-0 | +2/-0 | 64 **hot** |
-| `apps/web/src/components/settings/sections-core.tsx` (shared with Unrestricted) | +2/-0 | +2/-0 | 27 **hot** |
+| `apps/web/src/components/settings/sections-core.tsx` | +2/-0 | +2/-0 | 27 **hot** |
 | `docs/getting-started.md` | +1/-1 | +1/-1 | 30 **hot** |
 
 ## Footprint audit
 
-Against upstream v0.13.2 (first three rows) and v0.13.3 (last two rows):
+Against upstream v0.13.2 (first three rows), v0.13.3 (next two rows) and v0.13.4 (last row):
 
 | | Fork-owned files | Upstream-owned files (where syncs conflict) |
 |---|---|---|
@@ -593,9 +542,11 @@ Against upstream v0.13.2 (first three rows) and v0.13.3 (last two rows):
 | After isolation: `codeden/fork-isolation` with `b055c888` merged (2026-12-14) | 109 (+10203) | **153 (+1847/-961)** |
 | Against upstream **v0.13.3**: `codeden/sync-upstream-0.13.3` (2026-12-17) | 102 (+9506) | **145 (+1411/-886)** |
 | Against upstream **v0.13.3**: `codeden/fork-unrestricted-696` (#696 at `f3bb9099`, 2026-12-18) | 104 (+9848) | **157 (+1658/-952)** |
+| Against upstream **v0.13.4**: `codeden/sync-upstream-0.13.4` (2026-12-18, nothing carried) | 98 (+9094) | **119 (+1142/-804)** |
 
-Upstream never touches fork-owned files, so they never conflict. The upstream-owned lines left
-are mostly the carried upstream PRs (rule 5) and the Gitea seams in "What can't shrink" below.
+Upstream never touches fork-owned files, so they never conflict. With no upstream PR carried, the
+upstream-owned lines left are the fork features' hooks and the Gitea seams in "What can't shrink"
+below.
 
 Before the v0.13.2 sync, a trial merge of fork `main` (`84760509`) with v0.8.0
 (`git merge-tree --write-tree fork/main v0.8.0`) conflicted in 5 files:
@@ -623,13 +574,12 @@ git merge-tree --write-tree --name-only fork/main v<next>                    # c
 
 | File | Fork lines, before → after | Upstream commits, 60 days | Feature |
 |---|---|---|---|
-| `docs/DESIGN.md` | +24/-9 → +9/-2 | 252 | Unrestricted (Gitea moved out) |
 | `apps/server/src/services/container.ts` | +23/-3 → +12/-1 | 64 | Gitea, Clone folder |
 | `apps/web/src/lib/api/client.ts`, `http-client.ts` | +16, +12 → +5/-1, +5 (v0.13.3: +2/-1, +2) | 46, 41 | Gitea |
 | `packages/contracts/src/api.ts` | +59/-1 → +34/-1 (v0.13.3: +10/-2) | 37 | Gitea, Clone folder, New folder hardening |
 | `packages/contracts/src/settings.ts` | +11 | 29 | Clone folder |
 | `apps/server/src/services/factory/*` wording | 1–16 lines each | 11–47 | Gitea |
-| `apps/server/src/db/rows.ts` | +11/-2 (#696 adds +14/-2) | 24 | Gitea, Unrestricted |
+| `apps/server/src/db/rows.ts` | +11/-2 | 24 | Gitea |
 | `apps/server/src/services/factory/github-port.ts` | +72/-160 | 17 | Gitea |
 | `apps/web/src/routes/project.tsx` | +12/-3 | 17 | Gitea |
 | `apps/web/src/components/shell/app-shell.tsx` | +84/-80 → 0 | 12 | Run in terminal |
@@ -649,8 +599,9 @@ unit of effort (S = small, M = medium).
 feature, each revertable on its own). Items 4, 12 and 14 are still open, for the reasons given
 under each. Carried upstream PRs are left alone (rule 5): their footprint disappears when
 upstream merges them, so the isolation that pays off is asking upstream to merge them. Upstream
-shipped #668, #728, #739 and #740 in v0.13.3; only #696 is still carried. The "Done" figures
-below are each feature's own lines, measured before Clone folder (fork #21) merged. Clone folder was built with fork-owned files from the start and has no plan item.
+shipped #668, #728, #739 and #740 in v0.13.3 and #696 in v0.13.4, so none is carried now. The
+"Done" figures below are each feature's own lines, measured before Clone folder (fork #21)
+merged. Clone folder was built with fork-owned files from the start and has no plan item.
 
 Patterns the isolation uses, for the next feature:
 
@@ -682,7 +633,8 @@ Patterns the isolation uses, for the next feature:
    - Today: about 70 lines, in the hottest file in the repo (DESIGN.md, 246 commits).
    - Move: to `docs/fork/gitea.md`, linked from here. Upstream docs get no edit, or one link line.
    - **Done:** `README.md`, `remote-runners.md` and `troubleshooting.md` are back to upstream,
-     `github.md` keeps one link line (+2), `DESIGN.md` keeps only the Unrestricted lines (+9/-2).
+     `github.md` keeps one link line (+2), `DESIGN.md` keeps only the Unrestricted lines (+9/-2),
+     and since v0.13.4 (upstream ships Unrestricted) none.
 4. **Host wording across factory, MCP tools and web (S, upstream PR).**
    - Today: "GitHub" → "GitHub or Gitea" and `hostOf(project)` in about 40 files, 1–9 lines each,
      many hot (`factory-service.ts` 41, `loop.ts` 36, `sessions.ts` 35, `prompts.ts` 25,
@@ -730,7 +682,6 @@ Patterns the isolation uses, for the next feature:
 12. **Gitea UI → `setup/add-project-dialog.tsx` (M, 4 commits).**
     - Move the host Select and the "create on Gitea" switch into `setup/clone-host-select.fork.tsx`
       and `setup/gitea-folder-switch.fork.tsx`.
-    - Do it after upstream decides on #739, which rewrites the same JSX.
     - **Open, now unblocked:** upstream shipped #739 in v0.13.3. The Clone folder feature
       (fork #21) also edits this dialog.
 13. **Gitea → `git-broker.ts` (M, 1 commit), `read-only-tools.ts` (S, 3 commits), tests in
@@ -753,7 +704,8 @@ Patterns the isolation uses, for the next feature:
   calls through `Forge`, in two places:
   - `services/github/*`: `github-service`, `issues`, `sync`, `pull-requests`, `pr-files`,
     `projection`, `attach`, `follow-up` and `client`.
-  - `services/factory/github-port*.ts`.
+  - `services/factory/github-port*.ts`, plus `factory/ci-policy.ts` (+17/-12) and
+    `preview/checkout.ts` (+9/-4).
 
   That is about 900 changed lines, and `github-port.ts` is hot. Each call site has to go through
   the seam, so nothing can move to a side file. The only real fix is to send upstream the seam on
