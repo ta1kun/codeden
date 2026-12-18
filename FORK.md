@@ -159,6 +159,14 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
 | #19 | v0.8.0, v0.10.0, v0.13.2 | `7b8497ec9e04cd6c10cedd4e8b88a3d883662cbf` |
 | #23 | v0.13.3 (rollback tag `fork-pre-sync-0.13.3`) | the PR's merge commit (fill in at the next sync) |
 
+### Carried upstream PRs
+
+Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feature section below.
+
+| Fork feature | Upstream PR | Fork merge it came in |
+|---|---|---|
+| [Unrestricted permission level](#unrestricted-permission-level) | #696 at `f3bb9099`, merged as-is; drop when upstream ships it | `8eb03ff3acdb1c629176b9e5c6a82ea4890180fa` (replaces `4c32d714`) |
+
 ### Carried upstream PRs that upstream now ships
 
 v0.13.3 (2026-12-17) released four PRs the fork carried, so their sections and checker entries are
@@ -283,8 +291,8 @@ shrink" in the isolation plan).
 | `apps/server/src/services/github/pr-files.ts` | +22/-11 | +22/-11 | 4 |
 | `docs/DESIGN.md` (shared with Unrestricted) | +24/-9 | +9/-2 (Unrestricted only) | 252 **hot** |
 | `docs/github.md` | +31/-0 | +2/-0 | 8 |
-| `apps/server/src/mcp/prompt.ts` (shared with Unrestricted) | +24/-4 | +24/-4 | 10 **hot** |
-| `apps/server/src/services/automations/triage.ts` | +19/-8 | +19/-8 | 10 **hot** |
+| `apps/server/src/mcp/prompt.ts` (shared with Unrestricted, #696 +4/-1) | +24/-4 | +24/-4; Gitea +22/-4 against v0.13.3 | 10 **hot** |
+| `apps/server/src/services/automations/triage.ts` (shared with Unrestricted, #696 +2/-2) | +19/-8 | +19/-8 | 10 **hot** |
 | `apps/server/src/services/sessions/pr-feedback.ts` | +23/-4 | +23/-4 | 3 |
 | `apps/server/src/services/github/attach.ts` | +18/-6 | +18/-6 | 6 |
 | `apps/server/src/services/container.ts` (shared with Clone folder) | +23/-3 | +12/-1 | 64 **hot** |
@@ -296,7 +304,7 @@ shrink" in the isolation plan).
 | `apps/web/src/lib/api/client.ts` | +16/-0 | +5/-1; +2/-1 against v0.13.3 | 46 **hot** |
 | `apps/web/src/routes/project.tsx` | +12/-3 | +12/-3 | 17 **hot** |
 | `apps/web/src/components/factory/meta.ts` | +7/-7 | +7/-7 | 15 **hot** |
-| `apps/server/src/db/rows.ts` | +11/-2 | +11/-2 | 24 **hot** |
+| `apps/server/src/db/rows.ts` (shared with Unrestricted, #696 +14/-2) | +11/-2 | +11/-2 | 24 **hot** |
 | `apps/web/src/lib/api/http-client.ts` | +12/-0 | +5/-0; +2/-0 against v0.13.3 | 41 **hot** |
 | `apps/server/src/services/factory/merge.ts` | +5/-4 | +5/-4 | 14 **hot** |
 | `docs/remote-runners.md` | +6/-3 | 0 | 12 **hot** |
@@ -317,7 +325,7 @@ Hot ones (figures from v0.8.0): `services/factory/loop.ts` +2/-1 (36),
 
 Others (under 10 commits): `factory/github-port-revert.ts` +8/-11,
 `project/project-execution.tsx` +15/-3, `workbench/github-panel.tsx`
-+6/-9, `github/remote-check.tsx` +10/-4, `policy/provider-logins.ts` +14/-0, `services/exec.ts`
++6/-9, `github/remote-check.tsx` +10/-4, `policy/provider-logins.ts` +14/-0 (shared with Unrestricted, #696 +3/-2), `services/exec.ts`
 +10/-3, `github/pr-files.tsx` +7/-6, `github/github-bits.tsx` +9/-3,
 `automations/triage-prompts.ts` +7/-4, `policy/login-names.ts` +10/-0, `setup/check-base.ts`
 +10/-0, `factory/github-port-comments.ts` +5/-5, `github/project-github.tsx` +7/-3,
@@ -374,31 +382,57 @@ opens the figures and **Compact now**.
 
 ### Unrestricted permission level
 
-A fifth permission level after Full that never asks for approval, with every provider and for
-every subagent. It is opt-in behind a confirmation.
+A fifth permission level after Full that skips every approval, writes and commands outside the
+worktree included, for the session and the subagents it runs. What every level asks about still
+asks: CodeDen's own home, credential and runner files, the agent CLIs' logins and the agents'
+allow-lists. Only a session a person starts runs it: sessions the factory, a PM, the orchestrator
+or an automation starts, and forks or handoffs of their work, run at Full instead. It is opt-in
+behind a confirmation.
 
-- **Source:** upstream PR leonvanzyl/codeden#696 (ours, **open upstream**), merged into the fork
-  as `4c32d714c368e1d4b7c8da0e8e61bb3fafe486dc` ("Merge upstream PR #696"). Keep it identical to
-  the upstream PR, and drop this section once upstream merges it.
+- **Source:** upstream PR leonvanzyl/codeden#696 (ours, **open upstream**) at `f3bb9099`, carried
+  as-is (rule 5; see [Carried upstream PRs](#carried-upstream-prs)). It replaces the PR's earlier
+  version (`4c32d714`), which skipped those guards and let factory, PM and automation sessions
+  inherit the level. Drop this section and its checker entry once upstream ships it.
 - **Key files:**
-  - `AutonomyLevel` (`"full", "unrestricted"`) in `packages/contracts/src/common.ts`.
-  - The provider policies `claude/permissions.ts` (`this.autonomy === "unrestricted"`),
-    `codex/policy.ts`, `codex/approval-context.ts`, `opencode/policy.ts` and `acp/policy.ts`.
+  - `AutonomyLevel` (`"full", "unrestricted"`) in `packages/contracts/src/common.ts`, and
+    `AutomationLevel` (`AutonomyLevel.exclude(["unrestricted"])`, Read-only to Full) in
+    `packages/contracts/src/entities/automation.ts`.
+  - `allowedLevel()` and `unrestrictedRefused()` in `apps/server/src/services/sessions/permissions.ts`
+    (with `workStarter()` in `origin.ts`), applied in `launcher.ts`, `reconfigure.ts`,
+    `session-service.ts` (`unrestricted_refused`) and `mcp/prompt.ts`.
+  - The provider policies skip all but `asksAtEveryLevel` verdicts: `claude/permissions.ts`,
+    `codex/policy.ts`, `opencode/policy.ts` and `acp/policy.ts`. The guards themselves are in
+    `providers/src/policy/` (`codeden-home.ts`, `provider-logins.ts`, `deletes.ts`, `targets.ts`,
+    `workdir.ts`, `variables.ts`, `risk.ts`).
   - `useUnrestrictedConfirm` in `apps/web/src/components/thread/unrestricted-confirm.tsx`, used in
-    `composer/pickers.tsx`, settings, project settings and the automation editor.
+    `composer/pickers.tsx`, `settings/sections-core.tsx` and `project/project-settings.tsx`. The
+    automation editor doesn't offer the level.
+- **Upgrading from the old version:**
+  - The provider policies run in the runner, which outlives a server restart and is only drained
+    when the version changes. Fork builds keep upstream's version, so run `codeden stop` (it stops
+    the runner too) after installing a build that changes policy code.
+  - Sessions the old version saved at Unrestricted that a PM, the factory or an automation
+    started now run at Full but still show Unrestricted. A project's **Apply to open sessions**
+    sets them to Full.
+  - An automation file asking for `unrestricted` now fails validation and drops out on the next
+    sync. Set it to `full` first.
 - **Tests:**
-  - `packages/providers/test/unrestricted-level.test.ts`
+  - `packages/providers/test/unrestricted-level.test.ts`, `risk-piped-deletes.test.ts`,
+    `risk-start-and-pops.test.ts`
   - `packages/contracts/test/permissions.test.ts`
-  - `apps/server/test/unrestricted-agent-tools.test.ts`
+  - `apps/server/test/unrestricted-agent-tools.test.ts`, `unrestricted-sessions.test.ts`,
+    `unrestricted-forks.test.ts`
   - the Unrestricted case in `apps/server/test/automations-sharing.test.ts`
 - **Check by hand:** in **Settings → Autonomy**, Unrestricted is listed after Full. Picking it
-  opens a warning dialog first.
-- **Footprint:** 28 upstream files, +305/-92, 6 hot: `docs/DESIGN.md` (246), `docs/security.md`
-  (57), `settings/sections-core.tsx` (26), `providers/src/fake/session.ts` (14),
-  `packages/providers/README.md` (13) and `mcp/prompt.ts` (10). The largest edits are
-  `composer/pickers.tsx` +52/-40, `contracts/test/permissions.test.ts` +23/-1,
-  `thread/autonomy.tsx` +20/-5, `automations/permissions-field.tsx` +19/-4 and
-  `automations-sharing.test.ts` +21. It is not isolated, by rule 5.
+  opens a warning dialog first. An automation's Permissions field stops at Full.
+- **Footprint** (`git diff v0.13.3 f3bb9099`): 43 upstream files, +516/-148, 11 hot:
+  `docs/DESIGN.md` (254), `docs/security.md` (59), `sessions/session-service.ts` (55),
+  `policy/risk.ts` (33), `sessions/launcher.ts` (31), `settings/sections-core.tsx` (27),
+  `db/rows.ts` (24), `packages/providers/README.md` (14), `providers/src/fake/session.ts` (14),
+  `mcp/prompt.ts` (10) and `automations/triage.ts` (10). The largest edits are
+  `composer/pickers.tsx` +52/-40, `contracts/test/permissions.test.ts` +46/-1,
+  `sessions/permissions.ts` +43/-1, `policy/codeden-home.ts` +34/-1 and
+  `automations-sharing.test.ts` +21. Plus 6 new files of its own. It is not isolated, by rule 5.
 
 ### Alt+Enter inserts a newline
 
@@ -550,7 +584,7 @@ Whole-file totals of the shared ones are in the Gitea table.
 
 ## Footprint audit
 
-Against upstream v0.13.2 (first three rows) and v0.13.3 (last row):
+Against upstream v0.13.2 (first three rows) and v0.13.3 (last two rows):
 
 | | Fork-owned files | Upstream-owned files (where syncs conflict) |
 |---|---|---|
@@ -558,6 +592,7 @@ Against upstream v0.13.2 (first three rows) and v0.13.3 (last row):
 | Before isolation: fork `main` `b055c888` (2026-12-14, Clone folder merged) | 90 (+8937) | **159 (+2687/-1098)** |
 | After isolation: `codeden/fork-isolation` with `b055c888` merged (2026-12-14) | 109 (+10203) | **153 (+1847/-961)** |
 | Against upstream **v0.13.3**: `codeden/sync-upstream-0.13.3` (2026-12-17) | 102 (+9506) | **145 (+1411/-886)** |
+| Against upstream **v0.13.3**: `codeden/fork-unrestricted-696` (#696 at `f3bb9099`, 2026-12-18) | 104 (+9848) | **157 (+1658/-952)** |
 
 Upstream never touches fork-owned files, so they never conflict. The upstream-owned lines left
 are mostly the carried upstream PRs (rule 5) and the Gitea seams in "What can't shrink" below.
@@ -594,7 +629,7 @@ git merge-tree --write-tree --name-only fork/main v<next>                    # c
 | `packages/contracts/src/api.ts` | +59/-1 → +34/-1 (v0.13.3: +10/-2) | 37 | Gitea, Clone folder, New folder hardening |
 | `packages/contracts/src/settings.ts` | +11 | 29 | Clone folder |
 | `apps/server/src/services/factory/*` wording | 1–16 lines each | 11–47 | Gitea |
-| `apps/server/src/db/rows.ts` | +11/-2 | 24 | Gitea |
+| `apps/server/src/db/rows.ts` | +11/-2 (#696 adds +14/-2) | 24 | Gitea, Unrestricted |
 | `apps/server/src/services/factory/github-port.ts` | +72/-160 | 17 | Gitea |
 | `apps/web/src/routes/project.tsx` | +12/-3 | 17 | Gitea |
 | `apps/web/src/components/shell/app-shell.tsx` | +84/-80 → 0 | 12 | Run in terminal |
