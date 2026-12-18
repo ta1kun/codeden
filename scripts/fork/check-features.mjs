@@ -66,8 +66,24 @@ export const FEATURES = [
   {
     name: "Unrestricted permission level",
     anchors: [
+      // Upstream #696 at f3bb9099: the level exists, automations can't ask for it, only sessions
+      // a person starts run it, and it still asks what every level asks about.
       ["packages/contracts/src/common.ts", '"full", "unrestricted"'],
-      ["packages/providers/src/claude/permissions.ts", 'this.autonomy === "unrestricted"'],
+      [
+        "packages/contracts/src/entities/automation.ts",
+        'export const AutomationLevel = AutonomyLevel.exclude(["unrestricted"]',
+      ],
+      ["apps/server/src/services/sessions/permissions.ts", "export function allowedLevel("],
+      ["apps/server/src/services/sessions/permissions.ts", "export function unrestrictedRefused("],
+      ["apps/server/src/services/sessions/launcher.ts", "autonomy: allowedLevel(session.autonomy"],
+      [
+        "apps/server/src/services/sessions/session-service.ts",
+        'req.autonomy === "unrestricted" && unrestrictedRefused(session)',
+      ],
+      [
+        "packages/providers/src/claude/permissions.ts",
+        "if (skips && !asksAtEveryLevel(risk)) return { ask: false };",
+      ],
       [
         "apps/web/src/components/thread/unrestricted-confirm.tsx",
         "export function useUnrestrictedConfirm(",

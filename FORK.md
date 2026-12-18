@@ -159,6 +159,14 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
 | #19 | v0.8.0, v0.10.0, v0.13.2 | `7b8497ec9e04cd6c10cedd4e8b88a3d883662cbf` |
 | #23 | v0.13.3 (rollback tag `fork-pre-sync-0.13.3`) | the PR's merge commit (fill in at the next sync) |
 
+### Carried upstream PRs
+
+Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feature section below.
+
+| Fork feature | Upstream PR | Fork merge it came in |
+|---|---|---|
+| [Unrestricted permission level](#unrestricted-permission-level) | #696 at `f3bb9099`, merged as-is; drop when upstream ships it | `8eb03ff3acdb1c629176b9e5c6a82ea4890180fa` (replaces `4c32d714`) |
+
 ### Carried upstream PRs that upstream now ships
 
 v0.13.3 (2026-12-17) released four PRs the fork carried, so their sections and checker entries are
@@ -374,31 +382,48 @@ opens the figures and **Compact now**.
 
 ### Unrestricted permission level
 
-A fifth permission level after Full that never asks for approval, with every provider and for
-every subagent. It is opt-in behind a confirmation.
+A fifth permission level after Full that skips every approval, writes and commands outside the
+worktree included, for the session and the subagents it runs. What every level asks about still
+asks: CodeDen's own home, credential and runner files, the agent CLIs' logins and the agents'
+allow-lists. Only a session a person starts runs it: sessions the factory, a PM, the orchestrator
+or an automation starts, and forks or handoffs of their work, run at Full instead. It is opt-in
+behind a confirmation.
 
-- **Source:** upstream PR leonvanzyl/codeden#696 (ours, **open upstream**), merged into the fork
-  as `4c32d714c368e1d4b7c8da0e8e61bb3fafe486dc` ("Merge upstream PR #696"). Keep it identical to
-  the upstream PR, and drop this section once upstream merges it.
+- **Source:** upstream PR leonvanzyl/codeden#696 (ours, **open upstream**) at `f3bb9099`, carried
+  as-is (rule 5; see [Carried upstream PRs](#carried-upstream-prs)). It replaces the PR's earlier
+  version (`4c32d714`), which skipped those guards and let factory, PM and automation sessions
+  inherit the level. Drop this section and its checker entry once upstream ships it.
 - **Key files:**
-  - `AutonomyLevel` (`"full", "unrestricted"`) in `packages/contracts/src/common.ts`.
-  - The provider policies `claude/permissions.ts` (`this.autonomy === "unrestricted"`),
-    `codex/policy.ts`, `codex/approval-context.ts`, `opencode/policy.ts` and `acp/policy.ts`.
+  - `AutonomyLevel` (`"full", "unrestricted"`) in `packages/contracts/src/common.ts`, and
+    `AutomationLevel` (`AutonomyLevel.exclude(["unrestricted"])`, Read-only to Full) in
+    `packages/contracts/src/entities/automation.ts`.
+  - `allowedLevel()` and `unrestrictedRefused()` in `apps/server/src/services/sessions/permissions.ts`
+    (with `workStarter()` in `origin.ts`), applied in `launcher.ts`, `reconfigure.ts`,
+    `session-service.ts` (`unrestricted_refused`) and `mcp/prompt.ts`.
+  - The provider policies skip all but `asksAtEveryLevel` verdicts: `claude/permissions.ts`,
+    `codex/policy.ts`, `opencode/policy.ts` and `acp/policy.ts`. The guards themselves are in
+    `providers/src/policy/` (`codeden-home.ts`, `provider-logins.ts`, `deletes.ts`, `targets.ts`,
+    `workdir.ts`, `variables.ts`, `risk.ts`).
   - `useUnrestrictedConfirm` in `apps/web/src/components/thread/unrestricted-confirm.tsx`, used in
-    `composer/pickers.tsx`, settings, project settings and the automation editor.
+    `composer/pickers.tsx`, `thread/autonomy.tsx`, settings and project settings. The automation
+    editor doesn't offer the level.
 - **Tests:**
-  - `packages/providers/test/unrestricted-level.test.ts`
+  - `packages/providers/test/unrestricted-level.test.ts`, `risk-piped-deletes.test.ts`,
+    `risk-start-and-pops.test.ts`
   - `packages/contracts/test/permissions.test.ts`
-  - `apps/server/test/unrestricted-agent-tools.test.ts`
+  - `apps/server/test/unrestricted-agent-tools.test.ts`, `unrestricted-sessions.test.ts`,
+    `unrestricted-forks.test.ts`
   - the Unrestricted case in `apps/server/test/automations-sharing.test.ts`
 - **Check by hand:** in **Settings → Autonomy**, Unrestricted is listed after Full. Picking it
-  opens a warning dialog first.
-- **Footprint:** 28 upstream files, +305/-92, 6 hot: `docs/DESIGN.md` (246), `docs/security.md`
-  (57), `settings/sections-core.tsx` (26), `providers/src/fake/session.ts` (14),
-  `packages/providers/README.md` (13) and `mcp/prompt.ts` (10). The largest edits are
-  `composer/pickers.tsx` +52/-40, `contracts/test/permissions.test.ts` +23/-1,
-  `thread/autonomy.tsx` +20/-5, `automations/permissions-field.tsx` +19/-4 and
-  `automations-sharing.test.ts` +21. It is not isolated, by rule 5.
+  opens a warning dialog first. An automation's Permissions field stops at Full.
+- **Footprint** (`git diff v0.13.3 f3bb9099`): 43 upstream files, +516/-148, 11 hot:
+  `docs/DESIGN.md` (254), `docs/security.md` (59), `sessions/session-service.ts` (55),
+  `policy/risk.ts` (33), `sessions/launcher.ts` (31), `settings/sections-core.tsx` (27),
+  `db/rows.ts` (24), `packages/providers/README.md` (14), `providers/src/fake/session.ts` (14),
+  `mcp/prompt.ts` (10) and `automations/triage.ts` (10). The largest edits are
+  `composer/pickers.tsx` +52/-40, `contracts/test/permissions.test.ts` +46/-1,
+  `sessions/permissions.ts` +43/-1, `policy/codeden-home.ts` +34/-1 and
+  `automations-sharing.test.ts` +21. Plus 6 new files of its own. It is not isolated, by rule 5.
 
 ### Alt+Enter inserts a newline
 
@@ -550,7 +575,7 @@ Whole-file totals of the shared ones are in the Gitea table.
 
 ## Footprint audit
 
-Against upstream v0.13.2 (first three rows) and v0.13.3 (last row):
+Against upstream v0.13.2 (first three rows) and v0.13.3 (last two rows):
 
 | | Fork-owned files | Upstream-owned files (where syncs conflict) |
 |---|---|---|
@@ -558,6 +583,7 @@ Against upstream v0.13.2 (first three rows) and v0.13.3 (last row):
 | Before isolation: fork `main` `b055c888` (2026-12-14, Clone folder merged) | 90 (+8937) | **159 (+2687/-1098)** |
 | After isolation: `codeden/fork-isolation` with `b055c888` merged (2026-12-14) | 109 (+10203) | **153 (+1847/-961)** |
 | Against upstream **v0.13.3**: `codeden/sync-upstream-0.13.3` (2026-12-17) | 102 (+9506) | **145 (+1411/-886)** |
+| Against upstream **v0.13.3**: `codeden/fork-unrestricted-696` (#696 at `f3bb9099`, 2026-12-18) | 104 (+9821) | **157 (+1658/-952)** |
 
 Upstream never touches fork-owned files, so they never conflict. The upstream-owned lines left
 are mostly the carried upstream PRs (rule 5) and the Gitea seams in "What can't shrink" below.
