@@ -106,6 +106,22 @@ export interface GiteaChangedFile {
 export const loginOf = (u: GiteaUser | null | undefined): string | null =>
   u?.login || u?.username || null;
 
+/**
+ * A Gitea date in UTC, as the contracts' `Timestamp` takes: Gitea answers with the server's
+ * offset (`2026-12-18T12:00:00+01:00`) and Go's zero time for unset dates, which become null,
+ * as do unreadable ones.
+ */
+function utcOrNull(at: string | null | undefined): string | null {
+  const ms = at ? Date.parse(at) : Number.NaN;
+  // Go's zero time is year 1 in UTC, whatever offset the server adds.
+  if (Number.isNaN(ms) || new Date(ms).getUTCFullYear() <= 1) return null;
+  // Whole seconds, as GitHub sends and stored rows hold: the stamps compare as text.
+  return new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+/** A required Gitea date in UTC; an unreadable one passes through for validation to reject. */
+const utc = (at: string): string => utcOrNull(at) ?? at;
+
 export function toRestIssue(raw: GiteaIssue): RestIssue {
   return {
     number: raw.number,
@@ -116,9 +132,9 @@ export function toRestIssue(raw: GiteaIssue): RestIssue {
     user: loginOf(raw.user) ? { login: loginOf(raw.user) as string } : null,
     body: raw.body ?? null,
     comments: raw.comments ?? 0,
-    created_at: raw.created_at,
-    updated_at: raw.updated_at,
-    closed_at: raw.closed_at ?? null,
+    created_at: utc(raw.created_at),
+    updated_at: utc(raw.updated_at),
+    closed_at: utcOrNull(raw.closed_at),
     // Gitea keeps no reason for closing.
     state_reason: null,
     ...(raw.pull_request ? { pull_request: raw.pull_request } : {}),
@@ -131,7 +147,7 @@ export function toRestComment(raw: GiteaComment): RestComment {
     id: raw.id,
     user: login ? { login } : null,
     body: raw.body ?? "",
-    created_at: raw.created_at,
+    created_at: utc(raw.created_at),
     html_url: raw.html_url,
   };
 }
@@ -231,10 +247,10 @@ export function toGqlPullRequest(parts: GiteaPrParts): GqlPullRequest {
     state: merged ? "MERGED" : pull.state === "closed" ? "CLOSED" : "OPEN",
     isDraft: isDraft(pull),
     merged,
-    mergedAt: pull.merged_at ?? null,
-    closedAt: pull.closed_at ?? null,
-    createdAt: pull.created_at,
-    updatedAt: pull.updated_at,
+    mergedAt: utcOrNull(pull.merged_at),
+    closedAt: utcOrNull(pull.closed_at),
+    createdAt: utc(pull.created_at),
+    updatedAt: utc(pull.updated_at),
     body: pull.body ?? "",
     headRefName: pull.head.ref,
     baseRefName: pull.base.ref,
@@ -272,7 +288,7 @@ export function toGqlPullRequest(parts: GiteaPrParts): GqlPullRequest {
         authorAssociation: parts.association(loginOf(r.user)).toUpperCase(),
         state: r.dismissed ? "DISMISSED" : (REVIEW_STATES[r.state] ?? "COMMENTED"),
         body: r.body ?? "",
-        submittedAt: r.submitted_at ?? null,
+        submittedAt: utcOrNull(r.submitted_at),
         url: r.html_url ?? null,
       })),
     },

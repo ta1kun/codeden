@@ -2,7 +2,7 @@ import type { GitHubRepo } from "@codeden/contracts";
 import { describe, expect, it } from "vitest";
 import { ServiceError } from "../src/services/errors";
 import { GiteaForges } from "../src/services/gitea/forges";
-import { splitDiff } from "../src/services/gitea/mapping";
+import { splitDiff, toGqlPullRequest, toRestIssue } from "../src/services/gitea/mapping";
 import { GithubNotConnectedError } from "../src/services/github/client";
 import { toGithubPr } from "../src/services/github/graphql";
 import { fakeGitea, fakeTea, SERVER, TOKEN } from "./support/fake-gitea";
@@ -371,6 +371,33 @@ describe("CI detection", () => {
       source("on: [pull_request]"),
     );
     expect(await forge.ciPolicy(repo, "main")).toEqual(["on: [pull_request]"]);
+  });
+});
+
+describe("timestamps", () => {
+  it("maps offset dates to UTC and Go's zero time to null", () => {
+    const issue = toRestIssue({
+      number: 3,
+      title: "Crash",
+      state: "open",
+      html_url: `${SERVER}/acme/app/issues/3`,
+      created_at: "2026-12-18T12:00:00+01:00",
+      updated_at: "2026-12-18T07:30:00-05:00",
+      closed_at: "0001-01-01T00:00:00Z",
+    });
+    expect([issue.created_at, issue.updated_at, issue.closed_at]).toEqual([
+      "2026-12-18T11:00:00Z",
+      "2026-12-18T12:30:00Z",
+      null,
+    ]);
+    const pr = toGqlPullRequest({
+      pull: pull({ merged_at: "0000-12-31T19:00:00-05:00", closed_at: null }),
+      reviews: [],
+      commits: [],
+      status: null,
+      association: () => "none",
+    });
+    expect([pr.createdAt, pr.mergedAt, pr.closedAt]).toEqual(["2026-12-01T10:00:00Z", null, null]);
   });
 });
 
