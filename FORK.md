@@ -291,8 +291,8 @@ shrink" in the isolation plan).
 | `apps/server/src/services/github/pr-files.ts` | +22/-11 | +22/-11 | 4 |
 | `docs/DESIGN.md` (shared with Unrestricted) | +24/-9 | +9/-2 (Unrestricted only) | 252 **hot** |
 | `docs/github.md` | +31/-0 | +2/-0 | 8 |
-| `apps/server/src/mcp/prompt.ts` (shared with Unrestricted) | +24/-4 | +24/-4 | 10 **hot** |
-| `apps/server/src/services/automations/triage.ts` | +19/-8 | +19/-8 | 10 **hot** |
+| `apps/server/src/mcp/prompt.ts` (shared with Unrestricted, #696 +4/-1) | +24/-4 | +24/-4; Gitea +22/-4 against v0.13.3 | 10 **hot** |
+| `apps/server/src/services/automations/triage.ts` (shared with Unrestricted, #696 +2/-2) | +19/-8 | +19/-8 | 10 **hot** |
 | `apps/server/src/services/sessions/pr-feedback.ts` | +23/-4 | +23/-4 | 3 |
 | `apps/server/src/services/github/attach.ts` | +18/-6 | +18/-6 | 6 |
 | `apps/server/src/services/container.ts` (shared with Clone folder) | +23/-3 | +12/-1 | 64 **hot** |
@@ -304,7 +304,7 @@ shrink" in the isolation plan).
 | `apps/web/src/lib/api/client.ts` | +16/-0 | +5/-1; +2/-1 against v0.13.3 | 46 **hot** |
 | `apps/web/src/routes/project.tsx` | +12/-3 | +12/-3 | 17 **hot** |
 | `apps/web/src/components/factory/meta.ts` | +7/-7 | +7/-7 | 15 **hot** |
-| `apps/server/src/db/rows.ts` | +11/-2 | +11/-2 | 24 **hot** |
+| `apps/server/src/db/rows.ts` (shared with Unrestricted, #696 +14/-2) | +11/-2 | +11/-2 | 24 **hot** |
 | `apps/web/src/lib/api/http-client.ts` | +12/-0 | +5/-0; +2/-0 against v0.13.3 | 41 **hot** |
 | `apps/server/src/services/factory/merge.ts` | +5/-4 | +5/-4 | 14 **hot** |
 | `docs/remote-runners.md` | +6/-3 | 0 | 12 **hot** |
@@ -325,7 +325,7 @@ Hot ones (figures from v0.8.0): `services/factory/loop.ts` +2/-1 (36),
 
 Others (under 10 commits): `factory/github-port-revert.ts` +8/-11,
 `project/project-execution.tsx` +15/-3, `workbench/github-panel.tsx`
-+6/-9, `github/remote-check.tsx` +10/-4, `policy/provider-logins.ts` +14/-0, `services/exec.ts`
++6/-9, `github/remote-check.tsx` +10/-4, `policy/provider-logins.ts` +14/-0 (shared with Unrestricted, #696 +3/-2), `services/exec.ts`
 +10/-3, `github/pr-files.tsx` +7/-6, `github/github-bits.tsx` +9/-3,
 `automations/triage-prompts.ts` +7/-4, `policy/login-names.ts` +10/-0, `setup/check-base.ts`
 +10/-0, `factory/github-port-comments.ts` +5/-5, `github/project-github.tsx` +7/-3,
@@ -405,8 +405,17 @@ behind a confirmation.
     `providers/src/policy/` (`codeden-home.ts`, `provider-logins.ts`, `deletes.ts`, `targets.ts`,
     `workdir.ts`, `variables.ts`, `risk.ts`).
   - `useUnrestrictedConfirm` in `apps/web/src/components/thread/unrestricted-confirm.tsx`, used in
-    `composer/pickers.tsx`, `thread/autonomy.tsx`, settings and project settings. The automation
-    editor doesn't offer the level.
+    `composer/pickers.tsx`, `settings/sections-core.tsx` and `project/project-settings.tsx`. The
+    automation editor doesn't offer the level.
+- **Upgrading from the old version:**
+  - The provider policies run in the runner, which outlives a server restart and is only drained
+    when the version changes. Fork builds keep upstream's version, so run `codeden stop` (it stops
+    the runner too) after installing a build that changes policy code.
+  - Sessions the old version saved at Unrestricted that a PM, the factory or an automation
+    started now run at Full but still show Unrestricted. A project's **Apply to open sessions**
+    sets them to Full.
+  - An automation file asking for `unrestricted` now fails validation and drops out on the next
+    sync. Set it to `full` first.
 - **Tests:**
   - `packages/providers/test/unrestricted-level.test.ts`, `risk-piped-deletes.test.ts`,
     `risk-start-and-pops.test.ts`
@@ -583,7 +592,7 @@ Against upstream v0.13.2 (first three rows) and v0.13.3 (last two rows):
 | Before isolation: fork `main` `b055c888` (2026-12-14, Clone folder merged) | 90 (+8937) | **159 (+2687/-1098)** |
 | After isolation: `codeden/fork-isolation` with `b055c888` merged (2026-12-14) | 109 (+10203) | **153 (+1847/-961)** |
 | Against upstream **v0.13.3**: `codeden/sync-upstream-0.13.3` (2026-12-17) | 102 (+9506) | **145 (+1411/-886)** |
-| Against upstream **v0.13.3**: `codeden/fork-unrestricted-696` (#696 at `f3bb9099`, 2026-12-18) | 104 (+9821) | **157 (+1658/-952)** |
+| Against upstream **v0.13.3**: `codeden/fork-unrestricted-696` (#696 at `f3bb9099`, 2026-12-18) | 104 (+9848) | **157 (+1658/-952)** |
 
 Upstream never touches fork-owned files, so they never conflict. The upstream-owned lines left
 are mostly the carried upstream PRs (rule 5) and the Gitea seams in "What can't shrink" below.
@@ -620,7 +629,7 @@ git merge-tree --write-tree --name-only fork/main v<next>                    # c
 | `packages/contracts/src/api.ts` | +59/-1 → +34/-1 (v0.13.3: +10/-2) | 37 | Gitea, Clone folder, New folder hardening |
 | `packages/contracts/src/settings.ts` | +11 | 29 | Clone folder |
 | `apps/server/src/services/factory/*` wording | 1–16 lines each | 11–47 | Gitea |
-| `apps/server/src/db/rows.ts` | +11/-2 | 24 | Gitea |
+| `apps/server/src/db/rows.ts` | +11/-2 (#696 adds +14/-2) | 24 | Gitea, Unrestricted |
 | `apps/server/src/services/factory/github-port.ts` | +72/-160 | 17 | Gitea |
 | `apps/web/src/routes/project.tsx` | +12/-3 | 17 | Gitea |
 | `apps/web/src/components/shell/app-shell.tsx` | +84/-80 → 0 | 12 | Run in terminal |

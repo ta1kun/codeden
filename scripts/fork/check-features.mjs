@@ -77,6 +77,10 @@ export const FEATURES = [
       ["apps/server/src/services/sessions/permissions.ts", "export function unrestrictedRefused("],
       ["apps/server/src/services/sessions/launcher.ts", "autonomy: allowedLevel(session.autonomy"],
       [
+        "apps/server/src/services/sessions/reconfigure.ts",
+        "allowedLevel(session.autonomy, session)",
+      ],
+      [
         "apps/server/src/services/sessions/session-service.ts",
         'req.autonomy === "unrestricted" && unrestrictedRefused(session)',
       ],
@@ -84,6 +88,19 @@ export const FEATURES = [
         "packages/providers/src/claude/permissions.ts",
         "if (skips && !asksAtEveryLevel(risk)) return { ask: false };",
       ],
+      [
+        "packages/providers/src/codex/policy.ts",
+        'if (autonomy === "unrestricted") return !asksAtEveryLevel(risk);',
+      ],
+      [
+        "packages/providers/src/opencode/policy.ts",
+        'this.autonomy === "unrestricted" && !asksAtEveryLevel(risk)',
+      ],
+      [
+        "packages/providers/src/acp/policy.ts",
+        'this.autonomy === "unrestricted" && !asksAtEveryLevel(risk)',
+      ],
+      ["packages/providers/src/policy/targets.ts", "...outsideGuards(target, ctx)"],
       [
         "apps/web/src/components/thread/unrestricted-confirm.tsx",
         "export function useUnrestrictedConfirm(",
