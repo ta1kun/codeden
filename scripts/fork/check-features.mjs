@@ -126,6 +126,41 @@ export const FEATURES = [
       ["apps/web/src/components/settings/sections-core.tsx", "<CloneFolderSettingsSection />"],
     ],
   },
+  {
+    name: "Agents may run Unrestricted per project",
+    anchors: [
+      ["packages/contracts/src/settings.ts", "agentsUnrestrictedProjects: z.array("],
+      [
+        "apps/server/src/services/sessions/permissions.ts",
+        "agentsUnrestricted.includes(s.projectId)",
+      ],
+      [
+        "apps/server/src/services/sessions/session-service.ts",
+        "settings.autonomy.agentsUnrestrictedProjects,",
+      ],
+      ["apps/server/src/services/sessions/session-service.ts", "async lowerUnrestricted("],
+      [
+        "apps/server/src/services/sessions/reconfigure.ts",
+        "allowedLevel(session.autonomy, session, agentsUnrestricted)",
+      ],
+      ["apps/server/src/services/sessions/launcher.ts", "this.deps.agentsUnrestricted?.()"],
+      [
+        "apps/server/src/services/container.ts",
+        "agentsUnrestricted: () => opts.settings.get().autonomy.agentsUnrestrictedProjects",
+      ],
+      ["apps/server/src/routes/api.ts", ".lowerUnrestricted(turnedOff)"],
+      ["apps/server/src/mcp/tools/orchestrator/projects.ts", "patch.autonomy === null &&"],
+      [
+        "apps/web/src/components/project/agents-unrestricted.tsx",
+        "export function AgentsUnrestrictedRow(",
+      ],
+      [
+        "apps/web/src/components/project/project-settings.tsx",
+        "<AgentsUnrestrictedRow project={project} />",
+      ],
+      ["docs/security.md", "**Letting agents run Unrestricted in one project.**"],
+    ],
+  },
 ];
 
 /** Every feature with the anchors it is missing under `root` (empty when it is intact). */

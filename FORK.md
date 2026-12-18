@@ -101,7 +101,7 @@ Then in the same PR:
 
 - Update this file and the checker: paths, anchors, SHAs and the footprint numbers. Regenerate
   them with the commands under "Footprint audit".
-- If upstream merged a PR the fork carries (none is carried since v0.13.4), drop its section and
+- If upstream merged a PR the fork carries (see "Carried upstream PRs"), drop its section and
   its checker entry. Also delete its `changes/` fragment, because upstream's release already
   lists it. The fork merged the PR branch and upstream released a squash, so git keeps the fork's copy.
   Leftovers right now are `changes/` fragments of upstream PRs released in 0.7.16–0.7.20:
@@ -163,8 +163,10 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
 ### Carried upstream PRs
 
 Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feature section below.
-**None since v0.13.4.** List the next one here as `| Fork feature | Upstream PR | Fork merge it
-came in |`.
+
+| Fork feature | Upstream PR | Fork merge it came in |
+|---|---|---|
+| [Agents may run Unrestricted per project](#agents-may-run-unrestricted-per-project) | from `ta1kun:codeden/agents-unrestricted-switch` at `db4e9acd` (upstream PR opened after this fork PR's CI) | the carry PR's merge commit (fill in at the next sync) |
 
 ### Carried upstream PRs that upstream now ships
 
@@ -516,6 +518,64 @@ Built fork-owned from the start (`clone-folder.ts`, `clone-into.tsx`, `settings/
 `clone-folder.test.ts` and `changes/clone-folder.md`), with one-line hooks in upstream files. The
 isolation PR changed none of its lines; it only took the Gitea lines out of the files they share.
 
+### Agents may run Unrestricted per project
+
+A carried upstream PR (rule 5: byte-identical to the upstream branch, not isolated). Since v0.13.4
+(#696) every session an agent starts runs at Full at most. A project's **Settings** tab now has
+**Agents may run Unrestricted in this project**, off by default, with a destructive confirmation
+before it turns on. While it is on, the sessions the factory, the project's PM, the orchestrator
+and automations start there, accepted triage decisions, and forks or hand-offs of their work get
+the project's level, Unrestricted included. What every level asks about (CodeDen's own home and
+credentials, the agent CLIs' logins, agents' own allow-lists) still asks; the orchestrator and PMs
+stay read-only; automation definitions still refuse `unrestricted`. Turning it off moves the
+project's open agent sessions back to Full at once. No database migration: the list lives in
+`settings.json`.
+
+- **Branch:** `codeden/agents-unrestricted-switch` (`db4e9acd`, on upstream v0.13.4), merged as-is
+  by the carry PR `codeden/fork-carry-agents-unrestricted`. Drop this section, its checker entry
+  and `changes/agents-unrestricted-switch.md` once upstream ships it.
+- **Key files:**
+  - Contracts: `autonomy.agentsUnrestrictedProjects` in `packages/contracts/src/settings.ts`.
+  - Server: `unrestrictedRefused` / `allowedLevel` (`agentsUnrestricted.includes(s.projectId)`) in
+    `services/sessions/permissions.ts`; the list passed at creation and `PATCH`
+    (`session-service.ts`), in `updateSession` / `applyPendingConfig` (`reconfigure.ts`) and at
+    launch (`launcher.ts`, the `agentsUnrestricted` dep wired in `services/container.ts`);
+    `SessionService.lowerUnrestricted`, called from `PATCH /api/settings` in `routes/api.ts`;
+    `update_project` refusing `autonomy: null` on an Unrestricted Settings default
+    (`mcp/tools/orchestrator/projects.ts`).
+  - Web: `AgentsUnrestrictedRow` in `components/project/agents-unrestricted.tsx`, mounted in
+    `project-settings.tsx`; `levelFor` in `lib/project-permissions.ts` follows the switch.
+  - Docs: `docs/security.md` (Permissions) and `docs/DESIGN.md` §11.2.
+- **Tests:** `apps/server/test/unrestricted-sessions.test.ts` (switch off and on, project A and B,
+  PATCH, automation runs, forks, triage, launch options and the credential guard, `update_project`,
+  turning it off) and the round-trip in `packages/contracts/test/settings.test.ts`.
+- **Check by hand:** set a project's **Permissions** to Unrestricted. Turn the switch on: the
+  confirmation appears, and only **Let agents run Unrestricted** turns it on. Ask the project's PM
+  to start a session: its Permissions picker shows Unrestricted. Turn the switch off: that session
+  shows Full.
+
+**Footprint** (upstream-owned files, against v0.13.4; upstream commits in the last 60 days):
+22 files, +495/-89, of which the tests are +273/-52 and the new `agents-unrestricted.tsx` +66.
+
+| Upstream file | Lines | Upstream commits, 60 days |
+|---|---|---|
+| `apps/server/src/services/sessions/session-service.ts` | +40/-5 | 58 **hot** |
+| `apps/server/src/services/sessions/permissions.ts` | +28/-10 | 3 |
+| `apps/server/src/services/sessions/launcher.ts` | +14/-3 | 33 **hot** |
+| `apps/server/src/routes/api.ts` | +12/-0 | 36 **hot** |
+| `packages/contracts/src/settings.ts` | +10/-0 | 33 **hot** |
+| `apps/web/src/components/project/sessions-keeping-level.tsx` | +9/-2 | 1 |
+| `apps/web/src/lib/project-permissions.ts` | +9/-6 | 3 |
+| `apps/server/src/services/sessions/reconfigure.ts` | +7/-3 | 6 |
+| `apps/server/src/mcp/tools/orchestrator/projects.ts` | +6/-0 | 8 |
+| `apps/server/src/mcp/prompt.ts` (shared with Gitea) | +5/-3 | 12 **hot** |
+| `docs/security.md` | +4/-2 | 60 **hot** |
+| `docs/DESIGN.md` | +2/-1 | 264 **hot** |
+| `apps/web/src/components/project/project-settings.tsx` | +2/-0 | 7 |
+| `apps/server/src/services/container.ts` (shared with Gitea, Clone folder) | +1/-0 | 72 **hot** |
+| `apps/server/src/services/automations/approval.ts` | +1/-1 | 2 |
+| `apps/web/src/components/thread/unrestricted-confirm.tsx` | +1/-1 | 1 |
+
 **Footprint:** 9 upstream files, +60/-5 of Clone folder's own lines, the same before and after.
 Whole-file totals of the shared ones are in the Gitea table.
 
@@ -599,7 +659,8 @@ unit of effort (S = small, M = medium).
 feature, each revertable on its own). Items 4, 12 and 14 are still open, for the reasons given
 under each. Carried upstream PRs are left alone (rule 5): their footprint disappears when
 upstream merges them, so the isolation that pays off is asking upstream to merge them. Upstream
-shipped #668, #728, #739 and #740 in v0.13.3 and #696 in v0.13.4, so none is carried now. The
+shipped #668, #728, #739 and #740 in v0.13.3 and #696 in v0.13.4; the one carried now is listed
+under "Carried upstream PRs". The
 "Done" figures below are each feature's own lines, measured before Clone folder (fork #21)
 merged. Clone folder was built with fork-owned files from the start and has no plan item.
 
