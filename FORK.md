@@ -166,7 +166,7 @@ Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feat
 
 | Fork feature | Upstream PR | Fork merge it came in |
 |---|---|---|
-| [Agents may run Unrestricted per project](#agents-may-run-unrestricted-per-project) | from `ta1kun:codeden/agents-unrestricted-switch` at `db4e9acd` (upstream PR opened after this fork PR's CI) | the carry PR's merge commit (fill in at the next sync) |
+| [Agents may run Unrestricted per project](#agents-may-run-unrestricted-per-project) | #766 (issue #765), from `ta1kun:codeden/agents-unrestricted-switch` at `db4e9acd` | fork #28's merge commit (fill in at the next sync) |
 
 ### Carried upstream PRs that upstream now ships
 
@@ -531,9 +531,10 @@ stay read-only; automation definitions still refuse `unrestricted`. Turning it o
 project's open agent sessions back to Full at once. No database migration: the list lives in
 `settings.json`.
 
-- **Branch:** `codeden/agents-unrestricted-switch` (`db4e9acd`, on upstream v0.13.4), merged as-is
-  by the carry PR `codeden/fork-carry-agents-unrestricted`. Drop this section, its checker entry
-  and `changes/agents-unrestricted-switch.md` once upstream ships it.
+- **Branch:** `codeden/agents-unrestricted-switch` (`db4e9acd`, on upstream v0.13.4), upstream PR
+  #766 (issue #765), merged as-is by fork #28 (`codeden/fork-carry-agents-unrestricted`). Drop
+  this section, its checker entry and `changes/agents-unrestricted-switch.md` once upstream ships
+  it. If #766 changes in review, merge the updated branch into the fork again.
 - **Key files:**
   - Contracts: `autonomy.agentsUnrestrictedProjects` in `packages/contracts/src/settings.ts`.
   - Server: `unrestrictedRefused` / `allowedLevel` (`agentsUnrestricted.includes(s.projectId)`) in
