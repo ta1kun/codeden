@@ -167,6 +167,7 @@ Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feat
 | Fork feature | Upstream PR | Fork merge it came in |
 |---|---|---|
 | [Agents may run Unrestricted per project](#agents-may-run-unrestricted-per-project) | #766 (issue #765), from `ta1kun:codeden/agents-unrestricted-switch` at `db4e9acd` | fork #28's merge commit (fill in at the next sync) |
+| [Inline scripts don't ask about CodeDen's home](#inline-scripts-dont-ask-about-codedens-home) | #764 (issue #763), from `ta1kun:codeden/upstream-inline-script-false-positives` at `2a03721c` | fork #27 `94540e05` (first commit), then this PR's merge commit (fill in at the next sync) |
 
 ### Carried upstream PRs that upstream now ships
 
@@ -591,6 +592,44 @@ Whole-file totals of the shared ones are in the Gitea table.
 | `apps/server/src/services/container.ts` (shared with Gitea) | +2/-0 | +2/-0 | 64 **hot** |
 | `apps/web/src/components/settings/sections-core.tsx` | +2/-0 | +2/-0 | 27 **hot** |
 | `docs/getting-started.md` | +1/-1 | +1/-1 | 30 **hot** |
+
+### Inline scripts don't ask about CodeDen's home
+
+A carried upstream PR (rule 5: byte-identical to the upstream branch, not isolated). An inline
+script (`python3 - <<'EOF'`, `python3 -c`, `node -e`) that only edits files in its worktree asked
+at every level, Unrestricted included, when its text held a comment's opening (`'/** text'`, read
+as a wildcard from the root, so reaching CodeDen's home) or a `../` import path (beside the
+worktree, inside CodeDen's home). A comment's opening is now one file, unless the code may expand a
+wildcard (a glob call, a shell it runs, backticks outside Python); a plain `../x` that the script
+only rewrites as text and that stays in `<home>/wt/<project>` is read without the home rule.
+CodeDen's credentials, other projects, other worktrees the code opens and real wildcards still ask
+at every level.
+
+- **Branch:** `codeden/upstream-inline-script-false-positives` (`2a03721c`, on upstream v0.13.4),
+  upstream PR #764 (issue #763). Fork #27 merged its first commit (`5909f833`) from
+  `codeden/classifier-inline-script-false-positives`; fork #29 merged the branch as-is, with the
+  fragment's rename, the Python backticks fix and `os.posix_spawn` in `RUNS`. Drop this section, its checker entry and
+  `changes/763-inline-script-false-positives.md` once upstream ships it. If #764 changes in review,
+  merge the updated branch into the fork again.
+- **Key files:** `inlineCodePaths`, `expandsWildcards` and `inlineCodeFiles` in
+  `packages/providers/src/policy/inline-code.ts`; `besideWorktree` in `policy/codeden-home.ts`;
+  their use in `policy/risk.ts` (the inline-code loop of `classifySimple`).
+- **Tests:** `packages/providers/test/risk-code-reads.test.ts`, "literals a script edits as text"
+  (what no longer asks, and what still asks at Auto, Full and Unrestricted) and "inlineCodePaths".
+- **Check by hand:** in an Unrestricted session, have the agent run a `python3 - <<'EOF'` script
+  that `replace`s a JSDoc comment holding Markdown backticks in a worktree file: it runs without an
+  approval. `python3 -c "print(open('<home>/install-token').read())"` still asks.
+
+**Footprint** (upstream-owned files, against v0.13.4; upstream commits in the last 60 days):
+5 files, +135/-10, of which the test is +58.
+
+| Upstream file | Lines | Upstream commits, 60 days |
+|---|---|---|
+| `packages/providers/test/risk-code-reads.test.ts` | +58/-0 | 1 |
+| `packages/providers/src/policy/inline-code.ts` | +42/-7 | 2 |
+| `packages/providers/src/policy/codeden-home.ts` | +21/-0 | 8 |
+| `packages/providers/src/policy/risk.ts` | +9/-3 | 34 **hot** |
+| `changes/763-inline-script-false-positives.md` | +5/-0 | new |
 
 ## Footprint audit
 
