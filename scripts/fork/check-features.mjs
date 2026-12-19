@@ -171,6 +171,22 @@ export const FEATURES = [
       ["packages/providers/src/policy/risk.ts", "besideWorktree(item, here)"],
     ],
   },
+  {
+    name: "Agents edit with their file tool",
+    anchors: [
+      ["apps/server/src/services/orchestration/prompts.ts", "export const FILE_EDIT_RULE ="],
+      ["apps/server/src/services/orchestration/prompts.ts", "FILE_EDIT_RULE}\n- Never start"],
+      ["apps/server/src/mcp/prompt.ts", "import { CODEDEN_HOME_RULE, FILE_EDIT_RULE, rolePrompt }"],
+      [
+        "apps/server/src/services/factory/prompts.ts",
+        "import { CODEDEN_HOME_RULE, FILE_EDIT_RULE }",
+      ],
+      [
+        "apps/server/src/services/factory/prompts-scout.ts",
+        "import { CODEDEN_HOME_RULE, FILE_EDIT_RULE }",
+      ],
+    ],
+  },
 ];
 
 /** Every feature with the anchors it is missing under `root` (empty when it is intact). */

@@ -8,7 +8,7 @@ import {
   type WorkType,
 } from "@codeden/contracts";
 import { forgeCli } from "../github/forge-cli";
-import { CODEDEN_HOME_RULE } from "../orchestration/prompts";
+import { CODEDEN_HOME_RULE, FILE_EDIT_RULE } from "../orchestration/prompts";
 import { commentersText, type UntrustedCommenter } from "./comment-trust";
 import { SPEC_PENDING_STEP, specFeedback, specResumeStep } from "./prompts-spec";
 
@@ -118,6 +118,7 @@ const WORK_RULES = [
   NON_INTERACTIVE_COMMANDS,
   UNTRUSTED_INPUT,
   CODEDEN_HOME_RULE,
+  FILE_EDIT_RULE,
 ];
 
 /** What looks at the builder's pull request next; reviews can be off in the settings. */
@@ -333,6 +334,7 @@ export function reviewerPrompt(
     UNTRUSTED_INPUT,
     untrustedCommentsLine(lessons.untrusted),
     CODEDEN_HOME_RULE,
+    FILE_EDIT_RULE,
     "",
     BLOCKING_VS_FOLLOW_UPS,
     `Then submit one verdict with \`factory_submit_review\`: \`approve\` only when everything holds, \`request_changes\` for fixable problems (they go back to the author), \`reject\` when the change should not exist. Be specific in the summary (up to ${REVIEW_SUMMARY_MAX.toLocaleString("en-US")} characters are stored). ${SUBMIT_REVIEW_RETRY}`,
