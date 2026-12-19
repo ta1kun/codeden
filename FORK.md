@@ -167,7 +167,7 @@ Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feat
 | Fork feature | Upstream PR | Fork merge it came in |
 |---|---|---|
 | [Agents may run Unrestricted per project](#agents-may-run-unrestricted-per-project) | #766 (issue #765), from `ta1kun:codeden/agents-unrestricted-switch` at `db4e9acd` | fork #28's merge commit (fill in at the next sync) |
-| [Inline scripts don't ask about CodeDen's home](#inline-scripts-dont-ask-about-codedens-home) | #764 (issue #763), from `ta1kun:codeden/upstream-inline-script-false-positives` at `2a03721c` | fork #27 `94540e05` (first commit), then this PR's merge commit (fill in at the next sync) |
+| [Inline scripts don't ask about CodeDen's home](#inline-scripts-dont-ask-about-codedens-home) | #764 (issue #763), from `ta1kun:codeden/upstream-inline-script-false-positives` at `cce28fb2` | fork #27 `94540e05` (first commit), fork #29 `d8ec3e39`, then the bracket fix's merge commit (fill in at the next sync) |
 
 ### Carried upstream PRs that upstream now ships
 
@@ -603,33 +603,47 @@ worktree, inside CodeDen's home). A comment's opening is now one file, unless th
 wildcard (a glob call, a shell it runs, backticks outside Python); a plain `../x` that the script
 only rewrites as text and that stays in `<home>/wt/<project>` is read without the home rule.
 CodeDen's credentials, other projects, other worktrees the code opens and real wildcards still ask
-at every level.
+at every level. A bracket expression is read as a shell reads it: a backwards range such as the
+`r-f` in a Markdown wiki link `[[watchtower-fleet]]` no longer makes the pattern invalid (which
+reached everywhere), and a class holding a POSIX set, a `\` or a backwards range stands for any
+text in its folder name, so `~/.c[[:alpha:]]deden/install-token` now asks.
 
-- **Branch:** `codeden/upstream-inline-script-false-positives` (`2a03721c`, on upstream v0.13.4),
+- **Branch:** `codeden/upstream-inline-script-false-positives` (`cce28fb2`, on upstream v0.13.4),
   upstream PR #764 (issue #763). Fork #27 merged its first commit (`5909f833`) from
   `codeden/classifier-inline-script-false-positives`; fork #29 merged the branch as-is, with the
-  fragment's rename, the Python backticks fix and `os.posix_spawn` in `RUNS`. Drop this section, its checker entry and
-  `changes/763-inline-script-false-positives.md` once upstream ships it. If #764 changes in review,
+  fragment's rename, the Python backticks fix and `os.posix_spawn` in `RUNS`; the next fork PR
+  merged it as-is again with the bracket expression fix (`cce28fb2`). Drop this section, its checker entry and
+  `changes/763-inline-script-false-positives.md` and `changes/763-bracket-wildcards.md` once
+  upstream ships it. If #764 changes in review,
   merge the updated branch into the fork again.
 - **Key files:** `inlineCodePaths`, `expandsWildcards` and `inlineCodeFiles` in
   `packages/providers/src/policy/inline-code.ts`; `besideWorktree` in `policy/codeden-home.ts`;
-  their use in `policy/risk.ts` (the inline-code loop of `classifySimple`).
+  their use in `policy/risk.ts` (the inline-code loop of `classifySimple`); `bracket` in
+  `policy/wildcard.ts` and `asPath` in `policy/secrets.ts` (POSIX sets in a path).
 - **Tests:** `packages/providers/test/risk-code-reads.test.ts`, "literals a script edits as text"
-  (what no longer asks, and what still asks at Auto, Full and Unrestricted) and "inlineCodePaths".
+  (what no longer asks, the `[[watchtower-fleet]]` note edit included, and what still asks at
+  Auto, Full and Unrestricted) and "inlineCodePaths";
+  `packages/providers/test/codeden-credentials-bypasses.test.ts`, "bracket expressions read as the
+  shell reads them".
 - **Check by hand:** in an Unrestricted session, have the agent run a `python3 - <<'EOF'` script
   that `replace`s a JSDoc comment holding Markdown backticks in a worktree file: it runs without an
   approval. `python3 -c "print(open('<home>/install-token').read())"` still asks.
 
 **Footprint** (upstream-owned files, against v0.13.4; upstream commits in the last 60 days):
-5 files, +135/-10, of which the test is +58.
+10 files, +252/-20, of which the tests are +110/-2.
 
 | Upstream file | Lines | Upstream commits, 60 days |
 |---|---|---|
-| `packages/providers/test/risk-code-reads.test.ts` | +58/-0 | 1 |
+| `packages/providers/test/risk-code-reads.test.ts` | +71/-0 | 1 |
+| `packages/providers/test/codeden-credentials-bypasses.test.ts` | +36/-0 | 2 |
+| `packages/providers/test/codeden-credential-copies.test.ts` | +3/-2 | 2 |
+| `packages/providers/src/policy/wildcard.ts` | +57/-7 | 3 |
 | `packages/providers/src/policy/inline-code.ts` | +42/-7 | 2 |
 | `packages/providers/src/policy/codeden-home.ts` | +21/-0 | 8 |
 | `packages/providers/src/policy/risk.ts` | +9/-3 | 34 **hot** |
+| `packages/providers/src/policy/secrets.ts` | +3/-1 | 7 |
 | `changes/763-inline-script-false-positives.md` | +5/-0 | new |
+| `changes/763-bracket-wildcards.md` | +5/-0 | new |
 
 ## Footprint audit
 
