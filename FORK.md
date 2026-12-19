@@ -168,6 +168,7 @@ Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feat
 |---|---|---|
 | [Agents may run Unrestricted per project](#agents-may-run-unrestricted-per-project) | #766 (issue #765), from `ta1kun:codeden/agents-unrestricted-switch` at `db4e9acd` | fork #28's merge commit (fill in at the next sync) |
 | [Inline scripts don't ask about CodeDen's home](#inline-scripts-dont-ask-about-codedens-home) | #764 (issue #763), from `ta1kun:codeden/upstream-inline-script-false-positives` at `cce28fb2` | fork #27 `94540e05` (first commit), fork #29 `d8ec3e39`, then the bracket fix's merge commit (fill in at the next sync) |
+| [Agents edit with their file tool](#agents-edit-with-their-file-tool) | #775 (issue #774), from `ta1kun:codeden/built-in-agent-rule-edit-with-d0c5` at `8772daf3` | this PR's merge commit (fill in at the next sync) |
 
 ### Carried upstream PRs that upstream now ships
 
@@ -644,6 +645,42 @@ text in its folder name, so `~/.c[[:alpha:]]deden/install-token` now asks.
 | `packages/providers/src/policy/secrets.ts` | +3/-1 | 7 |
 | `changes/763-inline-script-false-positives.md` | +5/-0 | new |
 | `changes/763-bracket-wildcards.md` | +5/-0 | new |
+
+### Agents edit with their file tool
+
+A carried upstream PR (rule 5: byte-identical to the upstream branch, not isolated). Inline edit
+scripts (`python3 - <<EOF`, `sed -i`, `perl -pi`) and shell writes to variable paths (`cd $var`,
+`> $f`) made the risk classifier ask, writes to variable paths at every level, Unrestricted
+included: on 34,080 real agent commands, about 200 asks from inline edit scripts and about 230 from
+variable paths. Loosening the classifier further opened bypasses, so CodeDen's own prompts now carry
+`FILE_EDIT_RULE` beside `CODEDEN_HOME_RULE` wherever that rule goes (agent sessions, PM and
+orchestrator, factory builders, reviewers, scout and area reviewers): edit with the file-editing
+tool, the project's formatters and generators are fine, and write literal paths in shell commands
+that write, move or delete files. Worded as a condition ("When you change files") so it fits the
+read-only roles, and provider-neutral. A fresh install gets it without editing any CLAUDE.md.
+
+- **Branch:** `codeden/built-in-agent-rule-edit-with-d0c5` (`8772daf3`, on upstream v0.13.4),
+  upstream PR #775 (issue #774), merged as-is by `codeden/fork-carry-agent-edit-rule`. Drop this
+  section, its checker entry and `changes/774-agent-edit-rule.md` once upstream ships it. If #775
+  changes in review, merge the updated branch into the fork again.
+- **Key files:** `FILE_EDIT_RULE` in `apps/server/src/services/orchestration/prompts.ts` (and its
+  `SHARED` section); `agentPrompt` in `apps/server/src/mcp/prompt.ts`; `WORK_RULES` and the
+  reviewer prompt in `services/factory/prompts.ts`; the plan round and area reviewer prompts in
+  `services/factory/prompts-scout.ts`.
+- **Tests:** none (prompt wording isn't tested). The checker anchors the constant and its uses.
+- **Check by hand:** ask a new agent session to quote its "How to work" rules: "When you change
+  files, use your file-editing tool" follows the CodeDen home rule.
+
+**Footprint** (upstream-owned files, against v0.13.4; upstream commits in the last 60 days):
+5 files, +23/-3.
+
+| Upstream file | Lines | Upstream commits, 60 days |
+|---|---|---|
+| `apps/server/src/services/orchestration/prompts.ts` | +10/-0 | 10 **hot** |
+| `apps/server/src/services/factory/prompts.ts` (shared with Gitea) | +3/-1 | 26 **hot** |
+| `apps/server/src/services/factory/prompts-scout.ts` | +3/-1 | 7 |
+| `apps/server/src/mcp/prompt.ts` (shared with Gitea, Unrestricted per project) | +2/-1 | 12 **hot** |
+| `changes/774-agent-edit-rule.md` | +5/-0 | new |
 
 ## Footprint audit
 
