@@ -187,6 +187,22 @@ export const FEATURES = [
       ],
     ],
   },
+  {
+    name: "Esc stops the running turn",
+    anchors: [
+      ["apps/web/src/lib/shortcuts.ts", '{ id: "stopEsc", combo: "escape"'],
+      ["apps/web/src/lib/shortcuts.ts", 'if (part === "escape") return "Esc";'],
+      ["apps/web/src/components/composer/composer.tsx", 'const combo = shortcut("stopEsc").combo;'],
+      [
+        "apps/web/src/components/thread/thread-header.tsx",
+        'formatCombo(shortcut("stopEsc").combo)',
+      ],
+      [
+        "apps/web/src/components/factory-view/scene/use-hover.ts",
+        'document.addEventListener("keydown", onKey);',
+      ],
+    ],
+  },
 ];
 
 /** Every feature with the anchors it is missing under `root` (empty when it is intact). */
