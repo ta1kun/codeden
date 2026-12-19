@@ -161,6 +161,16 @@ export const FEATURES = [
       ["docs/security.md", "**Letting agents run Unrestricted in one project.**"],
     ],
   },
+  {
+    name: "Inline scripts don't ask about CodeDen's home",
+    anchors: [
+      ["packages/providers/src/policy/inline-code.ts", "const COMMENT = /^\\/?\\*+\\s/;"],
+      ["packages/providers/src/policy/inline-code.ts", 'interpreter(bin) !== "python"'],
+      ["packages/providers/src/policy/inline-code.ts", "export function inlineCodeFiles("],
+      ["packages/providers/src/policy/codeden-home.ts", "export function besideWorktree("],
+      ["packages/providers/src/policy/risk.ts", "besideWorktree(item, here)"],
+    ],
+  },
 ];
 
 /** Every feature with the anchors it is missing under `root` (empty when it is intact). */
