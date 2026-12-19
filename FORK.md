@@ -356,6 +356,8 @@ Others (under 10 commits): `factory/github-port-revert.ts` +8/-11,
 A **Context N%** chip in every chat's header shows how full the model's context is. Clicking it
 opens the figures and **Compact now**.
 
+Sent upstream as leonvanzyl/codeden#778; drop this section and its files when that merges.
+
 | Fork PR | What | Merge commit |
 |---|---|---|
 | #8 | Chip in the header, shared helper | `e0a5f97fa97ebebb55b6f3c72a8646cf6efec6ad` |
