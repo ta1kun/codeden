@@ -168,7 +168,8 @@ Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feat
 |---|---|---|
 | [Agents may run Unrestricted per project](#agents-may-run-unrestricted-per-project) | #766 (issue #765), from `ta1kun:codeden/agents-unrestricted-switch` at `db4e9acd` | fork #28's merge commit (fill in at the next sync) |
 | [Inline scripts don't ask about CodeDen's home](#inline-scripts-dont-ask-about-codedens-home) | #764 (issue #763), from `ta1kun:codeden/upstream-inline-script-false-positives` at `cce28fb2` | fork #27 `94540e05` (first commit), fork #29 `d8ec3e39`, then the bracket fix's merge commit (fill in at the next sync) |
-| [Agents edit with their file tool](#agents-edit-with-their-file-tool) | #775 (issue #774), from `ta1kun:codeden/built-in-agent-rule-edit-with-d0c5` at `8772daf3` | this PR's merge commit (fill in at the next sync) |
+| [Agents edit with their file tool](#agents-edit-with-their-file-tool) | #775 (issue #774), from `ta1kun:codeden/built-in-agent-rule-edit-with-d0c5` at `8772daf3` | fork #31 `7726f39b2f703f93bfc916f2f3f0482bb866ec48` |
+| [Esc stops the running turn](#esc-stops-the-running-turn) | #779 (issue #777), from `ta1kun:codeden/esc-stops-the-running-turn-bdb7` at `cc4a4d43` | this PR's merge commit (fill in at the next sync) |
 
 ### Carried upstream PRs that upstream now ships
 
@@ -683,6 +684,44 @@ read-only roles, and provider-neutral. A fresh install gets it without editing a
 | `apps/server/src/services/factory/prompts-scout.ts` | +3/-1 | 7 |
 | `apps/server/src/mcp/prompt.ts` (shared with Gitea, Unrestricted per project) | +2/-1 | 12 **hot** |
 | `changes/774-agent-edit-rule.md` | +5/-0 | new |
+
+### Esc stops the running turn
+
+A carried upstream PR (rule 5: byte-identical to the upstream branch, not isolated). Esc does what
+the Stop button does in a session, the PM chat and the orchestrator chat: from the composer once its
+`@` / `/` suggestions are closed, and from anywhere outside a text field, editor or terminal when no
+dialog, menu, popover, palette or image viewer is open. Ctrl/⌘+. is unchanged. One `window` keydown
+listener in `Composer` skips keys already marked handled (Radix layers dismiss in a `document`
+capture listener with `preventDefault`; the composer's suggestions too), auto-repeat and IME input,
+so one press never closes a layer and stops a turn. The factory scene's hover card now takes Esc
+first (on `document`, with `preventDefault`).
+
+- **Branch:** `codeden/esc-stops-the-running-turn-bdb7` (`cc4a4d43`, on upstream v0.13.4),
+  upstream PR #779 (issue #777), merged as-is by `codeden/fork-carry-esc-stops-turn`; the only
+  conflict was the shortcuts table in `docs/workbench.md`, next to the Alt+Enter row (both kept).
+  Drop this section, its checker entry and `changes/777-esc-stops-turn.md` once upstream ships it.
+  If #779 changes in review, merge the updated branch into the fork again.
+- **Key files:** the `stopEsc` entry and `formatCombo`'s "Esc" in `apps/web/src/lib/shortcuts.ts`;
+  the Esc listener and the suggestions' Esc in `apps/web/src/components/composer/composer.tsx`; the
+  Stop tooltip in `apps/web/src/components/thread/thread-header.tsx`; `useHover` in
+  `apps/web/src/components/factory-view/scene/use-hover.ts`.
+- **Tests:** none (a keyboard shortcut, AGENTS.md keeps those out of unit tests). The checker
+  anchors the registry entry, the listener, the tooltip and the hover card's listener.
+- **Check by hand:** in a running session, Esc in the composer stops the turn; with **Shift+?**
+  open, Esc only closes the dialog; with `/` suggestions open, Esc only closes them; with focus on
+  the page (not a text field), Esc stops the turn.
+
+**Footprint** (upstream-owned files, against v0.13.4; upstream commits in the last 60 days):
+6 files, +61/-13.
+
+| Upstream file | Lines | Upstream commits, 60 days |
+|---|---|---|
+| `apps/web/src/components/composer/composer.tsx` (shared with Alt+Enter) | +37/-7 | 16 **hot** |
+| `apps/web/src/components/factory-view/scene/use-hover.ts` | +9/-4 | 2 |
+| `apps/web/src/components/thread/thread-header.tsx` (shared with Context meter chip) | +5/-1 | 21 **hot** |
+| `apps/web/src/lib/shortcuts.ts` (shared with Alt+Enter) | +4/-0 | 6 |
+| `docs/workbench.md` (shared with Alt+Enter) | +1/-1 | 34 **hot** |
+| `changes/777-esc-stops-turn.md` | +5/-0 | new |
 
 ## Footprint audit
 
