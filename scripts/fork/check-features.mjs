@@ -203,6 +203,25 @@ export const FEATURES = [
       ],
     ],
   },
+  {
+    name: "Clean agent sessions",
+    anchors: [
+      ["packages/providers/src/claude/clean.ts", "disableAllHooks: true"],
+      [
+        "packages/providers/src/claude/adapter.ts",
+        "await cleanSettings(resolveSettings, opts.cwd)",
+      ],
+      ["packages/providers/src/claude/session.ts", "cleanSettings: this.config.cleanSettings"],
+      ["packages/providers/src/claude/options.ts", "...input.cleanSettings"],
+      ["packages/contracts/src/settings.ts", "cleanSessions: z.record(z.string(), z.boolean())"],
+      ["apps/server/src/services/sessions/launcher.ts", "{ cleanSession: true }"],
+      ["apps/server/src/services/container.ts", "opts.settings.get().cleanSessions"],
+      [
+        "apps/web/src/components/project/project-settings.tsx",
+        "<ProjectCleanSessionsRow project={project} />",
+      ],
+    ],
+  },
 ];
 
 /** Every feature with the anchors it is missing under `root` (empty when it is intact). */
