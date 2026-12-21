@@ -171,6 +171,7 @@ Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feat
 | [Agents edit with their file tool](#agents-edit-with-their-file-tool) | #775 (issue #774), from `ta1kun:codeden/built-in-agent-rule-edit-with-d0c5` at `8772daf3` | fork #31 `7726f39b2f703f93bfc916f2f3f0482bb866ec48` |
 | [Esc stops the running turn](#esc-stops-the-running-turn) | #779 (issue #777), from `ta1kun:codeden/esc-stops-the-running-turn-bdb7` at `cc4a4d43` | fork #33 `1316af48` |
 | [Phone notifications](#phone-notifications) | #782 (issue #780), from `ta1kun:codeden/phone-notifications-via-ntfy-when-06fb` at `0496de98` | fork #34 `b9f9eb6c`, Gotify: this PR's merge commit (fill in at the next sync) |
+| [Clean agent sessions](#clean-agent-sessions) | #783 (issue #781), from `ta1kun:codeden/clean-agent-sessions-no-personal-1e62` at `a8b33636` | fork #35 `22447d8e` |
 
 ### Carried upstream PRs that upstream now ships
 
@@ -723,6 +724,52 @@ first (on `document`, with `preventDefault`).
 | `apps/web/src/lib/shortcuts.ts` (shared with Alt+Enter) | +4/-0 | 6 |
 | `docs/workbench.md` (shared with Alt+Enter) | +1/-1 | 34 **hot** |
 | `changes/777-esc-stops-turn.md` | +5/-0 | new |
+
+### Clean agent sessions
+
+A carried upstream PR (rule 5: byte-identical to the upstream branch, not isolated). A project
+switch, off by default, that starts the project's Claude sessions without settings hooks and
+plugins. The launch gets a `--settings` override: `disableAllHooks`, plus `enabledPlugins: false`
+for each plugin the SDK's `resolveSettings` reports, except `@builtin` ones. CLAUDE.md, permission
+rules, user skills and MCP servers still load, and CodeDen's gate (an SDK callback hook and
+`canUseTool`) keeps running. The repository's own hooks are off too: Claude Code can't spare them.
+
+- **Branch:** `codeden/clean-agent-sessions-no-personal-1e62` (`a8b33636`, on upstream v0.13.4),
+  upstream PR #783 (issue #781), merged as-is by `codeden/fork-carry-clean-sessions`. Conflicts:
+  `container.ts`, `launcher.ts` (next to Agents may run Unrestricted per project) and `settings.ts`
+  (next to Clone folder); both sides kept. Drop this section, its checker entry and
+  `changes/781-clean-agent-sessions.md` once upstream ships it. If #783 changes in review, merge the
+  updated branch into the fork again.
+- **Key files:** `packages/providers/src/claude/clean.ts` and its call in `adapter.ts`; `settings`
+  in `packages/providers/src/claude/options.ts`; `cleanSession` in
+  `apps/server/src/services/sessions/launcher.ts`; `Settings.cleanSessions`,
+  `SessionOptions.cleanSession` and `capabilities.cleanSessions` in `packages/contracts/src/`;
+  `apps/web/src/components/settings/clean-sessions.tsx`.
+- **Tests:** `packages/providers/test/claude-clean-session.test.ts`,
+  `packages/contracts/test/clean-sessions.test.ts` and the launcher case in
+  `apps/server/test/mcp-token-reopen.test.ts`.
+- **Check by hand:** turn the switch on in a project's **Settings** tab and start a Claude session:
+  no hook runs show in its turns, and a risky command still asks.
+
+**Footprint** (upstream-owned files, against v0.13.4; upstream commits in the last 60 days):
+14 files, +73/-8, plus 5 new files (+155).
+
+| Upstream file | Lines | Upstream commits, 60 days |
+|---|---|---|
+| `apps/server/src/services/container.ts` (shared) | +1/-0 | 72 **hot** |
+| `apps/server/src/services/sessions/launcher.ts` (shared with Agents may run Unrestricted) | +4/-1 | 33 **hot** |
+| `apps/server/test/mcp-token-reopen.test.ts` | +13/-0 | 1 |
+| `apps/web/src/components/project/project-settings.tsx` | +2/-0 | 7 |
+| `apps/web/src/components/settings/token-saver.tsx` | +4/-4 | 2 |
+| `apps/web/src/lib/api/mock/fixtures/world.ts` | +1/-0 | 24 **hot** |
+| `docs/DESIGN.md` | +1/-0 | 264 **hot** |
+| `docs/getting-started.md` | +7/-0 | 32 **hot** |
+| `docs/security.md` | +1/-0 | 60 **hot** |
+| `packages/contracts/src/provider.ts` | +11/-0 | 25 **hot** |
+| `packages/contracts/src/settings.ts` (shared with Clone folder) | +6/-0 | 33 **hot** |
+| `packages/providers/src/claude/adapter.ts` | +10/-2 | 19 **hot** |
+| `packages/providers/src/claude/options.ts` | +8/-1 | 10 |
+| `packages/providers/src/claude/session.ts` | +4/-0 | 21 **hot** |
 
 ### Phone notifications
 
