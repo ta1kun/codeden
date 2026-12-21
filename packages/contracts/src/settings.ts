@@ -349,6 +349,12 @@ export const Settings = z.object({
       cloneDir: z.string().min(1).nullable().default(null),
     })
     .prefault({}),
+  /**
+   * "Clean agent sessions" by project id: true starts the project's sessions without the user's
+   * hooks and plugins (`SessionOptions.cleanSession`). Absent means off. Applies to sessions
+   * started or resumed after a change.
+   */
+  cleanSessions: z.record(z.string(), z.boolean()).default({}),
   /** Master switch; individual automations are still off by default (§10). */
   automations: z
     .object({

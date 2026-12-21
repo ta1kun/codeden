@@ -302,6 +302,7 @@ export function createServices(opts: ServicesOptions): AppServices {
     sandboxes,
     tokenSaver: () => opts.settings.get().tokenSaver,
     agentsUnrestricted: () => opts.settings.get().autonomy.agentsUnrestrictedProjects,
+    cleanSessions: () => opts.settings.get().cleanSessions,
     log: opts.log,
   });
   // Before the session service: a start in a project the start-up check hasn't reached checks it.
