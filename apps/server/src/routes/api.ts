@@ -2,6 +2,7 @@ import {
   type ActivitySummary,
   CODEDEN_VERSION,
   type HealthResponse,
+  HttpAddress,
   type InboxItem,
   type Session,
   SessionSnapshotQuery,
@@ -31,6 +32,7 @@ import { imageRoutes } from "./images";
 import { inboxRoutes } from "./inbox";
 import { authRoutes, type NetworkRouteContext, networkRoutes } from "./network";
 import { conflictRoutes, orchestrationRoutes } from "./orchestration";
+import { phoneNotificationRoutes } from "./phone-notifications";
 import { projectRoutes } from "./projects";
 import { remoteImageRoutes } from "./remote-image";
 import { searchRoutes } from "./search";
@@ -141,6 +143,7 @@ export function createApi(ctx: ApiContext) {
       .route("/artifacts", artifactRoutes(s))
       .route("/remote-image", remoteImageRoutes())
       .route("/secrets", secretRoutes(s))
+      .route("/notifications/phone", phoneNotificationRoutes(s))
       .route("/network", networkRoutes(ctx.network))
       .route("/auth", authRoutes(ctx.network))
       .route("/", fileRoutes(s))
@@ -174,6 +177,15 @@ export function createApi(ctx: ApiContext) {
         }
         const cloneDir = patch.projects?.cloneDir;
         if (typeof cloneDir === "string") checkCloneFolder(cloneDir, s.paths.home);
+        // The ntfy token belongs to the server it was saved for: forget it before another one is
+        // set, so no message can carry it there.
+        const ntfyServer = HttpAddress.safeParse(patch.notifications?.phone?.server);
+        if (
+          ntfyServer.success &&
+          ntfyServer.data !== s.settings.get().notifications.phone.server &&
+          (await s.secrets.get("ntfy.token")) !== null
+        )
+          await s.secrets.delete("ntfy.token");
         const before = s.settings.get().providers;
         const wasUnrestricted = s.settings.get().autonomy.agentsUnrestrictedProjects;
         let settings: ReturnType<typeof s.settings.update>;
