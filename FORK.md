@@ -170,7 +170,7 @@ Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feat
 | [Inline scripts don't ask about CodeDen's home](#inline-scripts-dont-ask-about-codedens-home) | #764 (issue #763), from `ta1kun:codeden/upstream-inline-script-false-positives` at `cce28fb2` | fork #27 `94540e05` (first commit), fork #29 `d8ec3e39`, then the bracket fix's merge commit (fill in at the next sync) |
 | [Agents edit with their file tool](#agents-edit-with-their-file-tool) | #775 (issue #774), from `ta1kun:codeden/built-in-agent-rule-edit-with-d0c5` at `8772daf3` | fork #31 `7726f39b2f703f93bfc916f2f3f0482bb866ec48` |
 | [Esc stops the running turn](#esc-stops-the-running-turn) | #779 (issue #777), from `ta1kun:codeden/esc-stops-the-running-turn-bdb7` at `cc4a4d43` | fork #33 `1316af48` |
-| [Phone notifications](#phone-notifications) | #782 (issue #780), from `ta1kun:codeden/phone-notifications-via-ntfy-when-06fb` at `92819795` | this PR's merge commit (fill in at the next sync) |
+| [Phone notifications](#phone-notifications) | #782 (issue #780), from `ta1kun:codeden/phone-notifications-via-ntfy-when-06fb` at `0496de98` | fork #34 `b9f9eb6c`, Gotify: this PR's merge commit (fill in at the next sync) |
 
 ### Carried upstream PRs that upstream now ships
 
@@ -727,17 +727,18 @@ first (on `document`, with `preventDefault`).
 ### Phone notifications
 
 A carried upstream PR (rule 5: byte-identical to the upstream branch, not isolated). **Settings →
-Notifications → Phone notifications (ntfy)**, off by default: when an approval, a question, a pull
-request ready for review or a failed session opens in the inbox, the server posts the project's name
-and the kind to the user's ntfy topic, and nothing else about the item. Items gather for two
-seconds, so a burst is one message per project and kind; a closed item raised again notifies anew.
-The optional access token is the keychain secret `ntfy.token`, removed when the server changes. No
-database migration: the settings live in `settings.json` (`notifications.phone`).
+Notifications → Phone notifications**, off by default, through ntfy (the default) or Gotify: when an
+approval, a question, a pull request ready for review or a failed session opens in the inbox, the
+server posts the project's name and the kind to the user's ntfy topic or Gotify server, and nothing
+else about the item. Items gather for two seconds, so a burst is one message per project and kind; a
+closed item raised again notifies anew. The tokens are the keychain secrets `ntfy.token` (optional)
+and `gotify.token` (required, sent in the `X-Gotify-Key` header), each removed when its server
+changes. No database migration: the settings live in `settings.json` (`notifications.phone`).
 
-- **Branch:** `codeden/phone-notifications-via-ntfy-when-06fb` (`92819795`, on upstream v0.13.4),
-  upstream PR #782 (issue #780), merged as-is by `codeden/fork-carry-phone-notifications`; the only
-  conflict was in `PATCH /api/settings` (`routes/api.ts`), next to the Clone folder check (both
-  kept). Drop this section, its checker entry and `changes/780-phone-notifications.md` once upstream
+- **Branch:** `codeden/phone-notifications-via-ntfy-when-06fb` (`0496de98`, on upstream v0.13.4),
+  upstream PR #782 (issue #780), merged as-is by `codeden/fork-carry-phone-notifications` and, with
+  Gotify, by `codeden/fork-carry-gotify`; the only conflict was in `PATCH /api/settings`
+  (`routes/api.ts`), next to the Clone folder check (both kept). Drop this section, its checker entry and `changes/780-phone-notifications.md` once upstream
   ships it. If #782 changes in review, merge the updated branch into the fork again.
 - **Key files:** `PhoneNotificationSettings` in `packages/contracts/src/phone-notifications.ts`;
   `PhoneNotifications` in `apps/server/src/services/phone-notifications.ts` (wired in
@@ -749,23 +750,23 @@ database migration: the settings live in `settings.json` (`notifications.phone`)
   `apps/server/test/api-routes.test.ts` and the round-trip in
   `packages/contracts/test/notification-settings.test.ts`.
 - **Check by hand:** turn on **Send to my phone**, subscribe to the topic in the ntfy app and press
-  **Send test**. Then have a Supervised session ask for an approval: the phone shows "Approval
+  **Send test**; pick **Gotify**, set its server and application token, and test again. Then have a Supervised session ask for an approval: the phone shows "Approval
   needed" with the project's name.
 
-**Footprint** (against v0.13.4; upstream commits in the last 60 days): 27 files, +867/-11, of which
-7 are new files (+720). The upstream files it edits most or that are hot:
+**Footprint** (against v0.13.4; upstream commits in the last 60 days): 27 files, +1055/-11, of
+which 7 are new files (+867). The upstream files it edits most or that are hot:
 
 | Upstream file | Lines | Upstream commits, 60 days |
 |---|---|---|
 | `apps/web/src/lib/api/http-features.ts` | +18/-1 | 7 |
-| `apps/server/src/routes/api.ts` (shared with Gitea, Clone folder, Unrestricted per project) | +12/-0 | 36 **hot** |
+| `apps/server/src/routes/api.ts` (shared with Gitea, Clone folder, Unrestricted per project) | +21/-0 | 36 **hot** |
 | `apps/server/src/services/container.ts` (shared with Gitea, Clone folder, Unrestricted per project) | +11/-0 | 72 **hot** |
 | `apps/server/src/services/inbox-service.ts` | +9/-1 | 9 |
 | `apps/web/src/routes/settings.tsx` | +7/-1 | 13 **hot** |
 | `apps/web/src/lib/api/feature-apis.ts` | +7/-0 | 13 **hot** |
 | `apps/web/src/lib/api/client.ts`, `http-client.ts` (shared with Gitea) | +3/-0, +2/-0 | 47, 44 **hot** |
 | `apps/server/src/server.ts` | +2/-0 | 49 **hot** |
-| `packages/contracts/src/settings.ts`, `api.ts`, `index.ts` | +2/-0, +2/-0, +1/-0 | 33, 38, 64 **hot** |
+| `packages/contracts/src/settings.ts`, `api.ts`, `index.ts` | +2/-0, +4/-0, +1/-0 | 33, 38, 64 **hot** |
 | `docs/DESIGN.md`, `docs/security.md` | +2/-0, +2/-2 | 264, 60 **hot** |
 
 ## Footprint audit
