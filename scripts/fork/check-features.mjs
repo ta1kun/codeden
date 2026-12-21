@@ -203,6 +203,19 @@ export const FEATURES = [
       ],
     ],
   },
+  {
+    name: "Phone notifications",
+    anchors: [
+      ["packages/contracts/src/settings.ts", "phone: PhoneNotificationSettings.prefault({})"],
+      ["packages/contracts/src/api.ts", '"ntfy.token"'],
+      ["apps/server/src/services/container.ts", "phoneNotifications: new PhoneNotifications({"],
+      ["apps/server/src/server.ts", "services.phoneNotifications.start();"],
+      ["apps/server/src/services/inbox-service.ts", "this.onReopened?.(item)"],
+      ["apps/server/src/routes/api.ts", 's.secrets.delete("ntfy.token")'],
+      ["apps/server/src/routes/api.ts", '.route("/notifications/phone"'],
+      ["apps/web/src/routes/settings.tsx", "<PhoneNotificationSection />"],
+    ],
+  },
 ];
 
 /** Every feature with the anchors it is missing under `root` (empty when it is intact). */
