@@ -1,6 +1,7 @@
 import type { ApprovalAction, AutonomyLevel } from "@codeden/contracts";
-import { asksAtEveryLevel, mostSevere, touchesCodeden } from "../policy/assessment";
-import { resolveAgainst } from "../policy/paths";
+import { asksAtEveryLevel, mostSevere, risky, SAFE, touchesCodeden } from "../policy/assessment";
+import { isInside, isSecretPath, resolveAgainst } from "../policy/paths";
+import { touchesPersonalKey } from "../policy/personal-keys";
 import { readOnlyCommandDenial } from "../policy/read-only";
 import {
   classifyCommand,
@@ -86,7 +87,9 @@ export class OpenCodePolicy {
         return this.edit(request.resources);
       case "external_directory":
         // Writes there are decided by the `edit` ask that follows, which carries the diff.
-        return this.gate(this.firstRisk(request.resources.map(dirOf), classifyRead));
+        return this.gate(
+          mostSevere(request.resources.map((resource) => this.folderRisk(dirOf(resource), call))),
+        );
       case "webfetch":
         return this.gate(this.firstRisk(request.resources, classifyFetch));
       case "read":
@@ -149,6 +152,44 @@ export class OpenCodePolicy {
     return this.gate(this.firstRisk(paths, classifyWrite), "file_change");
   }
 
+  /**
+   * The verdict on a folder outside the worktree. The one of the user's SSH keys or AWS credentials
+   * also holds files anyone may read (`~/.ssh/config`), so there the call itself is judged; one that
+   * reads a key, or that can't be told, keeps the folder's verdict.
+   */
+  private folderRisk(dir: string, call: PermissionCall): RiskAssessment {
+    const risk = classifyRead(dir, this.ctx);
+    if (!touchesPersonalKey(dir, this.ctx) || !this.sparesKeys(dir, call)) return risk;
+    return isSecretPath(dir) ? risky("secrets", `Reads the secrets file ${dir}`) : SAFE;
+  }
+
+  /** True when `call`, which reaches the key folder `dir`, is known to read no key there. */
+  private sparesKeys(dir: string, call: PermissionCall): boolean {
+    const tool = call.toolName ?? "";
+    if (tool === "write") return true;
+    if (tool === "shell") {
+      // Run in `dir`, which may be the shell's folder without the call naming it. A variable or a
+      // substitution may name a key only when it runs (`for f in $(ls); do cat $f; done`).
+      const command = str(call.toolInput, "command");
+      if (!command || /[$`%]/.test(command)) return false;
+      return !asksAtEveryLevel(classifyCommand(command, { ...this.ctx, dir }));
+    }
+    // An edit that finds no match shows the file's lines, and a patch may move the file elsewhere.
+    const file =
+      tool === "patch"
+        ? str(call.request.metadata, "filepath")
+        : tool === "read" || tool === "edit"
+          ? str(call.toolInput, "path")
+          : undefined;
+    if (!file) return false;
+    const inside = isInside(
+      resolveAgainst(file, this.ctx),
+      resolveAgainst(dir, this.ctx),
+      this.ctx,
+    );
+    return inside && !asksAtEveryLevel(classifyRead(file, this.ctx));
+  }
+
   /** The verdict for every target: CodeDen's own credentials first, then the first risky one. */
   private firstRisk(
     targets: readonly string[],
@@ -191,12 +232,21 @@ export class OpenCodePolicy {
 
   /**
    * What an approval for the session covers: a command in its working directory (the same
-   * relative path elsewhere is another file), or the exact paths.
+   * relative path elsewhere is another file), or the exact paths. A folder every level guards is
+   * covered for the same input only: approving one file there says nothing of the others.
    */
   private key(call: PermissionCall): string {
     const { action, resources } = call.request;
     if (action === "shell") return `shell:${this.workdir(call)}\n${commandOf(call)}`;
-    return `${action}:${[...resources].sort().join("\n")}`;
+    const key = `${action}:${[...resources].sort().join("\n")}`;
+    const guarded =
+      action === "external_directory" &&
+      asksAtEveryLevel(this.firstRisk(resources.map(dirOf), classifyRead));
+    if (!guarded) return key;
+    const { id, metadata } = call.request;
+    // The mapper gives an unfinished call an empty input, which names nothing: only this request.
+    const known = Object.keys(call.toolInput ?? {}).length > 0;
+    return `${key}\n${call.toolName}\n${known ? JSON.stringify([call.toolInput, metadata]) : id}`;
   }
 
   /** Where a shell call runs: its `workdir`, else the worktree. */
