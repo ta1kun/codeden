@@ -654,8 +654,8 @@ text in its folder name, so `~/.c[[:alpha:]]deden/install-token` now asks.
 ### Unrestricted asks about every guard
 
 A carried upstream-first branch (rule 5: byte-identical, not isolated), with no upstream PR yet: the
-user decides whether to open one (upstream issue #695 is the level itself). Five commits, the
-last three review follow-ups:
+user decides whether to open one (upstream issue #695 is the level itself). Six commits, the
+last four review follow-ups:
 
 - **Fix.** At Unrestricted an ordinary path outside the worktree hid a guarded one named after it
   (`rm -rf ~/x ~/.codex` ran). Deletes, `tee`, `find` and the folder a command runs in are all
@@ -669,7 +669,7 @@ last three review follow-ups:
   again asks the user. A path that names a guard anyway (`rm -rf ~/.codex/$X`) asks directly.
   Claude Code and OpenCode only: ACP has no field for a refusal's reason.
 
-- **Branch:** `codeden/unrestricted-guards` (`700752af`, on upstream v0.13.4), merged as-is by
+- **Branch:** `codeden/unrestricted-guards` (`e362d097`, on upstream v0.13.4), merged as-is by
   `codeden/fork-carry-unrestricted-guards`. Drop this section, its checker entry and
   `changes/695-unrestricted-guards.md` and `changes/695-run-time-paths.md` once upstream ships it.
 - **Key files:** in `packages/providers/src/policy/`: `deletes.ts`, `risk.ts` (`classifySimple`),
@@ -681,13 +681,13 @@ last three review follow-ups:
   refused with a reason and nobody is asked. Sent again unchanged, it opens an approval.
 
 **Footprint** (upstream-owned files, against v0.13.4; upstream commits in the last 60 days):
-22 files, +479/-51, of which 5 are new (+332) and the tests are +221/-4.
+22 files, +485/-50, of which 5 are new (+336) and the tests are +225/-4.
 
 | Upstream file | Lines | Upstream commits, 60 days |
 |---|---|---|
-| `packages/providers/src/policy/variables.ts` | +19/-5 | 3 |
+| `packages/providers/src/policy/variables.ts` | +16/-4 | 3 |
 | `packages/providers/src/policy/deletes.ts` | +21/-16 | 7 |
-| `packages/providers/src/policy/risk.ts` (shared with Inline scripts) | +23/-10 | 34 **hot** |
+| `packages/providers/src/policy/risk.ts` (shared with Inline scripts) | +28/-10 | 34 **hot** |
 | `packages/providers/src/policy/codeden-home.ts` (shared with Inline scripts) | +20/-3 | 8 |
 | `packages/providers/src/policy/codeden-command.ts` | +7/-0 | 3 |
 | `packages/providers/src/claude/permissions.ts` | +11/-3 | 10 **hot** |
