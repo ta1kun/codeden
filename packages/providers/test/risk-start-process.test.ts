@@ -98,7 +98,7 @@ describe("Start-Process (#541)", () => {
   it("resolves relative paths from -WorkingDirectory", () => {
     expect(
       reason("Start-Process cmd -ArgumentList '/c rd /s /q x' -WorkingDirectory C:\\Users\\me", ps),
-    ).toBe("Deletes x, outside the worktree");
+    ).toBe("Runs in C:\\Users\\me, outside the worktree");
     expect(
       action(
         "Start-Process pwsh -ArgumentList '-c','Remove-Item dist -Recurse' -WorkingDirectory ..\\other",
@@ -280,7 +280,7 @@ describe("Push-Location and Pop-Location (#541)", () => {
       expect(action(cmd, ps), cmd).toBe("outside_worktree");
     }
     expect(reason("Push-Location C:\\Users\\me; Remove-Item dist -Recurse", ps)).toBe(
-      "Deletes dist, outside the worktree",
+      "Runs in C:\\Users\\me, outside the worktree",
     );
   });
 

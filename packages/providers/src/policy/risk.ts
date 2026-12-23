@@ -35,6 +35,7 @@ import { programDenial } from "./read-only";
 import { registryChange, registryExports } from "./registry";
 import { pipesDownloadIntoInterpreter } from "./remote-scripts";
 import { codedenFolderRisk, folderRisk } from "./run-folder";
+import { unresolvedChange } from "./run-time-paths";
 import { crontabChange } from "./schedules";
 import { secretArgument, toolOutputs } from "./secrets";
 import { type SimpleCommand, wordPaths } from "./shell";
@@ -253,7 +254,7 @@ function classifyActions(
   // A target a variable only names when the command runs counts as outside (`./variables`).
   const write = (target: string, where: RiskContext): RiskAssessment =>
     unresolvedTarget(cmd, target, where)
-      ? unresolvedRisk(`Writes ${target}, ${UNRESOLVED}`)
+      ? unresolvedChange(target, where)
       : classifyWrite(target, where);
   for (const target of cmd.writes) {
     if (!DISCARD.test(target)) found.push(write(target, ctx));
@@ -292,16 +293,16 @@ function classifyActions(
   const targets = [...outputs, ...items.targets, ...downloads.targets];
   // A copy's destination is judged as written: into temp, its targets are named after the
   // files copied, which stay in that folder whatever they are called.
-  const dest = copies.words.find((word) => unresolvedTarget(cmd, word, ctx));
-  if (dest !== undefined) found.push(unresolvedRisk(`Writes ${dest}, ${UNRESOLVED}`));
-  else {
-    const targets = copies.targets.flatMap((target) => wordPaths(cmd, target));
-    for (const target of targets) found.push(classifyWrite(target, ctx));
+  const unread = copies.words.filter((word) => unresolvedTarget(cmd, word, ctx));
+  for (const word of unread) found.push(unresolvedChange(word, ctx));
+  const copied = copies.targets.filter((target) => !unread.includes(target));
+  for (const target of copied.flatMap((t) => wordPaths(cmd, t))) {
+    found.push(classifyWrite(target, ctx));
   }
   for (const target of targets) found.push(write(target, ctx));
   for (const target of toolWrites(bin, args)) found.push(write(target, here));
   // A container may read and change what it is handed: only what every level guards asks.
-  for (const source of mounts(bin, args).sources) {
+  for (const source of mounts(bin, args)) {
     const mount = classifyWrite(source, ctx);
     if (mount.risky && asksAtEveryLevel(mount)) {
       found.push({ ...mount, reason: `Hands ${source} to a container` });

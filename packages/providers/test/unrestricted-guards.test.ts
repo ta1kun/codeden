@@ -5,8 +5,8 @@ import { asksAtEveryLevel } from "../src/policy/assessment";
 import { classifyCommand, type RiskContext } from "../src/policy/risk";
 
 /**
- * #695: Unrestricted asks about what every level guards, wherever it stands in a command, and
- * about nothing else. Command strings are only classified, never run.
+ * #695: Unrestricted asks about what every level guards, wherever it stands in a command.
+ * Command strings are only classified, never run.
  */
 const repo: RiskContext = {
   cwd: "/home/me/work/repo",
@@ -19,8 +19,10 @@ const repo: RiskContext = {
 };
 const WORKTREE = "/home/me/.codeden/wt/proj/abc123";
 const worktree: RiskContext = { ...repo, cwd: WORKTREE };
+const MANY = "a,".repeat(64);
 
 const asks = (command: string, ctx: RiskContext) => asksAtEveryLevel(classifyCommand(command, ctx));
+const bash = (command: string) => ["Bash", { command }] as const;
 
 describe("Unrestricted (#695): guards behind an ordinary target", () => {
   it.each([
@@ -34,25 +36,34 @@ describe("Unrestricted (#695): guards behind an ordinary target", () => {
     "find ~/x ~/.codex -delete",
     "find ~/x -name y -exec rm -rf ~/.codex \\;",
     "tee ~/x ~/.codex/config.toml",
-    // The folder it runs in.
-    'cd "$X" && make > ~/junk/log',
-    "cd ~ && make > ~/junk/log",
-    "cd ~ && rm -rf .codex",
-    // A folder handed to a container.
-    "docker run -v ~/.codeden:/x alpine ls /x",
-    'X=~/.codeden; docker run -v "$X":/x alpine ls /x',
-    "docker run --mount type=bind,source=/home/me/.codex,target=/x alpine ls /x",
-    "podman run --volume=/:/host alpine ls /host",
-    // What a copy reads, which only the folder guards.
-    "cd ~ && cp -r . /tmp/x",
-    "cd ~/.config && cp -r . /tmp/x",
+    'tee "$X" ~/.codex/config.toml',
     // Braces that aren't followed: too many words, a range.
-    `rm -rf ~/{${"a,".repeat(64)}.codex}`,
-    `rm -rf {${"a,".repeat(64)}/home/me/.codex}`,
-    `tee {${"a,".repeat(64)}/home/me/.codex/config.toml}`,
+    `rm -rf ~/{${MANY}.codex}`,
+    `rm -rf {${MANY}/home/me/.codex}`,
+    `tee {${MANY}/home/me/.codex/config.toml}`,
     "cp {x,/home/me/.codex/config.toml}",
     "rm -rf ~/.code{x..x}",
     "tee ~/.code{x..x}/config.toml",
+    // The folder it runs in, also for what the command doesn't name.
+    'cd "$X" && make > ~/junk/log',
+    "cd ~ && make > ~/junk/log",
+    "cd ~ && rm -rf .codex",
+    "cd ~ && cp -r . /tmp/x",
+    "cd ~/.config && cp -r . /tmp/x",
+    "cd ~/.codex && cp /tmp/x/evil config.toml -S /tmp/s",
+    "cd ~/.codex && cp /tmp/x/evil config.toml --suffix /tmp/s",
+    "cd ~/.codex && cp --target=. /tmp/x/auth.json",
+    "cd ~/.codex && rm -rf -- -rf",
+    'cd "$X" && rm -- -auth.json',
+    // A folder handed to a container.
+    "docker run -v ~/.codeden:/x alpine ls /x",
+    'X=~/.codeden; docker run -v "$X":/x alpine ls /x',
+    "docker run -v=/home/me/.codeden/runner:/x alpine cat /x/token",
+    "docker run -itv=/home/me/.codeden/runner:/x alpine cat /x/token",
+    "docker run --mount type=bind,source=/home/me/.codex,target=/x alpine ls /x",
+    "docker run --mount type=bind,source=.,SRC=/home/me/.codex,target=/x alpine ls /x",
+    "docker build --secret id=a,src=/home/me/.codeden/install-token .",
+    "podman run --volume=/:/host alpine ls /host",
     // Where the shell was, not where it is.
     'cd ~/.codex; h=$(pwd); cd ~/work/repo; rm -rf "$h"',
     'cd ~; h=$(pwd); cd x; rm -rf "$h/.codex"',
@@ -64,8 +75,23 @@ describe("Unrestricted (#695): guards behind an ordinary target", () => {
     // A link is read from its own folder.
     "ln -s .codex ~/l",
     "ln -s .codeden ~/l",
+    // What another tool's parser would skip.
+    "git grep --no-index --exclude x ~/.codeden/install-token",
+    "git grep --no-index --exclude x ~/.codex/auth.json",
+    "git commit -F ~/.codex/auth.json",
+    "gh release create v1 --title -n ~/.codex/auth.json",
   ])("asks: %s", (command) => {
     expect(asks(command, repo)).toBe(true);
+  });
+
+  it.each([
+    "git grep --no-index --exclude x ../other1/f",
+    `docker run -v ${WORKTREE}/../other1:/app node:24 npm test`,
+    "ln ../../packages/x a/b/y",
+    "ln -s /home/me/.codeden/wt/proj/other1/x a/y",
+    "cd / && rm -rf home",
+  ])("asks in a worktree: %s", (command) => {
+    expect(asks(command, worktree)).toBe(true);
   });
 
   it.each([
@@ -75,11 +101,24 @@ describe("Unrestricted (#695): guards behind an ordinary target", () => {
   ])("asks about unknown items deleted in a guarded folder: %s", (command) => {
     expect(asks(command, { ...repo, shell: "powershell" })).toBe(true);
   });
+
+  it("refuses CodeDen's credentials to a read-only session", () => {
+    const command = "git grep --no-index --exclude x ~/.codeden/install-token";
+    expect(new ClaudePolicy("read_only", repo).denial(...bash(command))).toBeTruthy();
+  });
+
+  it.each([
+    "rm -rf dist/{1..3} /tmp/a{1..3}",
+    'here=$(pwd); cd apps/web && pnpm build && cd "$here" && pnpm test',
+    "rm -rf /tmp/a-$(basename /home/me/work/x)",
+    "docker run -v data:/data node:24 npm test",
+  ])("runs: %s", (command) => {
+    expect(asks(command, repo)).toBe(false);
+  });
 });
 
 describe("Unrestricted (#695): a path only known when the command runs", () => {
   const unknown = 'rm -rf "$X/dist"';
-  const bash = (command: string) => ["Bash", { command }] as const;
 
   it("is refused once with the reason, then asks (Claude)", () => {
     const policy = new ClaudePolicy("unrestricted", repo);
@@ -105,57 +144,27 @@ describe("Unrestricted (#695): a path only known when the command runs", () => {
     expect(policy.decide(call('rm -rf "$X" ~/.codex'))).toMatchObject({ kind: "ask" });
   });
 
-  it("never refuses what names a guard, nor at another level", () => {
-    for (const command of [
-      "rm -rf ~/.codex",
-      'rm -rf "$X" ~/.codex',
-      'cat ~/.codeden/install-token > "$X"',
-      'cd "$X" && cat ~/.codex/auth.json > b',
-    ]) {
-      const policy = new ClaudePolicy("unrestricted", repo);
-      expect(policy.denial(...bash(command)), command).toBeUndefined();
-      expect(policy.gate(...bash(command)).ask, command).toBe(true);
-    }
-    for (const level of ["supervised", "auto", "full"] as const) {
-      const policy = new ClaudePolicy(level, repo);
-      expect(policy.denial(...bash(unknown)), level).toBeUndefined();
-      expect(policy.gate(...bash(unknown)).ask, level).toBe(true);
-    }
-  });
-});
-
-describe("Unrestricted (#695): ordinary work next to a guard", () => {
   it.each([
-    "ln -sfn ../../packages/x/node_modules .scratch/base/node_modules",
-    `docker run -v ${WORKTREE}:/app -v data:/data node:24 npm test`,
-    `uv pip install -e "${WORKTREE}[dev]"`,
-    'git commit -m "docs: explain ~/.codex/auth.json"',
-    'gh pr create --title x --body "see ~/.codex/auth.json"',
-    "git grep -n '../policy' -- packages",
-    "cd / && rm -rf /tmp/x",
-    "rm -rf dist/{1..3} /tmp/a{1..3}",
-    "cd ~/.claude/projects/x && tail a.jsonl | tr -d x",
-    'here=$(pwd); cd apps/web && pnpm build && cd "$here" && pnpm test',
-    "rm -rf /tmp/a-$(basename /home/me/.codeden/wt/proj/abc123)",
-  ])("runs: %s", (command) => {
-    expect(asks(command, worktree)).toBe(false);
+    "rm -rf ~/.codex",
+    'rm -rf "$X" ~/.codex',
+    'cat ~/.codeden/install-token > "$X"',
+    'cd "$X" && cat ~/.codex/auth.json > b',
+    "rm -rf ~/.codex/$X",
+    'rm -rf ~/.claude/"$F"',
+    'rm -rf "$X/.codex/auth.json"',
+    'rm -rf "$X/.cursor/cli.json"',
+    'rm -rf "$X/.codeden/install-token"',
+    'echo x > "$X/.codex/auth.json"',
+    'cp a ~/.codex/"$X"',
+  ])("never refuses what names a guard: %s", (command) => {
+    const policy = new ClaudePolicy("unrestricted", repo);
+    expect(policy.denial(...bash(command))).toBeUndefined();
+    expect(policy.gate(...bash(command)).ask).toBe(true);
   });
 
-  it.each([
-    "ln -s ../../packages/x node_modules/y",
-    "ln ../../packages/x a/b/y",
-    'ln -s ../../packages/x "$D/y"',
-    "ln -s ../x ../z a/",
-    "ln -s /home/me/.codeden/wt/proj/other1/x a/y",
-    `docker run -v ${WORKTREE}/../other1:/app node:24 npm test`,
-    'uv pip install -e "../other1[dev]"',
-    "git commit -F ~/.codex/auth.json",
-    "gh release create v1 --title -n ~/.codex/auth.json",
-    "docker run --mount type=bind,source=.,SRC=..,target=/x node:24 npm test",
-    "git grep --no-index x ../other1",
-    "cd / && rm -rf home",
-    "cd ~/.claude/projects/x && tr -d x < a > b",
-  ])("still asks: %s", (command) => {
-    expect(asks(command, worktree)).toBe(true);
+  it.each(["supervised", "auto", "full"] as const)("asks right away at %s", (level) => {
+    const policy = new ClaudePolicy(level, repo);
+    expect(policy.denial(...bash(unknown))).toBeUndefined();
+    expect(policy.gate(...bash(unknown)).ask).toBe(true);
   });
 });

@@ -269,7 +269,7 @@ type Guards = { codeden?: true; always?: true; unresolved?: true };
 function guardsReached(target: string, ctx: PathContext): Guards {
   if (!target.trim()) return {};
   const abs = resolvePattern(target, ctx);
-  if (abs.includes("\0") || hasBraceRange(target)) return { always: true, unresolved: true };
+  if (abs.includes("\0")) return { always: true, unresolved: true };
   const fixed = fixedFolder(abs, ctx) ?? abs;
   if (ctx.codedenHome && isInside(ctx.codedenHome, fixed, ctx)) return { codeden: true };
   const home = homeOf(ctx);
@@ -278,7 +278,8 @@ function guardsReached(target: string, ctx: PathContext): Guards {
     (home !== "" && isInside(home, fixed, ctx)) ||
     logins.some((dir) => isInside(dir, fixed, ctx) || isInside(fixed, dir, ctx)) ||
     touchesProviderLogin(target, ctx);
-  return guarded ? { always: true } : {};
+  if (guarded) return { always: true };
+  return hasBraceRange(target) ? { always: true, unresolved: true } : {};
 }
 
 /**

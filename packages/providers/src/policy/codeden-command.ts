@@ -8,7 +8,7 @@ import {
 } from "./codeden-home";
 import { listsCodedenHome, reachesHomeThroughFolder, reachesThroughFolder } from "./codeden-search";
 import { binName, CD, DISCARD, unwrap } from "./command-words";
-import { linkTarget, mounts, withoutExtras } from "./local-words";
+import { linkTarget } from "./local-words";
 import type { PathContext } from "./paths";
 import { onlyReads } from "./read-only";
 import { secretArgument } from "./secrets";
@@ -44,7 +44,7 @@ export function codedenCommand(
 ): RiskAssessment | undefined {
   const { tokens } = unwrap(cmd.words);
   const bin = binName(tokens[0]);
-  const args = withoutExtras(bin, tokens.slice(1), ctx);
+  const args = tokens.slice(1);
   for (const target of cmd.writes) {
     const access = DISCARD.test(target) ? undefined : codedenAccess(target, ctx);
     if (access) return credentialsRisk(`Writes ${CODEDEN_WHAT[access]}: ${target}`);
@@ -60,22 +60,20 @@ export function codedenCommand(
   }
   if (CD.has(bin)) return undefined;
   const paths = pathsOf(cmd);
-  // A relative symlink's target and a container's mounts are judged where they point
-  // (`./local-words`), mounts by `./risk`.
+  // A relative symlink's target is judged where it points too (`./local-words`).
   const link = linkTarget(bin, args, ctx);
   for (const dir of link?.dirs ?? []) {
     const access = codedenAccess(link?.target ?? "", { ...ctx, dir });
     if (access) return credentialsRisk(`Links ${CODEDEN_WHAT[access]}: ${link?.target}`);
   }
-  const judged = [...(link ? [link.target] : []), ...mounts(bin, args).words];
   const reads = (a: string) => touchesCodedenCredentials(a, ctx);
-  const touched = secretArgument(bin, args, judged, reads, paths);
+  const touched = secretArgument(bin, args, [], reads, paths);
   if (touched) return credentialsRisk(`Accesses CodeDen's own credentials: ${touched}`);
   const through = reachesThroughFolder(bin, args, ctx, feeds, paths);
   if (through) return credentialsRisk(`Reaches CodeDen's own credentials from ${through}`);
   const home = !feeds && onlyReads(bin, args) ? forReading(ctx) : ctx;
   const inHome = (a: string) => touchesCodedenHome(a, home);
-  const opened = secretArgument(bin, args, judged, inHome, paths);
+  const opened = secretArgument(bin, args, [], inHome, paths);
   if (opened) return credentialsRisk(`Accesses CodeDen's own home: ${opened}`);
   const listed = listsCodedenHome(bin, args, home);
   if (listed) return credentialsRisk(`Lists CodeDen's own home: ${listed}`);

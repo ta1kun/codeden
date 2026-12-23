@@ -1,4 +1,3 @@
-import { isProse } from "./local-words";
 import { isSecretPath } from "./paths";
 import { parseSearch, SEARCHES, type SearchWord } from "./search-words";
 import type { WordPaths } from "./shell";
@@ -64,13 +63,9 @@ export function secretArgument(
 ): string | undefined {
   if (DATA.has(bin)) return undefined;
   if (LISTS.has(bin) && !runsOnFound(bin, args)) return undefined;
-  // `git grep` reads its words as `grep` does.
-  if (bin === "git" && args[0] === "grep") {
-    return secretArgument("grep", args.slice(1), written, isSecret, paths);
-  }
   const words: Pick<SearchWord, "text" | "arg" | "from" | "pattern">[] = SEARCHES.has(bin)
     ? parseSearch(bin, args)
-    : args.map((text, arg) => ({ text, arg, from: 0, pattern: isProse(bin, args, arg) }));
+    : args.map((text, arg) => ({ text, arg, from: 0, pattern: false }));
   const found = words.find((w) => {
     if (w.pattern || written.includes(w.text)) return false;
     const candidates = w.arg >= 0 ? paths(args[w.arg] as string, w.from) : [w.text];

@@ -2,10 +2,11 @@ import { mostSevere, type RiskAssessment, risky, SAFE } from "./assessment";
 import { outsideGuards } from "./codeden-home";
 import { binName, unwrap } from "./command-words";
 import { isWin, isWritable, type PathContext, providerPath, SHELL_DRIVES } from "./paths";
+import { unresolvedChange } from "./run-time-paths";
 import { findPaths, readFd, readFind, xargsCommand } from "./search-runs";
 import { braceAlternatives, tooManyBraces } from "./secrets";
 import { type ShellDialect, type SimpleCommand, wordPaths } from "./shell";
-import { UNRESOLVED, unresolvedRisk, unresolvedTarget } from "./variables";
+import { UNRESOLVED, unresolvedTarget } from "./variables";
 
 /**
  * Deletes outside the worktree (§11.2). `rm`, `del`, `Remove-Item` and their kin ask when they
@@ -35,7 +36,7 @@ import { UNRESOLVED, unresolvedRisk, unresolvedTarget } from "./variables";
 export type DeleteContext = PathContext & { shell?: ShellDialect };
 
 /** Commands that delete the paths they are given. */
-export const DELETES = new Set([
+const DELETES = new Set([
   "rm",
   "rmdir",
   "del",
@@ -110,7 +111,7 @@ function deletesIn(
   reason: string,
   ctx: PathContext,
 ): RiskAssessment {
-  if (where === `, ${UNRESOLVED}`) return unresolvedRisk(reason);
+  if (where === `, ${UNRESOLVED}`) return unresolvedChange(target, ctx, reason);
   return { ...risky("outside_worktree", reason), ...outsideGuards(target, ctx) };
 }
 
