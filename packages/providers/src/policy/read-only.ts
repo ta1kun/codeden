@@ -60,6 +60,7 @@ const READ_ONLY_BINS = new Set([
   "sort",
   "uniq",
   "cut",
+  "tr",
   "diff",
   "jq",
   "basename",
