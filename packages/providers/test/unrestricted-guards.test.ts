@@ -43,6 +43,16 @@ describe("Unrestricted (#695): guards behind an ordinary target", () => {
     'X=~/.codeden; docker run -v "$X":/x alpine ls /x',
     "docker run --mount type=bind,source=/home/me/.codex,target=/x alpine ls /x",
     "podman run --volume=/:/host alpine ls /host",
+    // What a copy reads, which only the folder guards.
+    "cd ~ && cp -r . /tmp/x",
+    "cd ~/.config && cp -r . /tmp/x",
+    // Braces that aren't followed: too many words, a range.
+    `rm -rf ~/{${"a,".repeat(64)}.codex}`,
+    `rm -rf {${"a,".repeat(64)}/home/me/.codex}`,
+    `tee {${"a,".repeat(64)}/home/me/.codex/config.toml}`,
+    "cp {x,/home/me/.codex/config.toml}",
+    "rm -rf ~/.code{x..x}",
+    "tee ~/.code{x..x}/config.toml",
     // Where the shell was, not where it is.
     'cd ~/.codex; h=$(pwd); cd ~/work/repo; rm -rf "$h"',
     'cd ~; h=$(pwd); cd x; rm -rf "$h/.codex"',
@@ -56,6 +66,14 @@ describe("Unrestricted (#695): guards behind an ordinary target", () => {
     "ln -s .codeden ~/l",
   ])("asks: %s", (command) => {
     expect(asks(command, repo)).toBe(true);
+  });
+
+  it.each([
+    "cd ~; Get-Content list.txt | Remove-Item",
+    "cd ~; Remove-Item (Get-Content list.txt)",
+    "cd ~; Remove-Item @items",
+  ])("asks about unknown items deleted in a guarded folder: %s", (command) => {
+    expect(asks(command, { ...repo, shell: "powershell" })).toBe(true);
   });
 });
 
@@ -115,6 +133,7 @@ describe("Unrestricted (#695): ordinary work next to a guard", () => {
     'gh pr create --title x --body "see ~/.codex/auth.json"',
     "git grep -n '../policy' -- packages",
     "cd / && rm -rf /tmp/x",
+    "rm -rf dist/{1..3} /tmp/a{1..3}",
     "cd ~/.claude/projects/x && tail a.jsonl | tr -d x",
     'here=$(pwd); cd apps/web && pnpm build && cd "$here" && pnpm test',
     "rm -rf /tmp/a-$(basename /home/me/.codeden/wt/proj/abc123)",

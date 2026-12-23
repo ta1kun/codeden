@@ -68,8 +68,11 @@ const FIND_IN_FOLDER = new Set(["-execdir", "-okdir"]);
 /** Navigation reads and writes nothing where it starts: only where it lands counts. */
 const NAVIGATION = new Set([...CD, "popd", "pop-location", "dirs"]);
 
-/** With the deletes, programs that change only the paths they name, each judged by its own check. */
-const NAMES_TARGETS = new Set(["mkdir", "touch", "cp"]);
+/**
+ * With the deletes, programs that change only the paths they name, each judged by its own check.
+ * Not `cp`: it reads its sources too (`cd ~ && cp -r . /tmp/x`), which only the folder guards.
+ */
+const NAMES_TARGETS = new Set(["mkdir", "touch"]);
 
 /** A folder option's value, by kind: a folder it moves to, or another folder it changes. */
 interface FolderWord {
@@ -170,8 +173,10 @@ export function folderRisk(cmd: SimpleCommand, ctx: PathContext): RiskAssessment
   if (risks.length === 0) return undefined;
   const risk = mostSevere(risks);
   // `cd ~ && rm -rf old`: what every level guards is judged on `old`, not on the folder. After
-  // `env -C dir` those checks don't see the folder, so it still counts.
-  if (chdir.length === 0 && (DELETES.has(bin) || NAMES_TARGETS.has(bin))) {
+  // `env -C dir` those checks don't see the folder, nor the names a pipe, a PowerShell
+  // expression or a splat hands it (`gc list | ri`, `ri (gc list)`, `ri @x`), so it still counts.
+  const named = !cmd.piped && !tokens.some((word) => /[(@]/.test(word));
+  if (chdir.length === 0 && named && (DELETES.has(bin) || NAMES_TARGETS.has(bin))) {
     if (risk.risky && risk.action === "outside_worktree") return risky(risk.action, risk.reason);
   }
   return risk;

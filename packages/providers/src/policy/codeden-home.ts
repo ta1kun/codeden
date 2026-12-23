@@ -15,7 +15,7 @@ import {
   samePath,
 } from "./paths";
 import { providerLoginFolders, touchesProviderLogin } from "./provider-logins";
-import { braceAlternatives } from "./secrets";
+import { braceAlternatives, hasBraceRange, tooManyBraces } from "./secrets";
 import {
   WILDCARD,
   wildcardMatchesNumbered,
@@ -258,7 +258,7 @@ export function outsideGuards(target: string, ctx: PathContext): Guards {
     reached.find((g) => g.codeden) ??
     reached.find((g) => g.always && !g.unresolved) ??
     reached.find((g) => g.always) ??
-    {}
+    (tooManyBraces(target) ? { always: true, unresolved: true } : {})
   );
 }
 
@@ -269,7 +269,7 @@ type Guards = { codeden?: true; always?: true; unresolved?: true };
 function guardsReached(target: string, ctx: PathContext): Guards {
   if (!target.trim()) return {};
   const abs = resolvePattern(target, ctx);
-  if (abs.includes("\0")) return { always: true, unresolved: true };
+  if (abs.includes("\0") || hasBraceRange(target)) return { always: true, unresolved: true };
   const fixed = fixedFolder(abs, ctx) ?? abs;
   if (ctx.codedenHome && isInside(ctx.codedenHome, fixed, ctx)) return { codeden: true };
   const home = homeOf(ctx);

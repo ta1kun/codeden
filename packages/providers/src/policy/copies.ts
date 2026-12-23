@@ -50,7 +50,8 @@ export interface CopyWrites {
 export function copyWrites(bin: string, args: string[], ctx: CopyContext): CopyWrites {
   const dest = copyDestination(bin, args, ctx);
   if (dest === undefined) return { targets: [], words: [] };
-  if (isScriptBlock(dest)) {
+  // In a POSIX shell `{a,b}` is a brace expansion, never a block.
+  if (ctx.shell !== "posix" && isScriptBlock(dest)) {
     const words = scriptBlockWords(dest).filter((w) => !w.startsWith("-"));
     return { targets: words, words };
   }
