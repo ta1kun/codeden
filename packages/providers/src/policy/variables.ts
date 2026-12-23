@@ -1,6 +1,5 @@
-import { posix } from "node:path";
 import type { RiskAssessment } from "./assessment";
-import { binName, CD, unwrap } from "./command-words";
+import { binName, unwrap } from "./command-words";
 import { namesCurrentFolder } from "./current-folder";
 import { hereLength, isWin, type PathContext } from "./paths";
 import type { SimpleCommand } from "./shell";
@@ -23,8 +22,10 @@ type Table = Map<string, readonly string[] | null>;
 /** More values than this for one variable are not followed. */
 const MAX_VALUES = 8;
 
-/** `$x`, `${x}`, `$x:/app`; not `$env:X` or a longer name. */
-const REFERENCE = /\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)(?!\w|:(?!\/))/g;
+/** `$x`, `${x}`; not `$env:X` or a longer name. */
+const REFERENCE = /\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)(?![\w:])/g;
+/** `REFERENCE`, and `$x:/app` (`docker run -v "$x":/app`): filled in, never a reason to repeat. */
+const FILLED = /\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)(?!\w|:(?!\/))/g;
 /** `${TMPDIR:-/tmp}`: the temp folder either way. */
 const TEMP_DEFAULT = /\$\{(?:TMPDIR|TEMP|TMP):?-[^}]*\}/g;
 const ASSIGNMENT = /^([A-Za-z_]\w*)=(.*)$/s;
@@ -56,41 +57,8 @@ export function resolveVariables(list: SimpleCommand[], table: Table = new Map()
       out.push(copy);
     }
     assign(copies[0] ?? cmd, table);
-    for (const copy of copies) moved(copy, table);
   }
   return out;
-}
-
-/** Where the shell is, as a value starts with it, and a plain path below or beside it. */
-const FROM_HERE = /^(?:\$PWD|\$\{PWD\}|\$\(\s*pwd\s*\)|`\s*pwd\s*`)(?=$|\/)/;
-const PLAIN_PATH = /^[\w@+.][\w@+./-]*$/;
-/** Stands for the folders above the shell's, whose names aren't known here. */
-const ABOVE = `/${"?/".repeat(32)}`;
-
-/**
- * `here=$(pwd)` names where the shell was. A `cd` moves what `$(pwd)` stands for, so the values
- * kept that way are rewritten from the new folder (`cd apps/web` makes it `$(pwd)/../..`), or
- * only known when the command runs if the `cd` goes anywhere else (`cd ~/x; rm -rf "$here"`).
- */
-function moved(cmd: SimpleCommand, table: Table): void {
-  const { tokens } = unwrap(cmd.words);
-  const bin = binName(tokens[0]);
-  if (!CD.has(bin) && bin !== "popd" && bin !== "pop-location") return;
-  const below = (path: string) => {
-    const rest = path.replace(FROM_HERE, ".");
-    return PLAIN_PATH.test(rest) ? posix.join(ABOVE, rest) : undefined;
-  };
-  const to = tokens.length === 2 ? below(tokens[1] as string) : undefined;
-  for (const [name, values] of table) {
-    if (!values?.some(namesCurrentFolder)) continue;
-    const next = values.map((value) => {
-      if (!namesCurrentFolder(value)) return value;
-      const from = FROM_HERE.test(value) ? below(value) : undefined;
-      const path = to && from ? posix.relative(to, from) : "?";
-      return path.includes("?") ? undefined : `$(pwd)${path && `/${path}`}`;
-    });
-    table.set(name, next.includes(undefined) ? null : (next as string[]));
-  }
 }
 
 /** `cmd` with the known variables in its expanding words filled in: one copy for each value. */
@@ -130,7 +98,7 @@ function substitute(
   const quoted = new Set(cmd.quoted);
   const fill = (word: string): string => {
     if (!cmd.vars?.has(word)) return word;
-    const text = word.replace(TEMP_DEFAULT, "$TMPDIR").replace(REFERENCE, (ref, braced, bare) => {
+    const text = word.replace(TEMP_DEFAULT, "$TMPDIR").replace(FILLED, (ref, braced, bare) => {
       const written = (braced ?? bare) as string;
       const name = keyOf(written, table);
       // `$PWD`, unless the command line set it, stays: `./paths` puts where the shell is in its
@@ -306,15 +274,22 @@ const KNOWN_OUTPUT = [
     String.raw`(?:\$\((?:pwd|Get-Location|git rev-parse --show-toplevel|mktemp(?: -d)?(?: [\w.-]*X{3,}[\w.-]*)?|\$(?:PWD(?:\.Path)?|env:TE?MP))\)|${"`"}pwd${"`"})${ENDS}`,
     "gi",
   ),
+  /\$\((?:date(?: [^()`$]*)?|basename [^()`$]*|\$(?:_|PSItem)(?:\.\w+)*)\)/gi,
+];
+/**
+ * The same for a path that is changed: not `date +/x` or `basename x/.y`, which print a path or a
+ * hidden name of their own.
+ */
+const KNOWN_NAME = [
+  KNOWN_OUTPUT[0] as RegExp,
   // `basename "a/b.ts" .ts`: one name and the suffix it loses.
   /\$\(basename (?!["']?-)(["']?)(?:[^\s()`$"'\\]*\/)?[^\s()`$"'\\/.-][^\s()`$"'\\/]*\1 \.\w+\)/g,
-  // Not `date +/x` or `basename x/.y`, which print a path or a hidden name of their own.
   /\$\((?:date(?: [^()`$/]*)?|basename (?!(?:[^()]*[\s/"'\\])?\.[^\s/]*[/"']*(?:\s|\)))[^()`$]*|\$(?:_|PSItem)(?:\.\w+)*)\)/gi,
 ];
 
 /** True when `text` holds a substitution whose output isn't known: `$(cat list)`, backticks. */
-export const holdsSubstitution = (text: string): boolean =>
-  /\$\(|`/.test(KNOWN_OUTPUT.reduce((rest, known) => rest.replace(known, ""), text));
+export const holdsSubstitution = (text: string, known = KNOWN_OUTPUT): boolean =>
+  /\$\(|`/.test(known.reduce((rest, output) => rest.replace(output, ""), text));
 
 /**
  * True when `target`, a path `cmd` writes or deletes, still holds a variable, a parameter or a
@@ -328,7 +303,9 @@ export function unresolvedTarget(cmd: SimpleCommand, target: string, ctx: PathCo
   const rest = target.slice(here);
   if (isWin(ctx) && CMD_VARIABLE.test(withoutKnown(rest))) return true;
   const built =
-    (here === 0 && namesCurrentFolder(target)) || holdsVariable(rest) || holdsSubstitution(rest);
+    (here === 0 && namesCurrentFolder(target)) ||
+    holdsVariable(rest) ||
+    holdsSubstitution(rest, KNOWN_NAME);
   if (!built || !cmd.vars) return false;
   for (const word of cmd.vars) if (word.includes(target) || target.includes(word)) return true;
   return false;

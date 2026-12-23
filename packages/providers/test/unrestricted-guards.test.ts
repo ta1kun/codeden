@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ClaudePolicy } from "../src/claude/permissions";
 import { OpenCodePolicy, type PermissionCall } from "../src/opencode/policy";
-import { asksAtEveryLevel } from "../src/policy/assessment";
+import { asksAtEveryLevel, touchesCodeden } from "../src/policy/assessment";
 import { classifyCommand, type RiskContext } from "../src/policy/risk";
 
 /**
@@ -19,6 +19,15 @@ const repo: RiskContext = {
 };
 const WORKTREE = "/home/me/.codeden/wt/proj/abc123";
 const worktree: RiskContext = { ...repo, cwd: WORKTREE };
+const windows: RiskContext = {
+  ...repo,
+  cwd: "C:\\work\\repo",
+  platform: "win32",
+  home: "C:\\Users\\me",
+  tempRoots: [],
+  codedenHome: "C:\\Users\\me\\.codeden",
+  shell: "powershell",
+};
 const MANY = "a,".repeat(64);
 
 const asks = (command: string, ctx: RiskContext) => asksAtEveryLevel(classifyCommand(command, ctx));
@@ -64,9 +73,12 @@ describe("Unrestricted (#695): guards behind an ordinary target", () => {
     "docker run --mount type=bind,source=.,SRC=/home/me/.codex,target=/x alpine ls /x",
     "docker build --secret id=a,src=/home/me/.codeden/install-token .",
     "podman run --volume=/:/host alpine ls /host",
-    // Where the shell was, not where it is.
-    'cd ~/.codex; h=$(pwd); cd ~/work/repo; rm -rf "$h"',
-    'cd ~; h=$(pwd); cd x; rm -rf "$h/.codex"',
+    // A saved `$PWD` is still read where the shell is.
+    'cd ~/.codex; h=$PWD; cd /tmp; cd ~/.codex; cat "$h/auth.json"',
+    'cd ~/.codex; h=$PWD; pushd /tmp; popd; cat "$h/auth.json"',
+    // The word as written, besides what it expands to.
+    "cp a { ~/.codex/config.toml }",
+    "pwsh -c 'git log | tee -FilePath:/home/me/.codex/config.toml'",
     "rm -rf $(date +/home/me/.codex)",
     "rm -rf ~/$(basename /x/.codex)",
     'rm -rf ~/$(basename "/x/.codex/")',
@@ -102,9 +114,38 @@ describe("Unrestricted (#695): guards behind an ordinary target", () => {
     expect(asks(command, { ...repo, shell: "powershell" })).toBe(true);
   });
 
-  it("refuses CodeDen's credentials to a read-only session", () => {
-    const command = "git grep --no-index --exclude x ~/.codeden/install-token";
-    expect(new ClaudePolicy("read_only", repo).denial(...bash(command))).toBeTruthy();
+  it.each([
+    "git log | tee -FilePath:C:\\Users\\me\\.codex\\config.toml",
+    "git log | tee -Path:C:\\Users\\me\\.codex\\config.toml",
+    "git log | tee -LiteralPath:C:\\Users\\me\\.codex\\config.toml",
+    "git log | tee -Append -FilePath:C:\\Users\\me\\.codex\\config.toml",
+    "git log | tee -FilePath:C:\\Users\\me\\.claude\\settings.json",
+    'git log | tee -FilePath:"$X\\config.toml"',
+    "git log | tee -FilePath:C:\\Users\\me\\.codex\\config.toml a b",
+  ])("asks for a file bound to a parameter: %s", (command) => {
+    expect(asks(command, windows)).toBe(true);
+  });
+
+  it.each([
+    ["git grep --no-index --exclude x ~/.codeden/install-token", repo],
+    ["git log | tee -FilePath:C:\\Users\\me\\.codeden\\install-token", windows],
+    ['cd ~/.codeden; h=$PWD; cd /tmp; cd ~/.codeden; cat "$h/install-token"', repo],
+  ])("refuses CodeDen's credentials to a read-only session: %s", (command, ctx) => {
+    expect(touchesCodeden(classifyCommand(command, ctx))).toBe(true);
+    expect(new ClaudePolicy("read_only", ctx).denial(...bash(command))).toBeTruthy();
+  });
+
+  // A read-only session refuses the write, and asks about the login read.
+  it("keeps a read-only session from a login", () => {
+    const readOnly = new ClaudePolicy("read_only", repo);
+    const write = "pwsh -c 'git log | tee -FilePath:/home/me/.codex/config.toml'";
+    expect(readOnly.denial(...bash(write))).toBeTruthy();
+    const read = 'cd ~/.codex; h=$PWD; cd /tmp; cd ~/.codex; cat "$h/auth.json"';
+    expect(readOnly.denial(...bash(read)) ?? readOnly.gate(...bash(read)).ask).toBeTruthy();
+  });
+
+  it("still asks at Auto about a secrets file `tee` names second", () => {
+    expect(new ClaudePolicy("auto", repo).gate(...bash("tee a .env")).ask).toBe(true);
   });
 
   it.each([
@@ -154,6 +195,9 @@ describe("Unrestricted (#695): a path only known when the command runs", () => {
     'rm -rf "$X/.codex/auth.json"',
     'rm -rf "$X/.cursor/cli.json"',
     'rm -rf "$X/.codeden/install-token"',
+    "rm -rf ${X:-/home/me/.codex}",
+    "rm -rf ${X-/home/me/.codex}",
+    "echo x > ${X:=/home/me/.codex/auth.json}",
     'echo x > "$X/.codex/auth.json"',
     'cp a ~/.codex/"$X"',
   ])("never refuses what names a guard: %s", (command) => {

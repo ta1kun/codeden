@@ -294,10 +294,11 @@ function classifyActions(
   const targets = [...outputs, ...items.targets, ...downloads.targets];
   // A copy's destination is judged as written: into temp, its targets are named after the
   // files copied, which stay in that folder whatever they are called.
-  const unread = copies.words.filter((word) => unresolvedTarget(cmd, word, ctx));
+  const also = copies.also ?? [];
+  const unread = [...copies.words, ...also].filter((word) => unresolvedTarget(cmd, word, ctx));
   for (const word of unread) found.push(unresolvedChange(word, ctx));
-  const copied = copies.targets.filter((target) => !unread.includes(target));
-  for (const target of copied.flatMap((t) => wordPaths(cmd, t))) {
+  const copied = [...copies.targets, ...also].filter((target) => !unread.includes(target));
+  for (const target of copied.flatMap((t) => [t, ...wordPaths(cmd, t)])) {
     found.push(classifyWrite(target, ctx));
   }
   for (const target of targets) found.push(write(target, ctx));

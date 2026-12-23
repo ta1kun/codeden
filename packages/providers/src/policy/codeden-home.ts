@@ -273,8 +273,8 @@ export function besideWorktree(target: string, ctx: PathContext): boolean {
  * Unrestricted included, which a plain write outside the worktree doesn't.
  */
 export function outsideGuards(target: string, ctx: PathContext): Guards {
-  // `rm -rf ~/{.codex,x}`: each path the shell's brace expansion makes.
-  const reached = braceAlternatives(target).map((alt) => guardsReached(alt, ctx));
+  // `rm -rf ~/{.codex,x}`: each path the shell's brace expansion makes, and the word as written.
+  const reached = [target, ...braceAlternatives(target)].map((alt) => guardsReached(alt, ctx));
   return (
     reached.find((g) => g.codeden) ??
     reached.find((g) => g.always && !g.unresolved) ??

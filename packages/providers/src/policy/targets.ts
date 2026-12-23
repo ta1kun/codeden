@@ -67,7 +67,8 @@ export function classifyWrite(target: string, ctx: RiskContext): RiskAssessment 
   if (access) return credentialsRisk(`Writes ${CODEDEN_WHAT[access]}: ${target}`);
   const permissions = agentPermissionsWrite(target, ctx);
   if (permissions) return permissions;
-  const writable = braceAlternatives(target).every((path) => isWritable(path, ctx));
+  const paths = [target, ...braceAlternatives(target)];
+  const writable = paths.every((path) => isWritable(path, ctx));
   if (!writable || tooManyBraces(target)) {
     const outside = risky("outside_worktree", `Writes ${target}, outside the worktree`);
     return { ...outside, ...outsideGuards(target, ctx) };
