@@ -193,6 +193,7 @@ export const FEATURES = [
       ["packages/providers/src/policy/risk.ts", "touchesPersonalKey(source, ctx)"],
       ["packages/providers/src/policy/targets.ts", "touchesPersonalKey(target, ctx)"],
       ["packages/providers/src/claude/tools.ts", "touchesPersonalKey(searched, ctx)"],
+      ["packages/providers/src/opencode/policy.ts", "this.folderRisk(dirOf(resource), call)"],
       ["packages/providers/src/policy/shell.ts", "b.fromFile = true;"],
       ["docs/security.md", "**Reading your SSH keys and AWS credentials always asks.**"],
     ],
