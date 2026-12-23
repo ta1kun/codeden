@@ -186,6 +186,19 @@ export const FEATURES = [
     ],
   },
   {
+    name: "SSH keys and AWS credentials ask at every level",
+    anchors: [
+      ["packages/providers/src/policy/personal-keys.ts", "export function personalKeyCommand("],
+      ["packages/providers/src/policy/risk.ts", "personalKeyCommand(cmd, here)) ?? SAFE"],
+      ["packages/providers/src/policy/risk.ts", "touchesPersonalKey(source, ctx)"],
+      ["packages/providers/src/policy/targets.ts", "touchesPersonalKey(target, ctx)"],
+      ["packages/providers/src/claude/tools.ts", "touchesPersonalKey(searched, ctx)"],
+      ["packages/providers/src/opencode/policy.ts", "this.folderRisk(dirOf(resource), call)"],
+      ["packages/providers/src/policy/shell.ts", "b.fromFile = true;"],
+      ["docs/security.md", "**Reading your SSH keys and AWS credentials always asks.**"],
+    ],
+  },
+  {
     name: "Agents edit with their file tool",
     anchors: [
       ["apps/server/src/services/orchestration/prompts.ts", "export const FILE_EDIT_RULE ="],

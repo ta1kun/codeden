@@ -121,9 +121,10 @@ describe("files an interpreter's code reads", () => {
     }
   });
 
-  it("ask for other credential files at Auto, also through a command the code runs", () => {
+  it("ask for secrets files at Auto and SSH keys at Full too, also through a command it runs", () => {
+    const key = `python -c "import os; os.system('cat ~/.ssh/id_rsa')"`;
+    expect(levels(key), key).toBe("auto/full");
     for (const command of [
-      `python -c "import os; os.system('cat ~/.ssh/id_rsa')"`,
       `node -e "require('child_process').execSync('cat .env')"`,
       "python - <<'EOF'\nprint(open('.env').read())\nEOF",
     ]) {

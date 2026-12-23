@@ -6,7 +6,7 @@ import { isWin, type PathContext, resolveAgainst } from "./paths";
  * relative symlink's target. Judged besides the word as a whole, never instead of it.
  */
 
-const CONTAINERS = new Set(["docker", "podman", "nerdctl"]);
+export const CONTAINERS = new Set(["docker", "podman", "nerdctl"]);
 
 /** The folders `docker run -v host:inside` and `--mount source=host` hand a container. */
 export function mounts(bin: string, args: readonly string[]): string[] {

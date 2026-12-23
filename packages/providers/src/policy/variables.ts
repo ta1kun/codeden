@@ -115,7 +115,8 @@ function substitute(
     return whole && /\s/.test(text.trim()) ? text.trim().split(/\s+/) : [text];
   };
   const words = cmd.words.flatMap(split);
-  const out = { ...cmd, words, writes: cmd.writes.map(fill), vars, quoted };
+  const from = cmd.from?.map(fill);
+  const out = { ...cmd, words, writes: cmd.writes.map(fill), ...(from && { from }), vars, quoted };
   return cmd.input ? { ...out, input: cmd.input.map(fill) } : out;
 }
 

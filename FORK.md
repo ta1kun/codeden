@@ -696,6 +696,46 @@ last four review follow-ups:
 | `packages/providers/src/opencode/policy.ts` | +4/-0 | 6 |
 | `docs/DESIGN.md`, `docs/security.md` | +1/-1, +1/-1 | 264, 60 **hot** |
 
+### SSH keys and AWS credentials ask at every level
+
+Fork behaviour the user asked for, with no upstream issue or PR. Upstream lets Full and Unrestricted
+read `~/.ssh/id_*` and `~/.aws` without asking. Here such a read asks at every level, like an agent
+CLI's login (`always: true`):
+
+- **Guarded**, in the user's home only: every file in `~/.ssh` but `config`, `config.d/`,
+  `known_hosts*`, `authorized_keys*` and `*.pub`, and everything in `~/.aws`; the folders themselves,
+  wildcards, container mounts, and Claude's Read and Grep, too.
+- **Runs as before:** what uses a key without showing it (`ssh -i`, `git`, `ssh-add`, `ssh-keygen`,
+  `ansible --private-key`, `aws`), listings, `stat`, `chmod`, and writes and deletes there.
+- **OpenCode:** its `external_directory` ask names only the folder, so `folderRisk` judges the call and
+  keeps the ask unless the call is known to read no key. An `edit` or `patch` of a key asks: a failed edit
+  shows the file's lines. An approval for the session covers the same input only.
+- **Rule to keep:** the verdict is added to the others in `classifyCommand`, after the `??` chain, never
+  inside it: there it hid verdicts on CodeDen's home, and read-only sessions lost their refusal.
+
+- **Branch:** `codeden/ask-personal-keys` (`186ae532`, on top of `codeden/unrestricted-guards`), merged
+  as-is by `codeden/fork-carry-ask-personal-keys`.
+- **Key files:** `packages/providers/src/policy/personal-keys.ts` (fork-owned: the whole rule). Hooks:
+  `risk.ts` (`classifyCommand`, container mounts), `targets.ts` (`classifyRead`), Grep in
+  `src/claude/tools.ts`, `folderRisk` and `key` in `src/opencode/policy.ts`, and `from` (the files of
+  `<`) in `shell-builder.ts`, `shell.ts` and `variables.ts`.
+- **Tests:** `packages/providers/test/personal-keys.test.ts`. Two upstream tests expect the new verdict:
+  `risk-code-reads.test.ts` and `risk-ps-file-paths.test.ts`.
+- **Check by hand:** in an Unrestricted session, ask the agent to read `~/.ssh/nope` (no such file): it
+  opens an approval. `ls ~/.ssh` doesn't.
+
+**Footprint** (against `codeden/unrestricted-guards`; upstream commits in the last 60 days):
+19 files, +545/-22, of which 3 are new (+429).
+
+| Upstream file | Lines | Upstream commits, 60 days |
+|---|---|---|
+| `packages/providers/src/policy/risk.ts` | +7/-0 | 34 **hot** |
+| `packages/providers/src/policy/shell-builder.ts`, `shell.ts`, `variables.ts` | +7/-0, +1/-0, +2/-1 | 2, 10, 3 |
+| `packages/providers/src/policy/targets.ts` | +6/-1 | 3 |
+| `packages/providers/src/claude/tools.ts` | +6/-0 | 6 |
+| `packages/providers/src/opencode/policy.ts` | +55/-5 | 6 |
+| `docs/DESIGN.md`, `docs/security.md` | +3/-1, +17/-4 | 264, 60 **hot** |
+
 ### Agents edit with their file tool
 
 A carried upstream PR (rule 5: byte-identical to the upstream branch, not isolated). Inline edit
