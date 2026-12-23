@@ -274,10 +274,20 @@ const KNOWN_OUTPUT = [
   ),
   /\$\((?:date(?: [^()`$]*)?|basename [^()`$]*|\$(?:_|PSItem)(?:\.\w+)*)\)/gi,
 ];
+/**
+ * The same for a path that is changed: not `date +/x` or `basename x/.y`, which print a path or a
+ * hidden name of their own.
+ */
+const KNOWN_NAME = [
+  KNOWN_OUTPUT[0] as RegExp,
+  // `basename "a/b.ts" .ts`: one name and the suffix it loses.
+  /\$\(basename (?!["']?-)(["']?)(?:[^\s()`$"'\\]*\/)?[^\s()`$"'\\/.-][^\s()`$"'\\/]*\1 \.\w+\)/g,
+  /\$\((?:date(?: [^()`$/]*)?|basename (?!(?:[^()]*[\s/"'\\])?\.[^\s/]*[/"']*(?:\s|\)))[^()`$]*|\$(?:_|PSItem)(?:\.\w+)*)\)/gi,
+];
 
 /** True when `text` holds a substitution whose output isn't known: `$(cat list)`, backticks. */
-export const holdsSubstitution = (text: string): boolean =>
-  /\$\(|`/.test(KNOWN_OUTPUT.reduce((rest, known) => rest.replace(known, ""), text));
+export const holdsSubstitution = (text: string, known = KNOWN_OUTPUT): boolean =>
+  /\$\(|`/.test(known.reduce((rest, output) => rest.replace(output, ""), text));
 
 /**
  * True when `target`, a path `cmd` writes or deletes, still holds a variable, a parameter or a
@@ -291,7 +301,9 @@ export function unresolvedTarget(cmd: SimpleCommand, target: string, ctx: PathCo
   const rest = target.slice(here);
   if (isWin(ctx) && CMD_VARIABLE.test(withoutKnown(rest))) return true;
   const built =
-    (here === 0 && namesCurrentFolder(target)) || holdsVariable(rest) || holdsSubstitution(rest);
+    (here === 0 && namesCurrentFolder(target)) ||
+    holdsVariable(rest) ||
+    holdsSubstitution(rest, KNOWN_NAME);
   if (!built || !cmd.vars) return false;
   for (const word of cmd.vars) if (word.includes(target) || target.includes(word)) return true;
   return false;
@@ -305,5 +317,5 @@ export const UNRESOLVED = "a path only known when the command runs";
  * CLI's login, so every level asks, Unrestricted included (#695).
  */
 export function unresolvedRisk(reason: string): RiskAssessment {
-  return { risky: true, action: "outside_worktree", reason, always: true };
+  return { risky: true, action: "outside_worktree", reason, always: true, unresolved: true };
 }

@@ -8,6 +8,7 @@ import {
 } from "./codeden-home";
 import { listsCodedenHome, reachesHomeThroughFolder, reachesThroughFolder } from "./codeden-search";
 import { binName, CD, DISCARD, unwrap } from "./command-words";
+import { linkTarget } from "./local-words";
 import type { PathContext } from "./paths";
 import { onlyReads } from "./read-only";
 import { secretArgument } from "./secrets";
@@ -59,6 +60,12 @@ export function codedenCommand(
   }
   if (CD.has(bin)) return undefined;
   const paths = pathsOf(cmd);
+  // A relative symlink's target is judged where it points too (`./local-words`).
+  const link = linkTarget(bin, args, ctx);
+  for (const dir of link?.dirs ?? []) {
+    const access = codedenAccess(link?.target ?? "", { ...ctx, dir });
+    if (access) return credentialsRisk(`Links ${CODEDEN_WHAT[access]}: ${link?.target}`);
+  }
   const reads = (a: string) => touchesCodedenCredentials(a, ctx);
   const touched = secretArgument(bin, args, [], reads, paths);
   if (touched) return credentialsRisk(`Accesses CodeDen's own credentials: ${touched}`);

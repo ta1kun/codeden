@@ -15,6 +15,7 @@ import {
   samePath,
 } from "./paths";
 import { providerLoginFolders, touchesProviderLogin } from "./provider-logins";
+import { braceAlternatives, hasBraceRange, tooManyBraces } from "./secrets";
 import {
   WILDCARD,
   wildcardMatchesNumbered,
@@ -271,10 +272,25 @@ export function besideWorktree(target: string, ctx: PathContext): boolean {
  * or `echo x > ~/.codex/auth.json` change them, so the verdict asks at every level,
  * Unrestricted included, which a plain write outside the worktree doesn't.
  */
-export function outsideGuards(target: string, ctx: PathContext): { codeden?: true; always?: true } {
+export function outsideGuards(target: string, ctx: PathContext): Guards {
+  // `rm -rf ~/{.codex,x}`: each path the shell's brace expansion makes, and the word as written.
+  const reached = [target, ...braceAlternatives(target)].map((alt) => guardsReached(alt, ctx));
+  return (
+    reached.find((g) => g.codeden) ??
+    reached.find((g) => g.always && !g.unresolved) ??
+    reached.find((g) => g.always) ??
+    (tooManyBraces(target) ? { always: true, unresolved: true } : {})
+  );
+}
+
+/** What a target reaches, as the flags of its verdict (`RiskAssessment`). */
+type Guards = { codeden?: true; always?: true; unresolved?: true };
+
+/** `outsideGuards` for one path. */
+function guardsReached(target: string, ctx: PathContext): Guards {
   if (!target.trim()) return {};
   const abs = resolvePattern(target, ctx);
-  if (abs.includes("\0")) return { always: true };
+  if (abs.includes("\0")) return { always: true, unresolved: true };
   const fixed = fixedFolder(abs, ctx) ?? abs;
   if (ctx.codedenHome && isInside(ctx.codedenHome, fixed, ctx)) return { codeden: true };
   const home = homeOf(ctx);
@@ -283,7 +299,8 @@ export function outsideGuards(target: string, ctx: PathContext): { codeden?: tru
     (home !== "" && isInside(home, fixed, ctx)) ||
     logins.some((dir) => isInside(dir, fixed, ctx) || isInside(fixed, dir, ctx)) ||
     touchesProviderLogin(target, ctx);
-  return guarded ? { always: true } : {};
+  if (guarded) return { always: true };
+  return hasBraceRange(target) ? { always: true, unresolved: true } : {};
 }
 
 /**

@@ -2,6 +2,7 @@ import os from "node:os";
 import path from "node:path";
 import type { RiskAssessment } from "./assessment";
 import { binName, unwrap } from "./command-words";
+import { linkTarget } from "./local-words";
 import { isLoginFileName, isLoginInProviderFolder, LOGIN_FILE_NAMES } from "./login-names";
 import { homeOf, isWin, type PathContext, pathApi, resolveAgainst, samePath } from "./paths";
 import { secretArgument } from "./secrets";
@@ -212,6 +213,11 @@ export function providerLoginCommand(
   const { tokens } = unwrap(cmd.words);
   const bin = binName(tokens[0]);
   if (NO_READ.has(bin)) return undefined;
+  // `ln -s .codex ~/x` points at `~/.codex`, wherever the shell is.
+  const link = linkTarget(bin, tokens.slice(1), ctx);
+  if (link?.dirs.some((dir) => touchesProviderLogin(link.target, { ...ctx, dir }))) {
+    return loginRisk(`Links an agent CLI's login: ${link.target}`);
+  }
   const found = secretArgument(
     bin,
     tokens.slice(1),

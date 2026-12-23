@@ -651,6 +651,51 @@ text in its folder name, so `~/.c[[:alpha:]]deden/install-token` now asks.
 | `changes/763-inline-script-false-positives.md` | +5/-0 | new |
 | `changes/763-bracket-wildcards.md` | +5/-0 | new |
 
+### Unrestricted asks about every guard
+
+A carried upstream-first branch (rule 5: byte-identical, not isolated), with no upstream PR yet: the
+user decides whether to open one (upstream issue #695 is the level itself). Six commits, the
+last four review follow-ups:
+
+- **Fix.** At Unrestricted an ordinary path outside the worktree hid a guarded one named after it
+  (`rm -rf ~/x ~/.codex` ran). Deletes, `tee`, `find` and the folder a command runs in are all
+  weighed now and the most severe verdict wins, `{a,b}` groups included. A guarded folder handed to
+  a container (`docker run -v ~/.codeden:/x`) asks. No rule was loosened: new
+  readings of a word are judged on top of the word as written. The reviews dropped a first version's
+  exceptions for ordinary commands (own-worktree mounts, `git grep` patterns, commit texts, …) and
+  its rewriting of a saved `$(pwd)`, so `cd ~/.codex; h=$(pwd); cd /x; rm -rf "$h"` runs, as upstream.
+- **Behaviour change.** At Unrestricted a write or delete to a path only known when the command runs
+  (`rm -rf "$X/dist"`) is refused once, with a reason asking for the literal path; the same call
+  again asks the user. A path that names a guard anyway (`rm -rf ~/.codex/$X`) asks directly.
+  Claude Code and OpenCode only: ACP has no field for a refusal's reason.
+
+- **Branch:** `codeden/unrestricted-guards` (`e362d097`, on upstream v0.13.4), merged as-is by
+  `codeden/fork-carry-unrestricted-guards`. Drop this section, its checker entry and
+  `changes/695-unrestricted-guards.md` and `changes/695-run-time-paths.md` once upstream ships it.
+- **Key files:** in `packages/providers/src/policy/`: `deletes.ts`, `risk.ts` (`classifySimple`),
+  `codeden-home.ts` (`outsideGuards`), `local-words.ts` (mounts, links),
+  `variables.ts` (`KNOWN_NAME`), `copies.ts` (`also`), `run-time-paths.ts`; `denial` in `src/claude/permissions.ts` and
+  `decide` in `src/opencode/policy.ts`.
+- **Tests:** `packages/providers/test/unrestricted-guards.test.ts`.
+- **Check by hand:** in an Unrestricted session, ask the agent to run `rm -rf "$NOPE/dist"`: it is
+  refused with a reason and nobody is asked. Sent again unchanged, it opens an approval.
+
+**Footprint** (upstream-owned files, against v0.13.4; upstream commits in the last 60 days):
+22 files, +485/-50, of which 5 are new (+336) and the tests are +225/-4.
+
+| Upstream file | Lines | Upstream commits, 60 days |
+|---|---|---|
+| `packages/providers/src/policy/variables.ts` | +16/-4 | 3 |
+| `packages/providers/src/policy/deletes.ts` | +21/-16 | 7 |
+| `packages/providers/src/policy/risk.ts` (shared with Inline scripts) | +28/-10 | 34 **hot** |
+| `packages/providers/src/policy/codeden-home.ts` (shared with Inline scripts) | +20/-3 | 8 |
+| `packages/providers/src/policy/codeden-command.ts` | +7/-0 | 3 |
+| `packages/providers/src/claude/permissions.ts` | +11/-3 | 10 **hot** |
+| `packages/providers/src/policy/assessment.ts` | +9/-4 | 5 |
+| `policy/provider-logins.ts`, `secrets.ts`, `copies.ts`, `targets.ts` | +6/-0, +7/-0, +7/-2, +4/-2 | 4, 7, 3, 3 |
+| `packages/providers/src/opencode/policy.ts` | +4/-0 | 6 |
+| `docs/DESIGN.md`, `docs/security.md` | +1/-1, +1/-1 | 264, 60 **hot** |
+
 ### Agents edit with their file tool
 
 A carried upstream PR (rule 5: byte-identical to the upstream branch, not isolated). Inline edit

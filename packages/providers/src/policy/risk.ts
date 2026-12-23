@@ -17,6 +17,7 @@ import { inlineCodeFiles, inlineCodePaths, inlineCodeWrites } from "./inline-cod
 import { inlineScripts } from "./inline-scripts";
 import { classifyInstall } from "./installs";
 import { itemWrites } from "./item-writes";
+import { mounts } from "./local-words";
 import { MAX_LOCATIONS, moveTo } from "./locations";
 import { isInside, isSecretPath, resolveAgainst } from "./paths";
 import { projectConfigCommand } from "./project-config";
@@ -35,9 +36,10 @@ import { programDenial } from "./read-only";
 import { registryChange, registryExports } from "./registry";
 import { pipesDownloadIntoInterpreter } from "./remote-scripts";
 import { codedenFolderRisk, folderRisk } from "./run-folder";
+import { unresolvedChange } from "./run-time-paths";
 import { crontabChange } from "./schedules";
 import { secretArgument, toolOutputs } from "./secrets";
-import type { SimpleCommand } from "./shell";
+import { type SimpleCommand, wordPaths } from "./shell";
 import { shellReadings } from "./shell-readings";
 import { type Feed, within } from "./stdin-scripts";
 import { classifyRead, classifyWrite, type RiskContext } from "./targets";
@@ -178,7 +180,8 @@ interface Placement extends Feed {
 /**
  * One simple command's verdict. Anything but a read run outside the worktree asks as a write there
  * (`./run-folder`, #614), so Full asks too: that beats a risk Full lets through (a force push in
- * another repository), while a write outside the worktree the checks found keeps its own reason.
+ * another repository), while a write outside the worktree the checks found keeps its own reason
+ * unless the folder is one every level guards (`cd "$X" && rm -rf ~/junk build`).
  * What a shell's inline script or `Start-Process` runs is judged where it runs instead, unless the
  * shell is handed another repository (`GIT_DIR=… bash -c …`), which its script would use.
  */
@@ -189,14 +192,13 @@ function classifySimple(
   at: Placement,
 ): RiskAssessment {
   const verdict = classifyActions(cmd, ctx, depth, at);
-  if (verdict.risky && (verdict.action === "outside_worktree" || asksAtEveryLevel(verdict))) {
-    return verdict;
-  }
+  if (asksAtEveryLevel(verdict)) return verdict;
   const { tokens, assigns } = unwrap(cmd.words);
   const scripts =
     depth < MAX_DEPTH ? inlineScripts(binName(tokens[0]), tokens.slice(1), cmd, at.source) : [];
   const gitVars = assigns.some((a) => /^GIT_(?:DIR|WORK_TREE)=/.test(a));
-  return (scripts.length > 0 && !gitVars ? undefined : folderRisk(cmd, ctx)) ?? verdict;
+  const folder = scripts.length > 0 && !gitVars ? undefined : folderRisk(cmd, ctx);
+  return mostSevere([verdict, folder ?? SAFE]);
 }
 
 /**
@@ -253,7 +255,7 @@ function classifyActions(
   // A target a variable only names when the command runs counts as outside (`./variables`).
   const write = (target: string, where: RiskContext): RiskAssessment =>
     unresolvedTarget(cmd, target, where)
-      ? unresolvedRisk(`Writes ${target}, ${UNRESOLVED}`)
+      ? unresolvedChange(target, where)
       : classifyWrite(target, where);
   for (const target of cmd.writes) {
     if (!DISCARD.test(target)) found.push(write(target, ctx));
@@ -292,11 +294,27 @@ function classifyActions(
   const targets = [...outputs, ...items.targets, ...downloads.targets];
   // A copy's destination is judged as written: into temp, its targets are named after the
   // files copied, which stay in that folder whatever they are called.
-  const dest = copies.words.find((word) => unresolvedTarget(cmd, word, ctx));
-  if (dest !== undefined) found.push(unresolvedRisk(`Writes ${dest}, ${UNRESOLVED}`));
-  else for (const target of copies.targets) found.push(classifyWrite(target, ctx));
+  const also = copies.also ?? [];
+  const unread = [...copies.words, ...also].filter((word) => unresolvedTarget(cmd, word, ctx));
+  for (const word of unread) found.push(unresolvedChange(word, ctx));
+  const copied = [...copies.targets, ...also].filter((target) => !unread.includes(target));
+  for (const target of copied.flatMap((t) => [t, ...wordPaths(cmd, t)])) {
+    found.push(classifyWrite(target, ctx));
+  }
   for (const target of targets) found.push(write(target, ctx));
   for (const target of toolWrites(bin, args)) found.push(write(target, here));
+  // A container may read and change what it is handed: only what every level guards asks.
+  // `./variables` leaves `$X:/app` as written, so what `X` holds is judged besides it.
+  const held = (source: string) => {
+    const name = /\$(\w+)$/.exec(source)?.[1] ?? "";
+    return (cmd.scope?.get(name) ?? []).map((value) => source.replace(/\$\w+$/, () => value));
+  };
+  for (const source of mounts(bin, args).flatMap((s) => [s, ...held(s)])) {
+    const mount = classifyWrite(source, ctx);
+    if (mount.risky && asksAtEveryLevel(mount)) {
+      found.push({ ...mount, reason: `Hands ${source} to a container` });
+    }
+  }
   // PowerShell's .NET file calls (`[IO.File]::Delete(…)`, `./ps-dotnet`).
   const dotnet = dotnetWrites(cmd);
   const handed = dotnet.piped && at.source ? listedPaths(at.source, ctx) : [];

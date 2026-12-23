@@ -21,7 +21,7 @@ import {
 } from "./paths";
 import { projectConfigWrite } from "./project-config";
 import { loginRisk, touchesProviderLogin } from "./provider-logins";
-import { braceAlternatives } from "./secrets";
+import { braceAlternatives, tooManyBraces } from "./secrets";
 import type { ShellDialect } from "./shell";
 import type { Input } from "./stdin-scripts";
 
@@ -67,7 +67,9 @@ export function classifyWrite(target: string, ctx: RiskContext): RiskAssessment 
   if (access) return credentialsRisk(`Writes ${CODEDEN_WHAT[access]}: ${target}`);
   const permissions = agentPermissionsWrite(target, ctx);
   if (permissions) return permissions;
-  if (!isWritable(target, ctx)) {
+  const paths = [target, ...braceAlternatives(target)];
+  const writable = paths.every((path) => isWritable(path, ctx));
+  if (!writable || tooManyBraces(target)) {
     const outside = risky("outside_worktree", `Writes ${target}, outside the worktree`);
     return { ...outside, ...outsideGuards(target, ctx) };
   }

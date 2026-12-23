@@ -41,6 +41,8 @@ function isSwitch(bin: string, word: string, ctx: CopyContext): boolean {
 export interface CopyWrites {
   targets: string[];
   words: string[];
+  /** Further words it may write, judged besides the others: they still count as read. */
+  also?: string[];
 }
 
 /**
@@ -50,11 +52,14 @@ export interface CopyWrites {
 export function copyWrites(bin: string, args: string[], ctx: CopyContext): CopyWrites {
   const dest = copyDestination(bin, args, ctx);
   if (dest === undefined) return { targets: [], words: [] };
+  // `tee` writes every file it names.
+  const also = bin === "tee" ? operands(bin, args, ctx).filter((file) => file !== dest) : [];
   if (isScriptBlock(dest)) {
     const words = scriptBlockWords(dest).filter((w) => !w.startsWith("-"));
-    return { targets: words, words };
+    // In a POSIX shell `{a,b}` is a brace expansion, not a block.
+    return { targets: words, words, also: ctx.shell === "posix" ? [dest, ...also] : also };
   }
-  return { targets: copyTargets(bin, args, dest, ctx), words: [dest] };
+  return { targets: copyTargets(bin, args, dest, ctx), words: [dest], also };
 }
 
 /** The path-like words of a copy or write: not options, nor cmd switches (`/E`, `/R:3`). */
