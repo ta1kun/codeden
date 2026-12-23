@@ -127,7 +127,7 @@ function outside(target: string, ctx: PathContext, cmd?: SimpleCommand): string 
   if (provider?.path !== undefined) return outside(provider.path, ctx);
   if (provider) return SHELL_DRIVES.has(provider.drive) ? undefined : ", outside the worktree";
   if (/^[\\/]$/.test(target) || /^[a-z]:[\\/]?$/i.test(target)) return "";
-  const paths = target === "*" ? ["."] : braceAlternatives(target);
+  const paths = target === "*" ? ["."] : [target, ...braceAlternatives(target)];
   if (tooManyBraces(target)) return `, ${UNRESOLVED}`;
   return paths.every((path) => isWritable(path, ctx)) ? undefined : ", outside the worktree";
 }
