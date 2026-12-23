@@ -118,6 +118,13 @@ export function braceAlternatives(word: string): string[] {
   return out;
 }
 
+/** True when `word` may expand to more words than `braceAlternatives` follows. */
+export const tooManyBraces = (word: string): boolean =>
+  braceAlternatives(word).length >= MAX_ALTERNATIVES;
+
+/** True for a range (`{1..3}`, `{x..x}`), which `braceAlternatives` leaves as it is. */
+export const hasBraceRange = (word: string): boolean => /\{[^{}]*\.\.[^{}]*\}/.test(word);
+
 /** Files a tool writes through its own options (`openssl req -keyout key.pem -out cert.pem`). */
 export function toolOutputs(bin: string, args: string[]): string[] {
   if (bin !== "openssl" && bin !== "ssh-keygen") return [];

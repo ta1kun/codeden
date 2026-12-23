@@ -3,7 +3,7 @@ import { outsideGuards } from "./codeden-home";
 import { binName, unwrap } from "./command-words";
 import { isWin, isWritable, type PathContext, providerPath, SHELL_DRIVES } from "./paths";
 import { findPaths, readFd, readFind, xargsCommand } from "./search-runs";
-import { braceAlternatives } from "./secrets";
+import { braceAlternatives, tooManyBraces } from "./secrets";
 import { type ShellDialect, type SimpleCommand, wordPaths } from "./shell";
 import { UNRESOLVED, unresolvedRisk, unresolvedTarget } from "./variables";
 
@@ -127,6 +127,7 @@ function outside(target: string, ctx: PathContext, cmd?: SimpleCommand): string 
   if (provider) return SHELL_DRIVES.has(provider.drive) ? undefined : ", outside the worktree";
   if (/^[\\/]$/.test(target) || /^[a-z]:[\\/]?$/i.test(target)) return "";
   const paths = target === "*" ? ["."] : braceAlternatives(target);
+  if (tooManyBraces(target)) return `, ${UNRESOLVED}`;
   return paths.every((path) => isWritable(path, ctx)) ? undefined : ", outside the worktree";
 }
 
