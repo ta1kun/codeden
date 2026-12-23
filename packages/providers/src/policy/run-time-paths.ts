@@ -1,0 +1,21 @@
+import type { AutonomyLevel } from "@codeden/contracts";
+import type { RiskAssessment } from "./assessment";
+
+/**
+ * Commands that write or delete a path only known when they run, at Unrestricted (§11.2, #695).
+ * The agent can nearly always write the path out, so the first such call is refused with a reason
+ * that says so, instead of waiting for the user; the same call sent again asks the user. A verdict
+ * that names a guard (CodeDen's home, a login, an allow-list) is never `unresolved`, so it always
+ * asks. Only for providers that hand a refusal's reason to the agent: ACP has no field for it.
+ */
+export class RunTimePaths {
+  private readonly refused = new Set<string>();
+
+  /** Why this call is refused, the first time it is seen, or undefined. `key`: the exact call. */
+  refusal(level: AutonomyLevel, risk: RiskAssessment, key: string): string | undefined {
+    if (level !== "unrestricted" || !risk.risky || !risk.unresolved) return undefined;
+    if (this.refused.has(key)) return undefined;
+    this.refused.add(key);
+    return `Not run: CodeDen can't tell which path this changes. ${risk.reason}. Run it again with the literal path in the command itself: one command per path instead of a loop variable, and look a value up first in a separate command if you need it.`;
+  }
+}

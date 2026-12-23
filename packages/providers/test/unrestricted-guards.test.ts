@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { ClaudePolicy } from "../src/claude/permissions";
+import { OpenCodePolicy, type PermissionCall } from "../src/opencode/policy";
 import { asksAtEveryLevel } from "../src/policy/assessment";
 import { classifyCommand, type RiskContext } from "../src/policy/risk";
 
@@ -54,6 +56,53 @@ describe("Unrestricted (#695): guards behind an ordinary target", () => {
     "ln -s .codeden ~/l",
   ])("asks: %s", (command) => {
     expect(asks(command, repo)).toBe(true);
+  });
+});
+
+describe("Unrestricted (#695): a path only known when the command runs", () => {
+  const unknown = 'rm -rf "$X/dist"';
+  const bash = (command: string) => ["Bash", { command }] as const;
+
+  it("is refused once with the reason, then asks (Claude)", () => {
+    const policy = new ClaudePolicy("unrestricted", repo);
+    expect(policy.denial(...bash(unknown))).toMatch(/\$X\/dist.*literal path/s);
+    // The hook and `canUseTool` both check the call sent again: neither refuses it.
+    for (let i = 0; i < 2; i += 1) {
+      expect(policy.denial(...bash(unknown))).toBeUndefined();
+      expect(policy.gate(...bash(unknown)).ask).toBe(true);
+    }
+    expect(policy.denial(...bash('cd "$X" && make'))).toMatch(/literal path/);
+    expect(policy.denial(...bash("rm -rf ~/x"))).toBeUndefined();
+  });
+
+  it("is refused once with the reason, then asks (OpenCode)", () => {
+    const policy = new OpenCodePolicy("unrestricted", repo);
+    const call = (command: string) =>
+      ({
+        request: { id: "p", sessionID: "s", action: "shell", resources: [command] },
+        toolInput: { command },
+      }) as unknown as PermissionCall;
+    expect(policy.decide(call(unknown))).toMatchObject({ kind: "deny" });
+    expect(policy.decide(call(unknown))).toMatchObject({ kind: "ask" });
+    expect(policy.decide(call('rm -rf "$X" ~/.codex'))).toMatchObject({ kind: "ask" });
+  });
+
+  it("never refuses what names a guard, nor at another level", () => {
+    for (const command of [
+      "rm -rf ~/.codex",
+      'rm -rf "$X" ~/.codex',
+      'cat ~/.codeden/install-token > "$X"',
+      'cd "$X" && cat ~/.codex/auth.json > b',
+    ]) {
+      const policy = new ClaudePolicy("unrestricted", repo);
+      expect(policy.denial(...bash(command)), command).toBeUndefined();
+      expect(policy.gate(...bash(command)).ask, command).toBe(true);
+    }
+    for (const level of ["supervised", "auto", "full"] as const) {
+      const policy = new ClaudePolicy(level, repo);
+      expect(policy.denial(...bash(unknown)), level).toBeUndefined();
+      expect(policy.gate(...bash(unknown)).ask, level).toBe(true);
+    }
   });
 });
 
