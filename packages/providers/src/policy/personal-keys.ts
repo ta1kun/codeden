@@ -3,7 +3,7 @@ import { binName, unwrap } from "./command-words";
 import { copyWrites } from "./copies";
 import { downloadWrites } from "./downloads";
 import { itemWrites } from "./item-writes";
-import { linkTarget } from "./local-words";
+import { CONTAINERS, linkTarget } from "./local-words";
 import { moveTo } from "./locations";
 import { homeOf, pathApi, resolveAgainst } from "./paths";
 import { NO_READ } from "./provider-logins";
@@ -93,6 +93,49 @@ const NOT_FILES = new Set(["git", "aws", "ssh", "autossh", "sshpass"]);
 /** Git's ways of printing any file it is given; its other commands only use a key. */
 const GIT_READS = /^(diff|--no-index|hash-object|-[fF]|--(add-)?file(=.*)?)$/;
 
+/** `ssh -oIdentityFile=key` in one word, as `-o IdentityFile=key` in two. */
+const JOINED_IDENTITY = /^-oIdentityFile=/i;
+
+/**
+ * `args` without the key an ansible command connects with (`--private-key key`, `--key-file=key`).
+ * A value that may be several words stays: only the first of them is the option's.
+ */
+function withoutAnsibleKey(bin: string, args: string[]): string[] {
+  if (!/^ansible(-[a-z]+)?$/.test(bin)) return args;
+  const one = (word: string) => !WILDCARD.test(word) && braceAlternatives(word).length === 1;
+  return args.filter((arg, i) => {
+    const named =
+      /^--(private-key|key-file)=/.test(arg) ||
+      /^--(private-key|key-file)$/.test(args[i - 1] ?? "");
+    return !named || !one(arg);
+  });
+}
+
+/** The words of `docker run` that name a volume, `host:inside`: the value of `-v`, or both in one. */
+function volumeWords(bin: string, args: string[]): string[] {
+  if (!CONTAINERS.has(bin)) return [];
+  return args.filter(
+    (arg, i) =>
+      /^(--volume=|-[a-zA-Z]*v.)/.test(arg) || /^(--volume|-[a-zA-Z]*v)$/.test(args[i - 1] ?? ""),
+  );
+}
+
+/**
+ * The host's side of a volume word, each of its brace alternatives (`{a:/x,b:/y}`) on its own. The
+ * colon of a drive (`C:\x`) or of PowerShell's `$env:HOME` doesn't end it.
+ */
+const hostSides = (word: string): string[] =>
+  braceAlternatives(word).map((alt) => {
+    const value = alt.replace(/^(--volume=|-[a-z]*?v=?)/i, "");
+    return /^([a-z]:(?=[\\/]))?(\$\{?env:|[^:])*/i.exec(value)?.[0] ?? value;
+  });
+
+/** `cp ~/.ssh/config{,.bak}` as the two words the shell makes of it: a file and its copy. */
+const suffixed = (word: string): string[] => {
+  const words = /^[^{}]*\{,[^{},]+\}$/.test(word) ? braceAlternatives(word) : [];
+  return words.length === 2 ? words : [word];
+};
+
 /** The folders `tar -C` works in: `into` when it extracts there, `from` when it reads them. */
 function tarFolders(bin: string, args: string[]): { into: string[]; from: string[] } {
   if (bin !== "tar") return { into: [], from: [] };
@@ -135,10 +178,18 @@ export function personalKeyCommand(
   if (from) return personalKeyRisk(`Reads an SSH key or AWS credentials: ${from}`);
   let args = tokens.slice(1);
   if (bin === "git" && !args.some((arg) => GIT_READS.test(arg))) return undefined;
+  // Not behind `xargs`, which adds words of its own after these.
+  if (binName(cmd.words[0]) === "cp") args = args.flatMap(suffixed);
   const tar = tarFolders(bin, args);
   const written = [...writtenWords(cmd, bin, args, given), ...tar.into];
   // `ssh -i key`, `ssh -S socket`: named, never shown.
-  if (SSH.has(bin)) args = args.filter((_, i) => !/^-[a-zA-Z0-9]*[iSE]$/.test(args[i - 1] ?? ""));
+  if (SSH.has(bin)) {
+    args = args.filter(
+      (arg, i) => !/^-[a-zA-Z0-9]*[iSE]$/.test(args[i - 1] ?? "") && !JOINED_IDENTITY.test(arg),
+    );
+  }
+  args = withoutAnsibleKey(bin, args);
+  const volumes = volumeWords(bin, args);
   if (bin === "dd") args = args.map((arg) => arg.replace(/^if=/, ""));
   // `env -C ~/.ssh cat id_x`, `tar -C ~ -cz .ssh`
   const moved = [...chdir, ...tar.from].reduce((at, dir) => moveTo(dir, at), given);
@@ -155,7 +206,9 @@ export function personalKeyCommand(
       return touchesPersonalKey(path, ctx);
     };
     const found = secretArgument(bin, args, written, reads, (word, from) =>
-      wordPaths(cmd, word, from),
+      wordPaths(cmd, word, from).flatMap((path) =>
+        volumes.includes(word) ? hostSides(path) : path,
+      ),
     );
     if (found) return personalKeyRisk(`Reads an SSH key or AWS credentials: ${found}`);
     // A search with no folder reads the one the shell is in (`cd ~/.aws && grep -r key`).
