@@ -654,7 +654,8 @@ text in its folder name, so `~/.c[[:alpha:]]deden/install-token` now asks.
 ### Unrestricted asks about every guard, and only that
 
 A carried upstream-first branch (rule 5: byte-identical, not isolated), with no upstream PR yet: the
-user decides whether to open one (upstream issue #695 is the level itself). Two commits:
+user decides whether to open one (upstream issue #695 is the level itself). Three commits, the
+third a review follow-up to the first:
 
 - **Fix.** At Unrestricted an ordinary path outside the worktree hid a guarded one named after it
   (`rm -rf ~/x ~/.codex` ran). Deletes, `tee`, `find` and the folder a command runs in are all
@@ -667,7 +668,7 @@ user decides whether to open one (upstream issue #695 is the level itself). Two 
   (`rm -rf "$X/dist"`) is refused once, with a reason asking for the literal path; the same call
   again asks the user. Claude Code and OpenCode only: ACP has no field for a refusal's reason.
 
-- **Branch:** `codeden/unrestricted-guards` (`dd53b330`, on upstream v0.13.4), merged as-is by
+- **Branch:** `codeden/unrestricted-guards` (`f14fffc1`, on upstream v0.13.4), merged as-is by
   `codeden/fork-carry-unrestricted-guards`. Drop this section, its checker entry and
   `changes/695-unrestricted-guards.md` and `changes/695-run-time-paths.md` once upstream ships it.
 - **Key files:** in `packages/providers/src/policy/`: `deletes.ts`, `risk.ts` (`classifySimple`),
@@ -679,19 +680,19 @@ user decides whether to open one (upstream issue #695 is the level itself). Two 
   refused with a reason and nobody is asked. Sent again unchanged, it opens an approval.
 
 **Footprint** (upstream-owned files, against v0.13.4; upstream commits in the last 60 days):
-22 files, +436/-47, of which 5 are new (+265) and the tests are +146/-1.
+22 files, +472/-49, of which 5 are new (+284) and the tests are +165/-1.
 
 | Upstream file | Lines | Upstream commits, 60 days |
 |---|---|---|
 | `packages/providers/src/policy/variables.ts` | +42/-5 | 3 |
-| `packages/providers/src/policy/deletes.ts` | +18/-15 | 7 |
+| `packages/providers/src/policy/deletes.ts` | +19/-15 | 7 |
 | `packages/providers/src/policy/risk.ts` (shared with Inline scripts) | +18/-7 | 34 **hot** |
 | `packages/providers/src/policy/codeden-home.ts` (shared with Inline scripts) | +18/-2 | 8 |
-| `packages/providers/src/policy/run-folder.ts` | +14/-3 | 2 |
+| `packages/providers/src/policy/run-folder.ts` | +19/-3 | 2 |
 | `packages/providers/src/policy/codeden-command.ts` | +12/-3 | 3 |
 | `packages/providers/src/claude/permissions.ts` | +11/-3 | 10 **hot** |
 | `packages/providers/src/policy/assessment.ts` | +9/-4 | 5 |
-| `policy/provider-logins.ts`, `secrets.ts`, `copies.ts`, `read-only.ts`, `targets.ts` | +6/-0, +6/-1, +5/-0, +1/-0, +1/-1 | 4, 7, 3, 7, 3 |
+| `policy/provider-logins.ts`, `secrets.ts`, `copies.ts`, `read-only.ts`, `targets.ts` | +6/-0, +13/-1, +7/-1, +1/-0, +3/-2 | 4, 7, 3, 7, 3 |
 | `packages/providers/src/opencode/policy.ts` | +4/-0 | 6 |
 | `docs/DESIGN.md`, `docs/security.md` | +1/-1, +1/-1 | 264, 60 **hot** |
 
