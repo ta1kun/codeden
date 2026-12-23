@@ -66,7 +66,7 @@ describe("a pop that doesn't change directory (#550)", () => {
       "pushd C:\\Users\\me & pushd C:\\work\\repo & popd -n & rd /s /q x",
       "pushd C:\\Users\\me & pushd C:\\work\\repo & popd +1 & rd /s /q x",
     ]) {
-      expect(reason(cmd, win), cmd).toBe("Deletes x, outside the worktree");
+      expect(reason(cmd, win), cmd).toBe("Runs in C:\\Users\\me, outside the worktree");
     }
   });
 

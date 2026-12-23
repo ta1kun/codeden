@@ -1,12 +1,43 @@
 import type { AutonomyLevel } from "@codeden/contracts";
+import { agentPermissionsWrite } from "./agent-permissions";
 import type { RiskAssessment } from "./assessment";
+import { codedenAccess, outsideGuards } from "./codeden-home";
+import type { PathContext } from "./paths";
+import { UNRESOLVED, unresolvedRisk } from "./variables";
+
+/** A variable or substitution a path starts with: `$X/`, `${X}/`, `$(cmd)/`. */
+const UNKNOWN_START = /^(?:\$[\w:]+|\$\{[^}]*\}|\$\(.*\)|`[^`]*`)(?=[\\/]+[^\\/])/s;
+
+/**
+ * The verdict for a change to `target`, only known when the command runs. A guard it names all the
+ * same (`~/.codex/$X`, or `$X/.codex/auth.json`, read as if `$X` were the home) wins, so it isn't
+ * `unresolved`.
+ */
+export function unresolvedChange(
+  target: string,
+  ctx: PathContext,
+  reason = `Writes ${target}, ${UNRESOLVED}`,
+): RiskAssessment {
+  for (const path of [target, target.replace(UNKNOWN_START, "~")]) {
+    const permissions = agentPermissionsWrite(path, ctx);
+    if (permissions) return permissions;
+    if (codedenAccess(path, ctx)) {
+      return { risky: true, action: "outside_worktree", reason, codeden: true };
+    }
+    const { unresolved, ...guard } = outsideGuards(path, ctx);
+    if (!unresolved && (guard.codeden || guard.always)) {
+      return { risky: true, action: "outside_worktree", reason, ...guard };
+    }
+  }
+  return unresolvedRisk(reason);
+}
 
 /**
  * Commands that write or delete a path only known when they run, at Unrestricted (§11.2, #695).
  * The agent can nearly always write the path out, so the first such call is refused with a reason
  * that says so, instead of waiting for the user; the same call sent again asks the user. A verdict
- * that names a guard (CodeDen's home, a login, an allow-list) is never `unresolved`, so it always
- * asks. Only for providers that hand a refusal's reason to the agent: ACP has no field for it.
+ * for a path that names a guard (CodeDen's home, a login, an allow-list) is never `unresolved`, so
+ * it always asks. Only for providers that hand a refusal's reason to the agent: ACP has no field for it.
  */
 export class RunTimePaths {
   private readonly refused = new Set<string>();
