@@ -303,7 +303,12 @@ function classifyActions(
   for (const target of targets) found.push(write(target, ctx));
   for (const target of toolWrites(bin, args)) found.push(write(target, here));
   // A container may read and change what it is handed: only what every level guards asks.
-  for (const source of mounts(bin, args)) {
+  // `./variables` leaves `$X:/app` as written, so what `X` holds is judged besides it.
+  const held = (source: string) => {
+    const name = /\$(\w+)$/.exec(source)?.[1] ?? "";
+    return (cmd.scope?.get(name) ?? []).map((value) => source.replace(/\$\w+$/, () => value));
+  };
+  for (const source of mounts(bin, args).flatMap((s) => [s, ...held(s)])) {
     const mount = classifyWrite(source, ctx);
     if (mount.risky && asksAtEveryLevel(mount)) {
       found.push({ ...mount, reason: `Hands ${source} to a container` });

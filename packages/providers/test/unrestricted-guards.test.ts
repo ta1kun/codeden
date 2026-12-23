@@ -76,6 +76,8 @@ describe("Unrestricted (#695): guards behind an ordinary target", () => {
     // A saved `$PWD` is still read where the shell is.
     'cd ~/.codex; h=$PWD; cd /tmp; cd ~/.codex; cat "$h/auth.json"',
     'cd ~/.codex; h=$PWD; pushd /tmp; popd; cat "$h/auth.json"',
+    // The shell splits the value into three words.
+    'x="a /home/me/.codex/config.toml /tmp/q"; rm -rf $x:/y',
     // The word as written, besides what it expands to.
     "cp a { ~/.codex/config.toml }",
     "pwsh -c 'git log | tee -FilePath:/home/me/.codex/config.toml'",
@@ -140,6 +142,8 @@ describe("Unrestricted (#695): guards behind an ordinary target", () => {
     const readOnly = new ClaudePolicy("read_only", repo);
     const write = "pwsh -c 'git log | tee -FilePath:/home/me/.codex/config.toml'";
     expect(readOnly.denial(...bash(write))).toBeTruthy();
+    const split = 'x="a /home/me/.codex/config.toml /tmp/q"; rm -rf $x:/y';
+    expect(readOnly.denial(...bash(split))).toBeTruthy();
     const read = 'cd ~/.codex; h=$PWD; cd /tmp; cd ~/.codex; cat "$h/auth.json"';
     expect(readOnly.denial(...bash(read)) ?? readOnly.gate(...bash(read)).ask).toBeTruthy();
   });
