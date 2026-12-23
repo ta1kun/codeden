@@ -24,8 +24,6 @@ const MAX_VALUES = 8;
 
 /** `$x`, `${x}`; not `$env:X` or a longer name. */
 const REFERENCE = /\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)(?![\w:])/g;
-/** `REFERENCE`, and `$x:/app` (`docker run -v "$x":/app`): filled in, never a reason to repeat. */
-const FILLED = /\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)(?!\w|:(?!\/))/g;
 /** `${TMPDIR:-/tmp}`: the temp folder either way. */
 const TEMP_DEFAULT = /\$\{(?:TMPDIR|TEMP|TMP):?-[^}]*\}/g;
 const ASSIGNMENT = /^([A-Za-z_]\w*)=(.*)$/s;
@@ -98,7 +96,7 @@ function substitute(
   const quoted = new Set(cmd.quoted);
   const fill = (word: string): string => {
     if (!cmd.vars?.has(word)) return word;
-    const text = word.replace(TEMP_DEFAULT, "$TMPDIR").replace(FILLED, (ref, braced, bare) => {
+    const text = word.replace(TEMP_DEFAULT, "$TMPDIR").replace(REFERENCE, (ref, braced, bare) => {
       const written = (braced ?? bare) as string;
       const name = keyOf(written, table);
       // `$PWD`, unless the command line set it, stays: `./paths` puts where the shell is in its
