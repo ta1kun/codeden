@@ -202,7 +202,7 @@ describe("bash's ${…} when the shell is unknown (#547)", () => {
     ];
     for (const [cmd, expected] of cases) expect(action(cmd, linux), cmd).toBe(expected);
     expect(classifyCommand("echo ${x:-$(cat ~/.ssh/id_rsa)}", linux)).toMatchObject({
-      reason: "Accesses the secrets file ~/.ssh/id_rsa",
+      reason: "Reads an SSH key or AWS credentials: ~/.ssh/id_rsa",
     });
     expect(action("echo ${x:-$(rm -rf ~)}", win)).toBe("outside_worktree");
     expect(action('cmd /c "echo ${x:-$(rm -rf C:\\Users\\me)}"', win)).toBe("outside_worktree");

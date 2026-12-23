@@ -19,6 +19,7 @@ import {
   resolveAgainst,
   SHELL_DRIVES,
 } from "./paths";
+import { personalKeyRisk, touchesPersonalKey } from "./personal-keys";
 import { projectConfigWrite } from "./project-config";
 import { loginRisk, touchesProviderLogin } from "./provider-logins";
 import { braceAlternatives, tooManyBraces } from "./secrets";
@@ -82,12 +83,16 @@ export function classifyWrite(target: string, ctx: RiskContext): RiskAssessment 
 /**
  * Classify a file read or search. Reads anywhere are fine except credential files and CodeDen's
  * own home: anything there outside the session's own worktree and its own artifacts folder, and
- * the agent CLIs' logins (or a folder holding them), ask at every level.
+ * the agent CLIs' logins (or a folder holding them) and the user's SSH keys and AWS credentials
+ * (`./personal-keys`), ask at every level.
  */
 export function classifyRead(target: string, ctx: RiskContext): RiskAssessment {
   const access = codedenAccess(target, forReading(ctx));
   if (access) return credentialsRisk(`Reads ${CODEDEN_WHAT[access]}: ${target}`);
   if (touchesProviderLogin(target, ctx)) return loginRisk(`Reads an agent CLI's login: ${target}`);
+  if (touchesPersonalKey(target, ctx)) {
+    return personalKeyRisk(`Reads an SSH key or AWS credentials: ${target}`);
+  }
   if (isSecretPath(target)) return risky("secrets", `Reads the secrets file ${target}`);
   return SAFE;
 }

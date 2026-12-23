@@ -213,6 +213,7 @@ class Lexer {
         b.target = "heredoc";
       } else {
         // Input redirect: the file stays an argument, so secrets checks still see it.
+        b.fromFile = true;
         this.i += 1;
       }
       return;

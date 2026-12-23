@@ -178,7 +178,7 @@ function wildcardReaches(abs: string, folders: string[], ctx: PathContext): bool
  * Commands that move into, create or delete a folder or file: none reads what is in it. Deleting
  * a login asks at every level as a delete outside the worktree (`outsideGuards`).
  */
-const NO_READ = new Set([
+export const NO_READ = new Set([
   "cd",
   "pushd",
   "chdir",
