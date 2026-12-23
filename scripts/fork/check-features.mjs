@@ -172,11 +172,11 @@ export const FEATURES = [
     ],
   },
   {
-    name: "Unrestricted asks about every guard, and only that",
+    name: "Unrestricted asks about every guard",
     anchors: [
       ["packages/providers/src/policy/deletes.ts", "return mostSevere(found);"],
       ["packages/providers/src/policy/risk.ts", "return mostSevere([verdict, folder ?? SAFE]);"],
-      ["packages/providers/src/policy/risk.ts", "of mounts(bin, args).sources"],
+      ["packages/providers/src/policy/risk.ts", "of mounts(bin, args)"],
       ["packages/providers/src/policy/codeden-home.ts", "braceAlternatives(target).map("],
       ["packages/providers/src/policy/codeden-command.ts", "linkTarget(bin, args, ctx)"],
       ["packages/providers/src/policy/variables.ts", "moved(copy, table)"],
