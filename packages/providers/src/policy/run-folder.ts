@@ -1,5 +1,6 @@
-import { mostSevere, type RiskAssessment } from "./assessment";
+import { mostSevere, type RiskAssessment, risky } from "./assessment";
 import { binName, CD, unwrap } from "./command-words";
+import { DELETES } from "./deletes";
 import { moveTo } from "./locations";
 import { isUnknownDir, type PathContext, pathApi } from "./paths";
 import { programDenial } from "./read-only";
@@ -66,6 +67,9 @@ const FIND_IN_FOLDER = new Set(["-execdir", "-okdir"]);
 
 /** Navigation reads and writes nothing where it starts: only where it lands counts. */
 const NAVIGATION = new Set([...CD, "popd", "pop-location", "dirs"]);
+
+/** With the deletes, programs that change only the paths they name, each judged by its own check. */
+const NAMES_TARGETS = new Set(["mkdir", "touch", "cp"]);
 
 /** A folder option's value, by kind: a folder it moves to, or another folder it changes. */
 interface FolderWord {
@@ -156,14 +160,21 @@ export function runFolders(cmd: SimpleCommand, ctx: PathContext): string[] {
  * folders, CodeDen's home wins over the rest (`mostSevere`).
  */
 export function folderRisk(cmd: SimpleCommand, ctx: PathContext): RiskAssessment | undefined {
-  const { tokens } = unwrap(cmd.words);
+  const { tokens, chdir } = unwrap(cmd.words);
   // Only assignments (`X=1`, PowerShell's `$x = 'a'` after `./ps-assignments`): nothing runs.
   if (tokens.length === 0) return undefined;
   const bin = binName(tokens[0]);
   if (NAVIGATION.has(bin)) return undefined;
   const reads = programDenial(bin, tokens.slice(1)) === undefined;
   const risks = runFolders(cmd, ctx).flatMap((dir) => runsInRisk(dir, reads, ctx) ?? []);
-  return risks.length > 0 ? mostSevere(risks) : undefined;
+  if (risks.length === 0) return undefined;
+  const risk = mostSevere(risks);
+  // `cd ~ && rm -rf old`: what every level guards is judged on `old`, not on the folder. After
+  // `env -C dir` those checks don't see the folder, so it still counts.
+  if (chdir.length === 0 && (DELETES.has(bin) || NAMES_TARGETS.has(bin))) {
+    if (risk.risky && risk.action === "outside_worktree") return risky(risk.action, risk.reason);
+  }
+  return risk;
 }
 
 /** `folderRisk` when every level asks about it: a command run in CodeDen's own home. */

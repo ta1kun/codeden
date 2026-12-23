@@ -54,6 +54,11 @@ export function copyWrites(bin: string, args: string[], ctx: CopyContext): CopyW
     const words = scriptBlockWords(dest).filter((w) => !w.startsWith("-"));
     return { targets: words, words };
   }
+  // `tee` writes every file it names.
+  if (bin === "tee") {
+    const files = operands(bin, args, ctx);
+    return { targets: files, words: files };
+  }
   return { targets: copyTargets(bin, args, dest, ctx), words: [dest] };
 }
 

@@ -15,6 +15,7 @@ import {
   samePath,
 } from "./paths";
 import { providerLoginFolders, touchesProviderLogin } from "./provider-logins";
+import { braceAlternatives } from "./secrets";
 import {
   WILDCARD,
   wildcardMatchesNumbered,
@@ -251,6 +252,13 @@ export function touchesCodedenHome(target: string, ctx: PathContext): boolean {
  * Unrestricted included, which a plain write outside the worktree doesn't.
  */
 export function outsideGuards(target: string, ctx: PathContext): { codeden?: true; always?: true } {
+  // `rm -rf ~/{.codex,x}`: each path the shell's brace expansion makes.
+  const reached = braceAlternatives(target).map((alt) => guardsReached(alt, ctx));
+  return reached.find((g) => g.codeden) ?? reached.find((g) => g.always) ?? {};
+}
+
+/** `outsideGuards` for one path. */
+function guardsReached(target: string, ctx: PathContext): { codeden?: true; always?: true } {
   if (!target.trim()) return {};
   const abs = resolvePattern(target, ctx);
   if (abs.includes("\0")) return { always: true };

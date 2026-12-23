@@ -1,8 +1,9 @@
-import { type RiskAssessment, risky, SAFE } from "./assessment";
+import { mostSevere, type RiskAssessment, risky, SAFE } from "./assessment";
 import { outsideGuards } from "./codeden-home";
 import { binName, unwrap } from "./command-words";
 import { isWin, isWritable, type PathContext, providerPath, SHELL_DRIVES } from "./paths";
 import { findPaths, readFd, readFind, xargsCommand } from "./search-runs";
+import { braceAlternatives } from "./secrets";
 import { type ShellDialect, type SimpleCommand, wordPaths } from "./shell";
 import { UNRESOLVED, unresolvedRisk, unresolvedTarget } from "./variables";
 
@@ -34,7 +35,7 @@ import { UNRESOLVED, unresolvedRisk, unresolvedTarget } from "./variables";
 export type DeleteContext = PathContext & { shell?: ShellDialect };
 
 /** Commands that delete the paths they are given. */
-const DELETES = new Set([
+export const DELETES = new Set([
   "rm",
   "rmdir",
   "del",
@@ -84,18 +85,19 @@ export function classifyDelete(
   if (bin === "find" || bin === "fd") return searchDelete(cmd, bin, args, ctx);
   const own = deletedPaths(cmd, bin, args, ctx);
   if (!own) return SAFE;
+  // Every target is weighed: an ordinary one must not hide a later one every level guards.
+  const found: RiskAssessment[] = [];
   for (const target of own) {
     const where = outside(target, ctx, cmd);
-    if (where !== undefined) return deletesIn(target, where, `Deletes ${target}${where}`, ctx);
+    if (where !== undefined) found.push(deletesIn(target, where, `Deletes ${target}${where}`, ctx));
   }
-  if (!source) return SAFE;
-  for (const target of listedPaths(source, ctx)) {
+  for (const target of source ? listedPaths(source, ctx) : []) {
     const where = outside(target, ctx, source);
-    if (where !== undefined) {
-      return deletesIn(target, where, `Deletes what a pipe lists from ${target}${where}`, ctx);
-    }
+    if (where === undefined) continue;
+    const reason = `Deletes what a pipe lists from ${target}${where}`;
+    found.push(deletesIn(target, where, reason, ctx));
   }
-  return SAFE;
+  return mostSevere(found);
 }
 
 /**
@@ -124,7 +126,8 @@ function outside(target: string, ctx: PathContext, cmd?: SimpleCommand): string 
   if (provider?.path !== undefined) return outside(provider.path, ctx);
   if (provider) return SHELL_DRIVES.has(provider.drive) ? undefined : ", outside the worktree";
   if (/^[\\/]$/.test(target) || /^[a-z]:[\\/]?$/i.test(target)) return "";
-  return isWritable(target === "*" ? "." : target, ctx) ? undefined : ", outside the worktree";
+  const paths = target === "*" ? ["."] : braceAlternatives(target);
+  return paths.every((path) => isWritable(path, ctx)) ? undefined : ", outside the worktree";
 }
 
 /** The paths `cmd` deletes by name, or undefined when it deletes nothing. */
@@ -173,17 +176,17 @@ function searchDelete(
     named.push(...operands(cmd, inner.slice(1), switchesOf(tool, ctx)).filter((p) => p !== "{}"));
   }
   if (!deletes) return SAFE;
+  const found: RiskAssessment[] = [];
   for (const root of search.roots.length > 0 ? search.roots : ["."]) {
     const where = outside(root, ctx, cmd);
-    if (where !== undefined) {
-      return deletesIn(root, where, `Deletes what ${bin} finds in ${root}${where}`, ctx);
-    }
+    if (where === undefined) continue;
+    found.push(deletesIn(root, where, `Deletes what ${bin} finds in ${root}${where}`, ctx));
   }
   for (const target of named) {
     const where = outside(target, ctx, cmd);
-    if (where !== undefined) return deletesIn(target, where, `Deletes ${target}${where}`, ctx);
+    if (where !== undefined) found.push(deletesIn(target, where, `Deletes ${target}${where}`, ctx));
   }
-  return SAFE;
+  return mostSevere(found);
 }
 
 /**
