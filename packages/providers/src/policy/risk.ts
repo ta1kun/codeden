@@ -19,6 +19,7 @@ import { itemWrites } from "./item-writes";
 import { mounts } from "./local-words";
 import { MAX_LOCATIONS, moveTo } from "./locations";
 import { isInside, isSecretPath, resolveAgainst } from "./paths";
+import { personalKeyCommand, personalKeyRisk, touchesPersonalKey } from "./personal-keys";
 import { projectConfigCommand } from "./project-config";
 import { providerLoginCommand } from "./provider-logins";
 import { dotnetWrites } from "./ps-dotnet";
@@ -106,6 +107,9 @@ export function classifyCommand(command: string, given: RiskContext): RiskAssess
       firstInList(list, ctx, 0, (cmd, here) => providerLoginCommand(cmd, here)) ??
       firstInList(list, ctx, 0, (cmd, here) => agentPermissionsCommand(cmd, here));
     found.push(always ?? classifyList(list, ctx, 0));
+    // The user's SSH keys and AWS credentials ask at every level too, besides what was found: this
+    // must not hide a verdict on CodeDen's home, which read-only sessions are refused.
+    found.push(firstInList(list, ctx, 0, (cmd, here) => personalKeyCommand(cmd, here)) ?? SAFE);
   }
   return mostSevere(found);
 }
@@ -312,6 +316,9 @@ function classifyActions(
     const mount = classifyWrite(source, ctx);
     if (mount.risky && asksAtEveryLevel(mount)) {
       found.push({ ...mount, reason: `Hands ${source} to a container` });
+    }
+    if (touchesPersonalKey(source, ctx)) {
+      found.push(personalKeyRisk(`Hands ${source} to a container`));
     }
   }
   // PowerShell's .NET file calls (`[IO.File]::Delete(…)`, `./ps-dotnet`).

@@ -17,7 +17,8 @@ export type RiskAssessment =
        * Asks at every level, Full included, like `codeden`, but without its read-only refusal:
        * writing an agent's own allow-list (`./agent-permissions`), which would let that agent
        * run what it lists without CodeDen asking, and reading an agent CLI's login
-       * (`./provider-logins`), which would hand over the user's account.
+       * (`./provider-logins`) or the user's SSH keys and AWS credentials (`./personal-keys`),
+       * which would hand over the user's account.
        */
       always?: true;
       /**
@@ -41,7 +42,7 @@ export const touchesCodeden = (risk: RiskAssessment): boolean =>
 
 /**
  * True for a verdict every level asks about: CodeDen's credentials, an agent's allow-list, an
- * agent CLI's login.
+ * agent CLI's login, the user's SSH keys and AWS credentials.
  */
 export const asksAtEveryLevel = (risk: RiskAssessment): boolean =>
   risk.risky && (risk.codeden === true || risk.always === true);

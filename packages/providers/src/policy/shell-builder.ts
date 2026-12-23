@@ -32,6 +32,8 @@ export interface SimpleCommand {
   unparsed?: boolean;
   /** Here-string words (`<<< text`), which the command reads on its input. */
   input?: string[];
+  /** The files it reads on its input (`< f`), which are among its words too. */
+  from?: string[];
   /**
    * The bodies of its heredocs (`<<EOF`), which it reads on its input. `quoted`: the delimiter was
    * quoted (`<<'EOF'`), so the shell expands nothing in the body.
@@ -102,6 +104,8 @@ export class Builder {
   inWord = false;
   /** Where the current word goes: an argument, a redirect target or a heredoc delimiter. */
   target: Target = "word";
+  /** True when the current word is an input redirect's file (`< f`). */
+  fromFile = false;
   heredocStrip = false;
   /** True when the heredoc's delimiter is quoted (`<<'EOF'`, `<<\EOF`). */
   heredocQuoted = false;
@@ -197,8 +201,10 @@ export class Builder {
     } else if (this.target === "word") {
       this.cmd.words.push(text);
       if (commas.length) this.addList(text, commas);
+      if (this.fromFile) this.cmd.from = [...(this.cmd.from ?? []), text];
     } else if (this.target === "skip") this.cmd.input = [...(this.cmd.input ?? []), text];
     this.target = "word";
+    this.fromFile = false;
     this.dropWord();
     this.commas = [];
     this.plainCommas = [];
@@ -218,6 +224,7 @@ export class Builder {
   endCommand(): void {
     this.endWord();
     this.target = "word";
+    this.fromFile = false;
     const { cmd } = this;
     // PowerShell runs the right-hand side of `$r = Remove-Item …`: judge it as if it stood alone.
     if (this.dialect !== "posix") dropAssignments(cmd);

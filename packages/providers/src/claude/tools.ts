@@ -2,6 +2,7 @@ import type { ApprovalAction, FileChange, ItemStatus, ToolCallItem } from "@code
 import { mostSevere, SAFE } from "../policy/assessment";
 import { credentialsRisk } from "../policy/codeden-home";
 import { searchReaches, searchReachesHome } from "../policy/codeden-search";
+import { personalKeyRisk, touchesPersonalKey } from "../policy/personal-keys";
 import {
   classifyCommand,
   classifyFetch,
@@ -238,8 +239,13 @@ export function assessClaudeTool(name: string, input: Input, ctx: RiskContext): 
     const roots = target ? [target] : [];
     const root = searchReaches(roots, filter ? [filter] : [], ctx);
     const below = root ? undefined : searchReachesHome(roots, ctx);
+    // `path: ~, glob: .ssh/id_*` names the keys, and with no path the search reads where the shell is.
+    const searched = filter ? `${target ?? "."}/${filter}` : (target ?? ".");
     return mostSevere([
       target ? classifyRead(target, ctx) : SAFE,
+      touchesPersonalKey(searched, ctx)
+        ? personalKeyRisk(`Searches the user's SSH keys or AWS credentials: ${searched}`)
+        : SAFE,
       root ? credentialsRisk(`Reaches CodeDen's own credentials from ${root}`) : SAFE,
       below ? credentialsRisk(`Reaches CodeDen's own home from ${below}`) : SAFE,
     ]);
