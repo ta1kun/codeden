@@ -835,8 +835,8 @@ first (on `document`, with `preventDefault`).
 - **Check by hand:** in a running session, Esc in the composer stops the turn; with **Shift+?**
   open, Esc only closes the dialog; with `/` suggestions open, Esc only closes them; with focus on
   the page (not a text field), Esc stops the turn. In the Den, **Stop the factory** asks which way
-  to stop, and Esc only sets that question aside (the listener lives in the app's `Composer`, which
-  the Den doesn't use).
+  to stop, and Esc stops nothing (the listener lives in the app's `Composer`, which the Den doesn't
+  use).
 
 **Footprint** (upstream-owned files, against v0.13.4; upstream commits in the last 60 days):
 6 files, +61/-13.
