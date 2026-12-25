@@ -206,6 +206,7 @@ Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feat
 | [Esc stops the running turn](#esc-stops-the-running-turn) | #779 (issue #777), from `ta1kun:codeden/esc-stops-the-running-turn-bdb7` at `e888b536` | fork #33 `1316af48`, updated in the v0.14.0 sync |
 | [Phone notifications](#phone-notifications) | #782 (issue #780), from `ta1kun:codeden/phone-notifications-via-ntfy-when-06fb` at `84c0b800` | fork #34 `b9f9eb6c`, Gotify: fork #36 `0c6aa184`, updated in the v0.14.0 sync |
 | [Clean agent sessions](#clean-agent-sessions) | #783 (issue #781), from `ta1kun:codeden/clean-agent-sessions-no-personal-1e62` at `8e2e34f1` | fork #35 `22447d8e`, updated in the v0.14.0 sync |
+| [A project opens on its project manager](#a-project-opens-on-its-project-manager) | #794 (issue #793), from `ta1kun:codeden/project-opens-on-pm` at `e56b5d2a` | fork #40 |
 
 ### Carried upstream PRs that upstream now ships
 
@@ -963,9 +964,10 @@ Sessions tab always has `?tab=sessions`. The sidebar, its rail and the command p
 to the page (`projectHome`), so clicking the project on screen again adds nothing to the history.
 On touch, a chat that opens no longer takes the focus because **New session** was used before.
 
-- **PR:** upstream, from `ta1kun:codeden/project-opens-on-pm` (built on v0.14.1), merged as-is. Drop
-  this section, the checker entry, `changes/project-opens-on-pm.md` and
-  `changes/chat-keyboard-on-touch.md` once upstream ships it.
+- **PR:** fork #40; upstream #794 (issue #793), from `ta1kun:codeden/project-opens-on-pm` (built on
+  v0.14.1), merged as-is. Drop this section, the checker entry, `changes/project-opens-on-pm.md` and
+  `changes/chat-keyboard-on-touch.md` once upstream ships it. If #794 changes in review, merge the
+  updated branch into the fork again.
 - **Key files:** `ProjectPage` in `apps/web/src/routes/project.tsx`; the tabs in
   `apps/web/src/components/project/project-header.tsx` (shared with Gitea: the host's name on the
   GitHub tab); `projectHome` in `apps/web/src/lib/project-pages.ts`; `mountToken` in
