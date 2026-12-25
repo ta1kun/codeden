@@ -268,6 +268,14 @@ export const FEATURES = [
     ],
   },
   {
+    name: "Projects get the height of the phone menu",
+    anchors: [
+      ["apps/web/src/components/shell/sidebar/sidebar.tsx", "{drawer && places}"],
+      ["apps/web/src/components/shell/sidebar/sidebar.tsx", "<SidebarFooter compact={drawer} />"],
+      ["apps/web/src/components/shell/sidebar/project-list.tsx", "useSensor(MouseDragSensor"],
+    ],
+  },
+  {
     name: "A project opens on its project manager",
     anchors: [
       ["apps/web/src/routes/project.tsx", 'return <Navigate to="/projects/$projectId/pm"'],
