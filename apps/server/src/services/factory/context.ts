@@ -37,7 +37,8 @@ export interface FactoryContext {
     spendSince(
       day: string,
       projectId?: string,
-      sessionIds?: ReadonlySet<string>,
+      /** Counts only the sessions it picks from those that spent something. */
+      which?: (sessionIds: string[]) => ReadonlySet<string>,
     ): { usd: number; tokens: number };
     /** Latest rate-limit window of every provider: a `limited` one makes it unavailable. */
     rateLimitWindows?(): RateLimitReading[];
@@ -88,7 +89,6 @@ export interface FactoryContext {
   log?: (message: string) => void;
 }
 
-/** The branch factory PRs target. */
 /** An item's project, or null when it is gone (its notes then name GitHub, as they did). */
 export function projectOf(ctx: FactoryContext, projectId: string): Project | null {
   try {
@@ -98,6 +98,7 @@ export function projectOf(ctx: FactoryContext, projectId: string): Project | nul
   }
 }
 
+/** The branch factory PRs target. */
 export function baseBranchOf(project: Project): string {
   return project.kind === "github"
     ? project.github.defaultBranch
@@ -217,6 +218,11 @@ export function factoryNotice(
   );
 }
 
+/** Whether nothing of the project may run: its own kill switch is on, or the global one. */
+export function isStopped(ctx: FactoryContext, projectId: string): boolean {
+  return ctx.projects.get(projectId).killSwitch || ctx.settings.get().factory.killSwitch;
+}
+
 /** Pause the loop (failures, regression, budget) with an inbox item for everything but budget. */
 export function pauseLoop(
   ctx: FactoryContext,
@@ -280,6 +286,5 @@ export function daySpend(
   limits: FactoryLimits,
 ): { usd: number; tokens: number } {
   if (limits.budgetScope === "project") return ctx.usage.spendSince(day, projectId);
-  const ids = new Set(ctx.sessions.list(projectId).map((s) => s.id));
-  return ctx.usage.spendSince(day, projectId, ids);
+  return ctx.usage.spendSince(day, projectId, (ids) => ctx.sessions.among(projectId, ids));
 }

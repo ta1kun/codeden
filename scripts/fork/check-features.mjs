@@ -43,6 +43,10 @@ export const FEATURES = [
       ["apps/web/src/lib/api/client.ts", "CodeDenClient extends GiteaClientApi"],
       ["apps/web/src/components/setup/add-project-dialog.tsx", "client.giteaServers()"],
       ["apps/web/src/routes/project.tsx", "<ProjectForge project={project} />"],
+      ["apps/web/src/components/project/project-header.tsx", "hostName(project)"],
+      ["apps/server/src/services/factory/setup-state.ts", "connectionFor(projectId)"],
+      ["apps/server/src/services/factory/setup-guide.ts", 'hostOf(project) === "Gitea"'],
+      ["apps/server/src/services/factory/tutorial/facts.ts", 'hostOf(project) === "Gitea"'],
       ["apps/web/src/components/github/project-github.tsx", "<LocalRepositoryHint"],
       ["apps/web/src/components/workbench/github-panel.tsx", "<LocalRepositoryHint"],
       ["docs/fork/gitea.md", "## Design (§9 Forges)"],
@@ -55,11 +59,8 @@ export const FEATURES = [
       ["apps/web/src/components/thread/thread-header.tsx", "<SessionContextChip"],
       ["apps/web/src/components/usage/context-chip.tsx", "export function SessionContextChip("],
       ["apps/web/src/lib/context-usage.ts", "export function contextReading("],
-      ["apps/web/src/components/usage/context-window.fork.tsx", "contextReading(usage)"],
-      [
-        "apps/web/src/components/workbench/details-panel.tsx",
-        "<ContextWindowWithLevel session={session} />",
-      ],
+      ["apps/web/src/components/thread/thread-view.tsx", "<SessionContextChip"],
+      ["apps/web/src/components/workbench/details-panel.tsx", "contextReading(usage)"],
       ["apps/server/src/services/sessions/snapshot.ts", "const usage = row.usage ?? null;"],
     ],
   },
@@ -221,7 +222,7 @@ export const FEATURES = [
       ["apps/web/src/lib/shortcuts.ts", 'if (part === "escape") return "Esc";'],
       ["apps/web/src/components/composer/composer.tsx", 'const combo = shortcut("stopEsc").combo;'],
       [
-        "apps/web/src/components/thread/thread-header.tsx",
+        "apps/web/src/components/thread/thread-actions.tsx",
         'formatCombo(shortcut("stopEsc").combo)',
       ],
       [
