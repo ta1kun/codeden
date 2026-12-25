@@ -116,7 +116,11 @@ function missingSteps(s: {
   vision: VisionResponse;
   committed: boolean;
 }): FactorySetupStep[] {
-  const commit = !s.connected && (s.git.commits === 0 || (s.vision.exists && !s.committed));
+  const isEmpty = s.git.commits === 0;
+  // Fork: a Gitea project always counts as connected, also a clone of an empty repository.
+  const commit = s.connected
+    ? isEmpty && hostOf(s.project) === "Gitea"
+    : isEmpty || (s.vision.exists && !s.committed);
   const needed: Record<FactorySetupStep, boolean> = {
     vision: !s.vision.exists,
     git_identity: commit && !s.git.identity,

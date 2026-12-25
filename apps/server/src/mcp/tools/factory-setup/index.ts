@@ -59,6 +59,12 @@ const NEXT: Record<FactorySetupStep, string> = {
 const GITEA_LOGIN =
   "This project is on Gitea, and CodeDen isn't signed in to its server (`github.message` says why). Ask the user to sign in themselves in a terminal, with `gt auth login` or `tea login add`, then check again. Don't send them to GitHub, and never ask for a token.";
 
+/** Fork: the first commit of a Gitea project. CodeDen pushes to GitHub only, so the user does. */
+const giteaCommit = (role: string): string =>
+  role === "pm"
+    ? "The project has no commits yet, and you have no tool to make one. Ask the user to commit and push it themselves, in a terminal in the project (`git push -u origin HEAD`), or to ask the orchestrator, who has commit_project. Don't offer a factory before it is pushed."
+    : "Commit what is there with commit_project. That stays on this computer: CodeDen doesn't push to Gitea. Then ask the user to push it themselves, in a terminal in the project (`git push -u origin HEAD`), and don't offer a factory before they say it is done.";
+
 /** What to do now. A repository that is there but empty is finished, and not by everyone. */
 function whatNext({ next, github }: FactorySetupState, role: string): string {
   if (!next) return "Everything is in place.";
@@ -82,8 +88,10 @@ export const factorySetupStatus = defineTool({
     asTool(async () => {
       const state = await ctx.services.factorySetup.state(projectOf(ctx, input.projectId));
       const host = hostOf(ctx.services.projects.get(state.projectId));
-      const signIn = host === "Gitea" && state.next === "github_login";
-      return { ...state, host, whatNext: signIn ? GITEA_LOGIN : whatNext(state, ctx.role) };
+      const gitea = host === "Gitea" ? state.next : null;
+      if (gitea === "github_login") return { ...state, host, whatNext: GITEA_LOGIN };
+      if (gitea === "commit") return { ...state, host, whatNext: giteaCommit(ctx.role) };
+      return { ...state, host, whatNext: whatNext(state, ctx.role) };
     }),
 });
 
