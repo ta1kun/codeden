@@ -1010,6 +1010,30 @@ are changelog fragments. The upstream files it edits most or that are hot:
 | `apps/web/src/components/shell/command-palette.tsx`, `sidebar/project-group.tsx` | +2/-3, +2/-2 | 15, 17 **hot** |
 | `docs/DESIGN.md`, `docs/getting-started.md`, `docs/orchestration.md` | +1/-1 each | 259, 34, 25 **hot** |
 
+### Pull requests agents open themselves
+
+A branch meant for upstream (rule 5: merged as-is, not isolated), plus the Gitea CLIs. A pull
+request an agent opened with `gh pr create` from another branch than its session's is linked to
+that session, so it reaches the inbox, the phone and the merge follow-up. The proof is a command of
+the session that opens a pull request, names this one's head branch (or printed its URL) and was
+running when the forge says the pull request was created, by the signed-in account. A session with
+several pull requests keeps showing one, and completes when its last open one merges. Rules:
+`apps/server/README.md`, "Session linkage".
+
+- **Branch:** `codeden/link-a-session-s-pull-2e28` (built on v0.15.0), merged by
+  `codeden/fork-link-session-prs`. No upstream PR yet. Once upstream ships it, drop
+  `changes/link-session-prs.md` and keep only the fork's part below.
+- **Fork's part:** `gt` and `tea` (`packages/providers/src/policy/gitea-pr-commands.ts`, fork-owned,
+  hooked into `pull-request-commands.ts` by `asGhArgs` and `PR_CLIS`), and in `InboxService.put` a
+  quiet item doesn't call `onReopened` (Phone notifications).
+- **Key files:** `openingSession`, `PrLookups` and `linkedLate` in
+  `apps/server/src/services/github/pr-origin.ts`; `prOf` in `github/sync.ts` (shared with Gitea: the
+  `forge` seam); `sessionPr` in `github/follow-up.ts`; `pullRequestCommands` in
+  `packages/providers/src/policy/pull-request-commands.ts`.
+- **Tests:** `apps/server/test/github-pr-origin.test.ts`, `apps/server/test/gitea-pr-origin.fork.test.ts`.
+- **Check by hand:** let an agent make a branch and run `gh pr create`: within a minute the session
+  shows the pull request, and **Ready for review** is in the inbox once its checks pass.
+
 ## Footprint audit
 
 Against upstream v0.13.2 (first three rows), then the version each row names:

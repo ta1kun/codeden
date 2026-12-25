@@ -113,6 +113,7 @@ export class GithubService {
     });
     this.followUp = new PrFollowUp({
       forgeOf: (repo) => this.forgeFor(repo),
+      data: this.data,
       repo: deps.repo,
       runner: deps.runner,
       runners: deps.runners,
