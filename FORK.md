@@ -972,6 +972,29 @@ which 7 are new files (+867). The upstream files it edits most or that are hot:
 | `packages/contracts/src/settings.ts`, `api.ts`, `index.ts` | +2/-0, +4/-0, +1/-0 | 33, 38, 64 **hot** |
 | `docs/DESIGN.md`, `docs/security.md` | +2/-0, +2/-2 | 264, 60 **hot** |
 
+### Projects get the height of the phone menu
+
+A branch meant for upstream (rule 5: merged as-is, not isolated). In the slide-out menu (phones and
+tablets) the header and **New session** stay, Home, Inbox, Orchestrator and Search scroll together
+with the projects, and Skills and tools, Usage and Settings are one row at the foot. The menu opens
+with the project on screen in view. Only a mouse drags a project to reorder it: a finger scrolls the
+list, and the project's **⋯** menu moves it. The desktop sidebar is unchanged.
+
+- **Branch:** `codeden/phone-menu-give-the-projects-f7d6` (built on v0.15.0), merged by
+  `codeden/fork-mobile-menu-projects`; the only conflict was the "Phones and tablets" paragraph of
+  `docs/DESIGN.md`, next to the Context meter chip's (both kept). No upstream PR yet. Drop this
+  section, the checker entry and `changes/phone-menu-projects.md` once upstream ships it.
+- **Key files:** `drawer` in `apps/web/src/components/shell/sidebar/sidebar.tsx`; `compact` in
+  `sidebar-footer.tsx`; `MouseDragSensor` in `project-list.tsx`; `useProjectOnScreen` in
+  `apps/web/src/lib/active-project.ts`.
+- **Tests:** none (presentation). `apps/web/e2e/mobile-layout.spec.ts` opens the menu.
+- **Check by hand:** on a phone with many projects, swipe up with the finger on a project: the list
+  scrolls to the last one and no project lifts; open the menu inside a project far down: it is in view.
+
+**Footprint** (against v0.15.0): 7 files, +134/-72, of which 1 is a changelog fragment. The upstream
+files it edits most: `sidebar.tsx` +59/-38, `sidebar-footer.tsx` +48/-28, `project-list.tsx` +12/-1,
+`project-group.tsx` +7/-2 (shared with A project opens on its project manager), `docs/DESIGN.md` +2/-2.
+
 ### A project opens on its project manager
 
 A carried upstream PR (rule 5: byte-identical to the upstream branch, not isolated). Clicking a
