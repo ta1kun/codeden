@@ -159,7 +159,14 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
 | #19 | v0.8.0, v0.10.0, v0.13.2 | `7b8497ec9e04cd6c10cedd4e8b88a3d883662cbf` |
 | #23 | v0.13.3 (rollback tag `fork-pre-sync-0.13.3`) | `9c4212984450c77c8d69fa2db278e632d13992d1` |
 | #25 | v0.13.4 (rollback tag `fork-pre-sync-0.13.4`) | see `git log --merges --first-parent fork/main` ("Merge pull request #25") |
-| this sync's PR | v0.14.0 (rollback tag `fork-pre-sync-0.14.0`, at `a426cdda`) | the PR's merge commit (fill in at the next sync) |
+| #39 | v0.14.0 and v0.14.1 (rollback tag `fork-pre-sync-0.14.0`, at `a426cdda`) | the PR's merge commit (fill in at the next sync) |
+
+#### v0.14.1 (2026-12-25, same PR)
+
+Merged on top of v0.14.0 without a conflict, and no fork line changed: one feature (#791, the Den's
+guide, the tutorial and the Exposure world), no migrations, nothing in the providers or the
+permissions. Two Gitea follow-ups of the v0.14.0 review came with it: the first commit of an empty
+repository in guided setup, and a project's own links in the Den.
 
 #### v0.14.0 (2026-12-25)
 
@@ -214,7 +221,7 @@ their `changes/` fragments were deleted.
 | Add project dialog on a phone | #739 | `847605095aac58a3075634d7db21b98d0afc8613` (#18) |
 | Photos and Files when attaching on touch | #740 | `847605095aac58a3075634d7db21b98d0afc8613` (#18) |
 
-v0.14.0 (2026-12-25) shipped none of the carried PRs and replaced no fork feature.
+v0.14.0 and v0.14.1 (2026-12-25) shipped none of the carried PRs and replaced no fork feature.
 
 Upstream's #728 lacks two checks of the fork's hardening (`86837ab3`), which stay as
 [New folder hardening](#new-folder-hardening).
@@ -229,9 +236,9 @@ conflict. Shared files count in full for each feature that edits them. **Before*
 (`codeden/fork-isolation` with that `main` merged in, 2026-12-14). Both are measured against
 upstream v0.13.2.
 
-**Base now: upstream v0.14.0** (2026-12-25). The per-feature tables stay as measured against the
-version they name (v0.13.2, v0.13.3 or v0.13.4); the totals against v0.14.0 are in "Footprint
-audit". `git diff --stat v0.14.0 fork/main -- <file>` gives a file's fork lines now.
+**Base now: upstream v0.14.1** (2026-12-25). The per-feature tables stay as measured against the
+version they name (v0.13.2, v0.13.3 or v0.13.4); the totals against v0.14.1 are in "Footprint
+audit". `git diff --stat v0.14.1 fork/main -- <file>` gives a file's fork lines now.
 
 ### Gitea and Forgejo forge
 
@@ -283,11 +290,15 @@ Upstream issue: leonvanzyl/codeden#682 (open). The upstream-clean version, fork 
   client calls are in `lib/api/gitea-api.fork.ts` (`GiteaClientApi`, which `CodeDenClient` extends;
   `...httpGiteaApi(http)` in `http-client.ts`) and `lib/api/mock/gitea.fork.ts` (`mockGiteaApi`).
 - Guided setup and the Den (v0.14.0): `hostOf(project)` in `services/factory/setup-state.ts` (reads
-  the project's own server's sign-in), `setup-guide.ts` (never asks github.com about a Gitea
-  repository, and creates none for one), `setup-mode.ts`, `tutorial/facts.ts` (the tutorial is
-  GitHub only), `GITEA_LOGIN` in `mcp/tools/factory-setup/index.ts`, the Gitea paragraph of
-  `services/orchestration/factory-guide.ts`, and `hostOfUrl` in
-  `apps/web/src/components/den/live/needs.ts`. The project's tab label is in
+  the project's own server's sign-in, and asks for the first commit of an empty repository),
+  `setup-guide.ts` (never asks github.com about a Gitea repository, and creates none for one),
+  `setup-mode.ts`, `tutorial/facts.ts` (the tutorial is GitHub only), `GITEA_LOGIN` and
+  `giteaCommit` in `mcp/tools/factory-setup/index.ts`, the Gitea paragraph of
+  `services/orchestration/factory-guide.ts`, `hostOfUrl` in
+  `apps/web/src/components/den/live/needs.ts`, and `isOwnRepository` in `den/model/links.ts` (a
+  link opens without asking only on the exact origin and repository path of the project's own
+  issues and pull requests). CodeDen never pushes to Gitea in guided setup, and doesn't check that
+  the person did: after the local commit the status goes on to the mode. The project's tab label is in
   `components/project/project-header.tsx`.
 - Docs: `docs/fork/gitea.md` (user guide, what is GitHub only, design, remote runners), linked from
   `docs/github.md`.
@@ -298,6 +309,7 @@ Upstream issue: leonvanzyl/codeden#682 (open). The upstream-clean version, fork 
   `gitea-revert`, `forge-choice`, `forge-prompts`, `git-broker-gitea`, `project-create-gitea`,
   `project-docker-gitea`, `factory-gitea-notes`, `gitea-preview` (all `.test.ts`),
   `gitea-routes.fork.test.ts` and `factory-setup-gitea.fork.test.ts`.
+- `apps/web/test/den-links.fork.test.ts`.
   They use the fake server `support/fake-gitea.ts`.
 - `packages/contracts/test/gitea-api.fork.test.ts`.
 - `packages/providers/test/gt-policy.test.ts` and `tea-policy.test.ts`.
@@ -954,6 +966,7 @@ Against upstream v0.13.2 (first three rows), then the version each row names:
 | Against upstream **v0.13.3**: `codeden/fork-unrestricted-696` (#696 at `f3bb9099`, 2026-12-18) | 104 (+9848) | **157 (+1658/-952)** |
 | Against upstream **v0.13.4**: `codeden/sync-upstream-0.13.4` (2026-12-18, nothing carried) | 98 (+9094) | **119 (+1142/-804)** |
 | Against upstream **v0.14.0**: this sync (2026-12-25, seven upstream PRs and both guard branches carried) | 123 (about +11500) | **191 (+2480/-1084)** |
+| Against upstream **v0.14.1**: the same PR (2026-12-25, with the two Gitea follow-ups) | 124 (about +11550) | **192 (+2515/-1093)** |
 
 Upstream never touches fork-owned files, so they never conflict. With no upstream PR carried, the
 upstream-owned lines left are the fork features' hooks and the Gitea seams in "What can't shrink"

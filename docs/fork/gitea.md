@@ -46,8 +46,10 @@ new parts exist for GitHub only, and say so instead of trying:
   look like secrets is part of that step, so it doesn't run for your own push.
 - **The Den's tutorial**, which builds a small app in a GitHub repository of its own.
 
-The guided setup's other steps (status, vision, mode and budget) work, and read your sign-in on the
-project's own server.
+The guided setup's other steps (status, vision, first commit, mode and budget) work, and read your
+sign-in on the project's own server. The first commit of an empty repository stays on your computer:
+push it yourself (`git push -u origin HEAD`) before you turn a factory on, because CodeDen doesn't
+push to Gitea there and doesn't check that you did.
 
 ### Troubleshooting
 
