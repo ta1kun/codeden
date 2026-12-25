@@ -12,7 +12,7 @@ const url = "https://git.example.com/acme/app/pulls/7";
 function sessionFor(command: string, text = "") {
   const store = {
     projectSessions: () => [
-      { id: "s1", role: "agent", startedBy: null, createdAt: "2026-12-01T09:00:00Z" },
+      { id: "s1", role: "agent", startedBy: { kind: "user" }, createdAt: "2026-12-01T09:00:00Z" },
     ],
     commandsDuring: () => [{ sessionId: "s1", item: { command, output: { text } } }],
   } as unknown as GithubStore;
@@ -27,7 +27,7 @@ function sessionFor(command: string, text = "") {
 }
 
 describe("PRs opened with a Gitea CLI", () => {
-  it.each([
+  it.each<[command: string, text?: string]>([
     ["gt pr create --head own-name --yes"],
     ["gt -R acme/app pr new -H own-name"],
     ["tea pulls c -r acme/app -R origin --head own-name"],
