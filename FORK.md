@@ -159,7 +159,23 @@ git diff fork-pre-sync-$V HEAD --stat # should show only changes merged after th
 | #19 | v0.8.0, v0.10.0, v0.13.2 | `7b8497ec9e04cd6c10cedd4e8b88a3d883662cbf` |
 | #23 | v0.13.3 (rollback tag `fork-pre-sync-0.13.3`) | `9c4212984450c77c8d69fa2db278e632d13992d1` |
 | #25 | v0.13.4 (rollback tag `fork-pre-sync-0.13.4`) | see `git log --merges --first-parent fork/main` ("Merge pull request #25") |
-| #39 | v0.14.0 and v0.14.1 (rollback tag `fork-pre-sync-0.14.0`, at `a426cdda`) | the PR's merge commit (fill in at the next sync) |
+| #39 | v0.14.0 and v0.14.1 (rollback tag `fork-pre-sync-0.14.0`, at `a426cdda`) | `16557cc8d91c7691de301f025629f87fa401f285` |
+| #41 | v0.15.0 (rollback tag `fork-pre-sync-0.15.0`, at `594fd24e`) | the PR's merge commit (fill in at the next sync) |
+
+#### v0.15.0 (2026-12-25)
+
+- **What it brings:** one feature (#792): setup and Settings ask who does what, the builder's agent
+  reviews its own change in a fresh session when Reviewers is on Automatic, and a failing reviewer is
+  no longer restarted over and over.
+- **No migration**, and nothing in `packages/providers/src/policy/`. The new choices
+  (`factory.docs`, `reviewer` and `scout` in `settings.json`) default to Automatic.
+- **One conflict**, the imports of `services/factory/loop.ts`: the fork's `hostOf` next to upstream's
+  `builderFor`. The other 14 files both sides changed merged by themselves and were read.
+- **Changes by itself on upgrade:** a reviewer on Automatic moves from a second provider to the
+  builder's agent. A reviewer or scout with a chosen provider but no model or effort of its own runs
+  at that provider's default, no longer at the one chosen for coding agents.
+- **Fork fix in the same PR:** the tutorial's offer says that it is GitHub only, as
+  `docs/fork/gitea.md` already claimed.
 
 #### v0.14.1 (2026-12-25, same PR)
 
@@ -206,7 +222,7 @@ Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feat
 | [Esc stops the running turn](#esc-stops-the-running-turn) | #779 (issue #777), from `ta1kun:codeden/esc-stops-the-running-turn-bdb7` at `e888b536` | fork #33 `1316af48`, updated in the v0.14.0 sync |
 | [Phone notifications](#phone-notifications) | #782 (issue #780), from `ta1kun:codeden/phone-notifications-via-ntfy-when-06fb` at `84c0b800` | fork #34 `b9f9eb6c`, Gotify: fork #36 `0c6aa184`, updated in the v0.14.0 sync |
 | [Clean agent sessions](#clean-agent-sessions) | #783 (issue #781), from `ta1kun:codeden/clean-agent-sessions-no-personal-1e62` at `8e2e34f1` | fork #35 `22447d8e`, updated in the v0.14.0 sync |
-| [A project opens on its project manager](#a-project-opens-on-its-project-manager) | #794 (issue #793), from `ta1kun:codeden/project-opens-on-pm` at `e56b5d2a` | fork #40 |
+| [A project opens on its project manager](#a-project-opens-on-its-project-manager) | #794 (issue #793), from `ta1kun:codeden/project-opens-on-pm` at `e56b5d2a` | fork #40 `594fd24e` |
 
 ### Carried upstream PRs that upstream now ships
 
@@ -222,7 +238,8 @@ their `changes/` fragments were deleted.
 | Add project dialog on a phone | #739 | `847605095aac58a3075634d7db21b98d0afc8613` (#18) |
 | Photos and Files when attaching on touch | #740 | `847605095aac58a3075634d7db21b98d0afc8613` (#18) |
 
-v0.14.0 and v0.14.1 (2026-12-25) shipped none of the carried PRs and replaced no fork feature.
+v0.14.0, v0.14.1 and v0.15.0 (2026-12-25) shipped none of the carried PRs and replaced no fork
+feature.
 
 Upstream's #728 lacks two checks of the fork's hardening (`86837ab3`), which stay as
 [New folder hardening](#new-folder-hardening).
@@ -237,9 +254,9 @@ conflict. Shared files count in full for each feature that edits them. **Before*
 (`codeden/fork-isolation` with that `main` merged in, 2026-12-14). Both are measured against
 upstream v0.13.2.
 
-**Base now: upstream v0.14.1** (2026-12-25). The per-feature tables stay as measured against the
-version they name (v0.13.2, v0.13.3 or v0.13.4); the totals against v0.14.1 are in "Footprint
-audit". `git diff --stat v0.14.1 fork/main -- <file>` gives a file's fork lines now.
+**Base now: upstream v0.15.0** (2026-12-25). The per-feature tables stay as measured against the
+version they name (v0.13.2 to v0.14.1); the totals against v0.15.0 are in "Footprint audit".
+`git diff --stat v0.15.0 fork/main -- <file>` gives a file's fork lines now.
 
 ### Gitea and Forgejo forge
 
@@ -293,7 +310,8 @@ Upstream issue: leonvanzyl/codeden#682 (open). The upstream-clean version, fork 
 - Guided setup and the Den (v0.14.0): `hostOf(project)` in `services/factory/setup-state.ts` (reads
   the project's own server's sign-in, and asks for the first commit of an empty repository),
   `setup-guide.ts` (never asks github.com about a Gitea repository, and creates none for one),
-  `setup-mode.ts`, `tutorial/facts.ts` (the tutorial is GitHub only), `GITEA_LOGIN` and
+  `setup-mode.ts`, `tutorial/facts.ts` (the tutorial is GitHub only) and its offer's text in
+  `apps/web/src/components/den/tutorial/questions.ts` (+2/-1), `GITEA_LOGIN` and
   `giteaCommit` in `mcp/tools/factory-setup/index.ts`, the Gitea paragraph of
   `services/orchestration/factory-guide.ts`, `hostOfUrl` in
   `apps/web/src/components/den/live/needs.ts`, and `isOwnRepository` in `den/model/links.ts` (a
@@ -1006,6 +1024,7 @@ Against upstream v0.13.2 (first three rows), then the version each row names:
 | Against upstream **v0.13.4**: `codeden/sync-upstream-0.13.4` (2026-12-18, nothing carried) | 98 (+9094) | **119 (+1142/-804)** |
 | Against upstream **v0.14.0**: this sync (2026-12-25, seven upstream PRs and both guard branches carried) | 123 (about +11500) | **191 (+2480/-1084)** |
 | Against upstream **v0.14.1**: the same PR (2026-12-25, with the two Gitea follow-ups) | 124 (about +11550) | **192 (+2515/-1093)** |
+| Against upstream **v0.15.0**: `codeden/sync-upstream-0.15.0` (2026-12-25, with fork #40) | 126 (about +11650) | **204 (+2585/-1138)** |
 
 Upstream never touches fork-owned files, so they never conflict. With no upstream PR carried, the
 upstream-owned lines left are the fork features' hooks and the Gitea seams in "What can't shrink"
