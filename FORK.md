@@ -953,6 +953,43 @@ which 7 are new files (+867). The upstream files it edits most or that are hot:
 | `packages/contracts/src/settings.ts`, `api.ts`, `index.ts` | +2/-0, +4/-0, +1/-0 | 33, 38, 64 **hot** |
 | `docs/DESIGN.md`, `docs/security.md` | +2/-0, +2/-2 | 264, 60 **hot** |
 
+### A project opens on its project manager
+
+A carried upstream PR (rule 5: byte-identical to the upstream branch, not isolated). Clicking a
+project opens its **Project manager** chat, and **Sessions** is the second tab. A project in a
+factory mode keeps **Factory** first and opens on it. `/projects/:id` without a `tab` redirects to
+the chat (replacing the history entry), `?archived=true` still shows the archived sessions, and the
+Sessions tab always has `?tab=sessions`. The sidebar, its rail and the command palette link straight
+to the page (`projectHome`), so clicking the project on screen again adds nothing to the history.
+On touch, a chat that opens no longer takes the focus because **New session** was used before.
+
+- **PR:** upstream, from `ta1kun:codeden/project-opens-on-pm` (built on v0.14.1), merged as-is. Drop
+  this section, the checker entry, `changes/project-opens-on-pm.md` and
+  `changes/chat-keyboard-on-touch.md` once upstream ships it.
+- **Key files:** `ProjectPage` in `apps/web/src/routes/project.tsx`; the tabs in
+  `apps/web/src/components/project/project-header.tsx` (shared with Gitea: the host's name on the
+  GitHub tab); `projectHome` in `apps/web/src/lib/project-pages.ts`; `mountToken` in
+  `apps/web/src/components/composer/composer-box.tsx` (shared with Alt+Enter).
+- **Tests:** none (presentation, AGENTS.md keeps it out of unit tests). The checker anchors the
+  redirect, the Sessions tab's link, the sidebar's link and the focus rule. The e2e specs that need
+  the sessions open `?tab=sessions`.
+- **Check by hand:** click a project: its chat opens and Back returns to the page before it; click it
+  twice: one Back is enough; a factory project opens on Factory; on a phone, open **New session**,
+  then a project: the keyboard stays closed.
+
+**Footprint** (against v0.14.1; upstream commits in the last 60 days): 19 files, +78/-44, of which 2
+are changelog fragments. The upstream files it edits most or that are hot:
+
+| Upstream file | Lines | Upstream commits, 60 days |
+|---|---|---|
+| `apps/web/src/lib/project-pages.ts` | +13/-1 | 1 |
+| `apps/web/src/components/project/use-start-draft.ts` | +9/-3 | 4 |
+| `apps/web/src/components/project/project-header.tsx` (shared with Gitea) | +8/-12 | 1 |
+| `apps/web/src/routes/project.tsx` (shared with Gitea) | +8/-6 | 18 **hot** |
+| `apps/web/src/components/composer/composer-box.tsx` (shared with Alt+Enter) | +8/-6 | 12 **hot** |
+| `apps/web/src/components/shell/command-palette.tsx`, `sidebar/project-group.tsx` | +2/-3, +2/-2 | 15, 17 **hot** |
+| `docs/DESIGN.md`, `docs/getting-started.md`, `docs/orchestration.md` | +1/-1 each | 259, 34, 25 **hot** |
+
 ## Footprint audit
 
 Against upstream v0.13.2 (first three rows), then the version each row names:
