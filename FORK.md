@@ -1046,7 +1046,8 @@ session on an issue: from its own branch, or naming the issue). Rules:
 `apps/server/README.md`, "Session linkage".
 
 - **Branch:** `codeden/link-a-session-s-pull-2e28` (built on v0.15.0), merged by
-  `codeden/fork-link-session-prs`. No upstream PR yet. Once upstream ships it, drop
+  `codeden/fork-link-session-prs` (fork #42) and `codeden/fork-link-session-prs-2` (PRs opened in
+  the same minute, commands a crash cut off, an earlier `cd`). No upstream PR yet. Once upstream ships it, drop
   `changes/link-session-prs.md` and keep only the fork's part below.
 - **Fork's part:** `gt` and `tea` (`packages/providers/src/policy/gitea-pr-commands.ts`, fork-owned,
   hooked into `pull-request-commands.ts` by `asGhArgs`, `GITEA_VALUED`, `GITEA_ELSEWHERE`, `PR_CLIS`

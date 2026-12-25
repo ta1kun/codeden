@@ -40,6 +40,10 @@ describe("PRs opened with a Gitea CLI", () => {
     ["tea pulls c -r acme/app -d '-R x' --head own-name"],
     ["gt pr create --fill", `${url}\n`],
     ["gt api repos/acme/app/pulls -f head=own-name -f base=main"],
+    [
+      "gt api repos/acme/app/pulls -f head=own-name --jq .url",
+      "https://git.example.com/api/v1/repos/acme/app/pulls/7",
+    ],
     ["tea api -X POST /api/v1/repos/acme/app/pulls -d '{}'", `{"html_url":"${url}"}`],
   ])("links %s", (command, text) => {
     expect(sessionFor(command, text)).toBe("s1");
@@ -65,6 +69,11 @@ describe("PRs opened with a Gitea CLI", () => {
     "gt pr create --web --head own-name",
   ])("doesn't link %s without the URL", (command) => {
     expect(sessionFor(command)).toBeNull();
+  });
+
+  it("doesn't link by branch a command that printed another repository's PR", () => {
+    const other = "https://git.example.com/acme/other/pulls/7";
+    expect(sessionFor("gt pr create --head own-name", other)).toBeNull();
   });
 
   it("counts a look only when Gitea said which account read the PR", () => {
