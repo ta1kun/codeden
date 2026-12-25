@@ -285,6 +285,18 @@ export const FEATURES = [
       ["apps/web/src/components/composer/composer-box.tsx", "focusToken === mountToken.current"],
     ],
   },
+  {
+    name: "Pull requests agents open themselves",
+    anchors: [
+      ["apps/server/src/services/github/sync.ts", "openingSession(this.deps.store, projectId"],
+      ["apps/server/src/services/github/follow-up.ts", "endingPr(session, all, pr)"],
+      ["apps/server/src/services/github/review-inbox.ts", "linkedLate(events"],
+      ["apps/server/src/services/sessions/pr-feedback.ts", "linkedLate(events"],
+      ["apps/server/src/services/orchestration/github-notices.ts", "linkedLate(events"],
+      ["apps/server/src/services/inbox-service.ts", "opts.quiet || existing"],
+      ["packages/providers/src/policy/pull-request-commands.ts", "asGhArgs(bin, words)"],
+    ],
+  },
 ];
 
 /** Every feature with the anchors it is missing under `root` (empty when it is intact). */
