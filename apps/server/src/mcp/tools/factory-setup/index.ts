@@ -5,6 +5,7 @@ import {
 } from "@codeden/contracts";
 import { z } from "zod";
 import { visionVersion } from "../../../services/factory/setup-guide";
+import { hostOf } from "../../../services/github/forge-cli";
 import { FACTORY_GUIDE_TOPICS, factoryGuide } from "../../../services/orchestration/factory-guide";
 import { type AnyServerTool, defineTool } from "../../define";
 import { currentTurn } from "../../transcript";
@@ -54,6 +55,10 @@ const NEXT: Record<FactorySetupStep, string> = {
   mode: "Agree on a daily budget, then set_autonomy_mode, which asks the user for the final yes.",
 };
 
+/** Fork: the sign-in of a Gitea project, whose connection the status gives as `github`. */
+const GITEA_LOGIN =
+  "This project is on Gitea, and CodeDen isn't signed in to its server (`github.message` says why). Ask the user to sign in themselves in a terminal, with `gt auth login` or `tea login add`, then check again. Don't send them to GitHub, and never ask for a token.";
+
 /** What to do now. A repository that is there but empty is finished, and not by everyone. */
 function whatNext({ next, github }: FactorySetupState, role: string): string {
   if (!next) return "Everything is in place.";
@@ -76,7 +81,9 @@ export const factorySetupStatus = defineTool({
   handler: async (input, ctx) =>
     asTool(async () => {
       const state = await ctx.services.factorySetup.state(projectOf(ctx, input.projectId));
-      return { ...state, whatNext: whatNext(state, ctx.role) };
+      const host = hostOf(ctx.services.projects.get(state.projectId));
+      const signIn = host === "Gitea" && state.next === "github_login";
+      return { ...state, host, whatNext: signIn ? GITEA_LOGIN : whatNext(state, ctx.role) };
     }),
 });
 

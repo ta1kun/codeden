@@ -12,6 +12,7 @@ import {
 } from "@codeden/contracts";
 import { conflict } from "../errors";
 import { GithubNotConnectedError } from "../github/client";
+import { hostOf } from "../github/forge-cli";
 import type { GithubService } from "../github/github-service";
 import { redactUrls } from "../projects/detect";
 import { type ProjectService, slugify } from "../projects/project-service";
@@ -58,7 +59,7 @@ export interface FactorySetupDeps
     Omit<SetupStateDeps, "github" | "factory" | "isFilled">,
     Omit<NewAppDeps, "projects"> {
   projects: ProjectService;
-  github: Pick<GithubService, "auth" | "client" | "connection">;
+  github: Pick<GithubService, "auth" | "client" | "connection" | "connectionFor">;
   factory: Pick<FactoryService, "ctx" | "vision" | "putVision" | "setMode">;
   /** The user's own model prices. */
   prices: () => ModelPrice[];
@@ -143,7 +144,7 @@ export class FactorySetupService {
     }
     if (project.kind === "github") {
       throw conflict(
-        "This project is on GitHub, where the vision is committed through the pull request that saving it opens",
+        `This project is on ${hostOf(project)}, where the vision is committed through the pull request that saving it opens`,
         "github_project",
       );
     }
@@ -216,6 +217,8 @@ export class FactorySetupService {
   /** Whether the repository `origin` points at has the project's branch, or anything from here. */
   private async isFilled(project: Project, branch: string | null): Promise<boolean> {
     if (project.kind !== "github") return false;
+    // Fork: never ask github.com about a Gitea repository; the person connected it themselves.
+    if (hostOf(project) === "Gitea") return true;
     if (await knowsOrigin(this.deps.exec, project.path)) return true;
     return branch !== null && this.repository.hasBranch(project.github, branch);
   }
@@ -228,6 +231,12 @@ export class FactorySetupService {
   ): Promise<void> {
     if (project.kind !== "github") return;
     const { owner, repo } = project.github;
+    if (hostOf(project) === "Gitea") {
+      throw conflict(
+        `${project.name} is on Gitea already: ${owner}/${repo}. CodeDen creates repositories on GitHub only, so nothing was created or pushed.`,
+        "connected",
+      );
+    }
     const asked = `${req.owner ?? owner}/${req.name ?? repo}`.toLowerCase();
     const unfinished =
       branch !== null &&

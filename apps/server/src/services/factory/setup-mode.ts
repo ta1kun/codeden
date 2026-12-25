@@ -7,6 +7,7 @@ import {
   type SwitchModeResult,
 } from "@codeden/contracts";
 import { conflict } from "../errors";
+import { hostOf } from "../github/forge-cli";
 import type { ProjectService } from "../projects/project-service";
 import { assertCanEnter } from "./controls";
 import type { FactoryService } from "./factory-service";
@@ -116,7 +117,7 @@ function uncounted(providers: string[], { budget }: Running): string[] {
 }
 
 function factory(
-  { from, to }: ModeChange,
+  { project, from, to }: ModeChange,
   name: string,
   unpriced: string[],
 ): { ask: string; yes: string } {
@@ -124,8 +125,8 @@ function factory(
   const kind = nameOf(to.mode);
   const does =
     to.mode === "dark_factory"
-      ? `A scout looks for work by itself, from the project's vision, and agents build and review it along with your GitHub issues, up to ${to.agents} at once.`
-      : `Agents build and review your GitHub issues by themselves, up to ${to.agents} at once.`;
+      ? `A scout looks for work by itself, from the project's vision, and agents build and review it along with your ${hostOf(project)} issues, up to ${to.agents} at once.`
+      : `Agents build and review your ${hostOf(project)} issues by themselves, up to ${to.agents} at once.`;
   const merging = to.autoMerge
     ? `What passes every check merges by itself, up to ${to.mergesPerDay} a day; protected areas still wait for you.`
     : "You merge every pull request.";

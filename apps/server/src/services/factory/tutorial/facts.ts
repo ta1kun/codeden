@@ -6,6 +6,7 @@ import {
   type Project,
   type Tutorial,
 } from "@codeden/contracts";
+import { hostOf } from "../../github/forge-cli";
 import type { FactoryPreviews } from "../../preview/preview";
 import { scoutAgent } from "../agent-choice";
 import type { FactoryContext } from "../context";
@@ -93,7 +94,8 @@ export function stoppedAlong(
 
 /** The project's repository on GitHub, however it got there; null while it has none. */
 export function onGithub(project: Project): Tutorial["connected"] {
-  if (project.kind !== "github") return null;
+  // Fork: a Gitea project isn't on GitHub, and the tutorial is GitHub only.
+  if (project.kind !== "github" || hostOf(project) === "Gitea") return null;
   const repository = `${project.github.owner}/${project.github.repo}`;
   return { repository, url: `https://github.com/${repository}` };
 }

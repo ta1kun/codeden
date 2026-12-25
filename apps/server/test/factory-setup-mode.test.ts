@@ -42,7 +42,7 @@ const now = () => {
 describe("letting a factory do more by itself", () => {
   it("asks nobody while something is missing", async () => {
     const on = { projectId, mode: "software_factory", dailyBudgetUsd: 10 };
-    expect(await env.refused(TOOL, on)).toContain("GitHub project");
+    expect(await env.refused(TOOL, on)).toContain("GitHub or Gitea project");
     onGithub("assisted");
     expect(await env.refused(TOOL, { projectId, mode: "dark_factory" })).toContain("daily budget");
     expect(env.questions()).toHaveLength(0);

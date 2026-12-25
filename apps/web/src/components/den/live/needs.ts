@@ -13,6 +13,7 @@ import {
   UNSEEN,
   withoutBidi,
 } from "@codeden/contracts";
+import { hostOfUrl } from "@/lib/forge-host";
 import type { DenNeed, DenOption } from "../model/engine";
 import { sameWords } from "../model/phrases";
 import { plural } from "../model/words";
@@ -264,7 +265,11 @@ export function workNeed(
         question: label,
         said: `${name} is ready for you to look at and merge.`,
         ...(item.pr
-          ? open("Open the pull request", { kind: "url", url: item.pr.url }, "On GitHub")
+          ? open(
+              "Open the pull request",
+              { kind: "url", url: item.pr.url },
+              `On ${hostOfUrl(item.pr.url)}`,
+            )
           : open("Open its page", itemPage)),
       };
     case "retry":

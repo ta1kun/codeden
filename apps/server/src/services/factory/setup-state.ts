@@ -7,6 +7,7 @@ import {
   type VisionResponse,
 } from "@codeden/contracts";
 import type { Exec } from "../exec";
+import { hostOf } from "../github/forge-cli";
 import type { GithubService } from "../github/github-service";
 import { discover } from "../preview/plan";
 import type { ProjectRedetector } from "../projects/redetector";
@@ -18,7 +19,7 @@ import { type GitFacts, isCommitted, readGit, uncommittedFiles } from "./setup-g
 export interface SetupStateDeps {
   exec: Exec;
   redetector: Pick<ProjectRedetector, "refresh">;
-  github: Pick<GithubService, "auth" | "connection">;
+  github: Pick<GithubService, "auth" | "connection" | "connectionFor">;
   factory: Pick<FactoryService, "vision">;
   /** Whether the repository `origin` points at has the project's commits. */
   isFilled: (project: Project, branch: string | null) => Promise<boolean>;
@@ -29,7 +30,9 @@ export interface SetupStateDeps {
 }
 
 /** The connection now: someone who just signed in isn't told to wait for a cached "no". */
-export async function freshConnection(github: SetupStateDeps["github"]): Promise<GithubConnection> {
+export async function freshConnection(
+  github: Pick<GithubService, "auth" | "connection">,
+): Promise<GithubConnection> {
   const first = await github.connection();
   if (first.connected) return first;
   github.auth.invalidate();
@@ -43,9 +46,11 @@ export async function readState(
 ): Promise<FactorySetupState> {
   // A checkout or a remote added since the last look counts, as with "Check again".
   const { project } = await deps.redetector.refresh(projectId);
+  // Fork: a Gitea project is signed in on its own server, not on GitHub.
+  const isGitea = hostOf(project) === "Gitea";
   const [git, github, devServer] = await Promise.all([
     readGit(deps.exec, project.path),
-    freshConnection(deps.github),
+    isGitea ? deps.github.connectionFor(projectId) : freshConnection(deps.github),
     devServerOf(project.path),
   ]);
   const vision = deps.factory.vision(projectId);
@@ -76,7 +81,7 @@ export async function readState(
       login: github.login,
       repository: repositoryOf(project),
       message: github.connected ? null : github.message,
-      signInCommand: github.connected ? null : deps.signInCommand(),
+      signInCommand: github.connected || isGitea ? null : deps.signInCommand(),
     },
     vision: { exists: vision.exists, path: vision.path, committed },
     mode: project.autonomyMode,
