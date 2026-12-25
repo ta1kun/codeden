@@ -52,6 +52,7 @@ function projectFacts(
   return {
     archived: project.archivedAt !== null,
     factory: isFactoryMode(project.autonomyMode),
+    dark: project.autonomyMode === "dark_factory",
     stopped: factory.settings.get().factory.killSwitch
       ? "everywhere"
       : project.killSwitch
@@ -175,5 +176,6 @@ function scoutFacts({ factory }: FactsDeps, projectId: string, since: string): S
       ? { title: first.title, number: first.issue.number, url: first.issue.url }
       : null,
     waiting: scout.round === null && "waiting" in agent ? agent.waiting : null,
+    off: scout.round === null && !tuning.minBacklog,
   };
 }
