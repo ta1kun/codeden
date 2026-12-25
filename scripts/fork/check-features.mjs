@@ -47,6 +47,7 @@ export const FEATURES = [
       ["apps/server/src/services/factory/setup-state.ts", "connectionFor(projectId)"],
       ["apps/server/src/services/factory/setup-guide.ts", 'hostOf(project) === "Gitea"'],
       ["apps/server/src/services/factory/tutorial/facts.ts", 'hostOf(project) === "Gitea"'],
+      ["apps/web/src/components/den/tutorial/questions.ts", "(this tutorial is GitHub only)"],
       ["apps/web/src/components/github/project-github.tsx", "<LocalRepositoryHint"],
       ["apps/web/src/components/workbench/github-panel.tsx", "<LocalRepositoryHint"],
       ["docs/fork/gitea.md", "## Design (§9 Forges)"],
