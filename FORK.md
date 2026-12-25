@@ -996,6 +996,30 @@ list, and the project's **⋯** menu moves it. The desktop sidebar is unchanged.
 files it edits most: `sidebar.tsx` +59/-38, `sidebar-footer.tsx` +48/-28, `project-list.tsx` +12/-1,
 `project-group.tsx` +7/-2 (shared with A project opens on its project manager), `docs/DESIGN.md` +2/-2.
 
+### The chat stays in view above a phone's keyboard
+
+A branch meant for upstream (rule 5: merged as-is, not isolated). In Chrome on Android the keyboard
+shortens the page (`interactive-widget=resizes-content`) instead of pushing it up, a transcript at its
+end stays there when its height changes, and on touch screens a long model name truncates so attach,
+model, microphone and Send share one row. The desktop composer is unchanged. iOS Safari ignores the
+viewport setting.
+
+- **Branch:** `codeden/phone-keyboard-no-empty-gap-3fba` (built on v0.15.0), merged by
+  `codeden/fork-phone-keyboard` without conflicts. No upstream PR yet. Drop this section, the checker
+  entry and `changes/phone-keyboard-room.md` once upstream ships it.
+- **Key files:** the viewport meta tag in `apps/web/index.html`; the `ResizeObserver` in
+  `apps/web/src/components/thread/transcript.tsx`; `COMPOSER_TRIGGER_CLASS` in
+  `apps/web/src/components/composer/model-picker/trigger.tsx`.
+- **Tests:** none (presentation).
+- **Check by hand:** on an Android phone, in Chrome, open a project manager's chat and tap the message
+  box: the header stays, the box is right above the keyboard with no empty strip, and the last message
+  shows above it. Close the keyboard: the chat is still at its end. Scroll up first and the text stays
+  where it was. Emulated screens have no keyboard, so only a phone confirms this.
+
+**Footprint** (against v0.15.0): 7 files, +33/-1, of which 1 is a changelog fragment. `transcript.tsx`
++12, `model-picker/trigger.tsx` +6, `model-picker/model-picker.tsx` +4 (hot), `index.html` +2/-1,
+`session-options.tsx` +2 (hot), `draft-options.tsx` +2.
+
 ### A project opens on its project manager
 
 A carried upstream PR (rule 5: byte-identical to the upstream branch, not isolated). Clicking a
