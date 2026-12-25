@@ -982,8 +982,9 @@ list, and the project's **⋯** menu moves it. The desktop sidebar is unchanged.
 
 - **Branch:** `codeden/phone-menu-give-the-projects-f7d6` (built on v0.15.0), merged by
   `codeden/fork-mobile-menu-projects`; the only conflict was the "Phones and tablets" paragraph of
-  `docs/DESIGN.md`, next to the Context meter chip's (both kept). No upstream PR yet. Drop this
-  section, the checker entry and `changes/phone-menu-projects.md` once upstream ships it.
+  `docs/DESIGN.md`, next to the Context meter chip's (both kept). Upstream PR #797 (issue #796).
+  Drop this section, the checker entry and `changes/796-phone-menu-projects.md` once upstream ships
+  it.
 - **Key files:** `drawer` in `apps/web/src/components/shell/sidebar/sidebar.tsx`; `compact` in
   `sidebar-footer.tsx`; `MouseDragSensor` in `project-list.tsx`; `useProjectOnScreen` in
   `apps/web/src/lib/active-project.ts`.
@@ -1046,7 +1047,8 @@ session on an issue: from its own branch, or naming the issue). Rules:
 `apps/server/README.md`, "Session linkage".
 
 - **Branch:** `codeden/link-a-session-s-pull-2e28` (built on v0.15.0), merged by
-  `codeden/fork-link-session-prs`. No upstream PR yet. Once upstream ships it, drop
+  `codeden/fork-link-session-prs` (fork #42) and `codeden/fork-link-session-prs-2` (PRs opened in
+  the same minute, commands a crash cut off, an earlier `cd`). No upstream PR yet. Once upstream ships it, drop
   `changes/link-session-prs.md` and keep only the fork's part below.
 - **Fork's part:** `gt` and `tea` (`packages/providers/src/policy/gitea-pr-commands.ts`, fork-owned,
   hooked into `pull-request-commands.ts` by `asGhArgs`, `GITEA_VALUED`, `GITEA_ELSEWHERE`, `PR_CLIS`
