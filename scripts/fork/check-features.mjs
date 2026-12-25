@@ -276,6 +276,26 @@ export const FEATURES = [
     ],
   },
   {
+    name: "The chat stays in view above a phone's keyboard",
+    anchors: [
+      ["apps/web/index.html", "interactive-widget=resizes-content"],
+      [
+        "apps/web/src/components/thread/transcript.tsx",
+        "if (stick.current) virtualizer.scrollToEnd();",
+      ],
+      [
+        "apps/web/src/components/composer/model-picker/trigger.tsx",
+        "export const COMPOSER_TRIGGER_CLASS",
+      ],
+      [
+        "apps/web/src/components/composer/session-options.tsx",
+        "className={COMPOSER_TRIGGER_CLASS}",
+      ],
+      ["apps/web/src/components/composer/draft-options.tsx", "className={COMPOSER_TRIGGER_CLASS}"],
+    ],
+  },
+
+  {
     name: "A project opens on its project manager",
     anchors: [
       ["apps/web/src/routes/project.tsx", 'return <Navigate to="/projects/$projectId/pm"'],
