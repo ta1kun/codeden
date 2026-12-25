@@ -266,6 +266,16 @@ export const FEATURES = [
       ["apps/web/src/routes/settings.tsx", "<PhoneNotificationSection />"],
     ],
   },
+  {
+    name: "A project opens on its project manager",
+    anchors: [
+      ["apps/web/src/routes/project.tsx", 'return <Navigate to="/projects/$projectId/pm"'],
+      ["apps/web/src/components/project/project-header.tsx", 'search: { tab: "sessions" }'],
+      ["apps/web/src/lib/project-pages.ts", "export const projectHome = ("],
+      ["apps/web/src/components/shell/sidebar/project-group.tsx", "{...projectHome(project)}"],
+      ["apps/web/src/components/composer/composer-box.tsx", "focusToken === mountToken.current"],
+    ],
+  },
 ];
 
 /** Every feature with the anchors it is missing under `root` (empty when it is intact). */

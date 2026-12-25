@@ -206,6 +206,7 @@ Open upstream PRs the fork carries byte-identical (rule 5). Each also has a feat
 | [Esc stops the running turn](#esc-stops-the-running-turn) | #779 (issue #777), from `ta1kun:codeden/esc-stops-the-running-turn-bdb7` at `e888b536` | fork #33 `1316af48`, updated in the v0.14.0 sync |
 | [Phone notifications](#phone-notifications) | #782 (issue #780), from `ta1kun:codeden/phone-notifications-via-ntfy-when-06fb` at `84c0b800` | fork #34 `b9f9eb6c`, Gotify: fork #36 `0c6aa184`, updated in the v0.14.0 sync |
 | [Clean agent sessions](#clean-agent-sessions) | #783 (issue #781), from `ta1kun:codeden/clean-agent-sessions-no-personal-1e62` at `8e2e34f1` | fork #35 `22447d8e`, updated in the v0.14.0 sync |
+| [A project opens on its project manager](#a-project-opens-on-its-project-manager) | #794 (issue #793), from `ta1kun:codeden/project-opens-on-pm` at `e56b5d2a` | fork #40 |
 
 ### Carried upstream PRs that upstream now ships
 
@@ -952,6 +953,44 @@ which 7 are new files (+867). The upstream files it edits most or that are hot:
 | `apps/server/src/server.ts` | +2/-0 | 49 **hot** |
 | `packages/contracts/src/settings.ts`, `api.ts`, `index.ts` | +2/-0, +4/-0, +1/-0 | 33, 38, 64 **hot** |
 | `docs/DESIGN.md`, `docs/security.md` | +2/-0, +2/-2 | 264, 60 **hot** |
+
+### A project opens on its project manager
+
+A carried upstream PR (rule 5: byte-identical to the upstream branch, not isolated). Clicking a
+project opens its **Project manager** chat, and **Sessions** is the second tab. A project in a
+factory mode keeps **Factory** first and opens on it. `/projects/:id` without a `tab` redirects to
+the chat (replacing the history entry), `?archived=true` still shows the archived sessions, and the
+Sessions tab always has `?tab=sessions`. The sidebar, its rail and the command palette link straight
+to the page (`projectHome`), so clicking the project on screen again adds nothing to the history.
+On touch, a chat that opens no longer takes the focus because **New session** was used before.
+
+- **PR:** fork #40; upstream #794 (issue #793), from `ta1kun:codeden/project-opens-on-pm` (built on
+  v0.14.1), merged as-is. Drop this section, the checker entry, `changes/project-opens-on-pm.md` and
+  `changes/chat-keyboard-on-touch.md` once upstream ships it. If #794 changes in review, merge the
+  updated branch into the fork again.
+- **Key files:** `ProjectPage` in `apps/web/src/routes/project.tsx`; the tabs in
+  `apps/web/src/components/project/project-header.tsx` (shared with Gitea: the host's name on the
+  GitHub tab); `projectHome` in `apps/web/src/lib/project-pages.ts`; `mountToken` in
+  `apps/web/src/components/composer/composer-box.tsx` (shared with Alt+Enter).
+- **Tests:** none (presentation, AGENTS.md keeps it out of unit tests). The checker anchors the
+  redirect, the Sessions tab's link, the sidebar's link and the focus rule. The e2e specs that need
+  the sessions open `?tab=sessions`.
+- **Check by hand:** click a project: its chat opens and Back returns to the page before it; click it
+  twice: one Back is enough; a factory project opens on Factory; on a phone, open **New session**,
+  then a project: the keyboard stays closed.
+
+**Footprint** (against v0.14.1; upstream commits in the last 60 days): 19 files, +78/-44, of which 2
+are changelog fragments. The upstream files it edits most or that are hot:
+
+| Upstream file | Lines | Upstream commits, 60 days |
+|---|---|---|
+| `apps/web/src/lib/project-pages.ts` | +13/-1 | 1 |
+| `apps/web/src/components/project/use-start-draft.ts` | +9/-3 | 4 |
+| `apps/web/src/components/project/project-header.tsx` (shared with Gitea) | +8/-12 | 1 |
+| `apps/web/src/routes/project.tsx` (shared with Gitea) | +8/-6 | 18 **hot** |
+| `apps/web/src/components/composer/composer-box.tsx` (shared with Alt+Enter) | +8/-6 | 12 **hot** |
+| `apps/web/src/components/shell/command-palette.tsx`, `sidebar/project-group.tsx` | +2/-3, +2/-2 | 15, 17 **hot** |
+| `docs/DESIGN.md`, `docs/getting-started.md`, `docs/orchestration.md` | +1/-1 each | 259, 34, 25 **hot** |
 
 ## Footprint audit
 
