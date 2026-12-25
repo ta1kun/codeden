@@ -982,8 +982,9 @@ list, and the project's **⋯** menu moves it. The desktop sidebar is unchanged.
 
 - **Branch:** `codeden/phone-menu-give-the-projects-f7d6` (built on v0.15.0), merged by
   `codeden/fork-mobile-menu-projects`; the only conflict was the "Phones and tablets" paragraph of
-  `docs/DESIGN.md`, next to the Context meter chip's (both kept). No upstream PR yet. Drop this
-  section, the checker entry and `changes/phone-menu-projects.md` once upstream ships it.
+  `docs/DESIGN.md`, next to the Context meter chip's (both kept). Upstream PR #797 (issue #796).
+  Drop this section, the checker entry and `changes/796-phone-menu-projects.md` once upstream ships
+  it.
 - **Key files:** `drawer` in `apps/web/src/components/shell/sidebar/sidebar.tsx`; `compact` in
   `sidebar-footer.tsx`; `MouseDragSensor` in `project-list.tsx`; `useProjectOnScreen` in
   `apps/web/src/lib/active-project.ts`.
