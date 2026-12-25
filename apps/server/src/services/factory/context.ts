@@ -89,7 +89,6 @@ export interface FactoryContext {
   log?: (message: string) => void;
 }
 
-/** The branch factory PRs target. */
 /** An item's project, or null when it is gone (its notes then name GitHub, as they did). */
 export function projectOf(ctx: FactoryContext, projectId: string): Project | null {
   try {
@@ -99,6 +98,7 @@ export function projectOf(ctx: FactoryContext, projectId: string): Project | nul
   }
 }
 
+/** The branch factory PRs target. */
 export function baseBranchOf(project: Project): string {
   return project.kind === "github"
     ? project.github.defaultBranch
