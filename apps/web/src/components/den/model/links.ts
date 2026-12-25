@@ -20,19 +20,33 @@ export function linkTarget(href: string): LinkTarget | null {
 /** An address in the middle of a text, without the mark that ends the sentence. */
 export const BARE_ADDRESS = /https?:\/\/[^\s<>()]*[^\s<>().,;:!?'"*_`]/;
 
-const REPOSITORY = /^https:\/\/github\.com\/[^/]+\/[^/]+\//i;
+/** `URL.parse`, which older browsers don't have. */
+function parsed(url: string): URL | null {
+  try {
+    return new URL(url);
+  } catch {
+    return null;
+  }
+}
+
+/** The path of an issue or pull request below its repository's, on GitHub or Gitea. */
+const NUMBERED = /\/(?:issues|pull|pulls)\/\d+\/?$/i;
 
 /**
  * Whether an address is in a repository of the factories on screen, by their own issues and pull
- * requests. A reply can call a link anything, so every other address is shown before it opens.
+ * requests: the very same origin (scheme, host and port), and below that repository's path. A reply
+ * can call a link anything, so every other address is shown before it opens.
  */
 export function isOwnRepository(url: string, works: readonly DenWork[]): boolean {
-  const repository = REPOSITORY.exec(url)?.[0].toLowerCase();
-  return (
-    repository !== undefined &&
-    works.some(({ raw }) =>
-      [raw.issue?.url, raw.pr?.url].some((own) => own?.toLowerCase().startsWith(repository)),
-    )
+  const asked = parsed(url);
+  if (!asked || asked.username || asked.password) return false;
+  return works.some(({ raw }) =>
+    [raw.issue?.url, raw.pr?.url].some((address) => {
+      const own = address ? parsed(address) : null;
+      if (!own || own.origin !== asked.origin || !NUMBERED.test(own.pathname)) return false;
+      const repository = own.pathname.replace(NUMBERED, "/").toLowerCase();
+      return asked.pathname.toLowerCase().startsWith(repository);
+    }),
   );
 }
 
