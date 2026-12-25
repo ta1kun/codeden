@@ -112,9 +112,10 @@ export function offerQuestion(t: Tutorial): GuideQuestion {
       ? `${list(unpriced)} ${unpriced.length > 1 ? "have no known price, so only their" : "has no known price, so only its"} tokens count. `
       : "";
   return {
+    // Fork: a project can be on Gitea too, but not this one (docs/fork/gitea.md).
     text: [
       "Shall we build your first factory? A factory is an app with coding agents behind it: you ask for a change, and they plan it, build it and check it.",
-      `Ours is a small to-do app on this computer, in ${placeOf(offer.folder)}, with a private repository on your GitHub. ${crewLine(t)}, and what passes review merges by itself. After ${offered(t)} in a day it starts nothing new; finishing what is under way can cost up to about ${usd(offer.overUsd)} more. ${counted}It takes about ${offer.minutes} to ${offer.minutesUpTo} minutes. Nothing exists until you say yes.`,
+      `Ours is a small to-do app on this computer, in ${placeOf(offer.folder)}, with a private repository on your GitHub (this tutorial is GitHub only). ${crewLine(t)}, and what passes review merges by itself. After ${offered(t)} in a day it starts nothing new; finishing what is under way can cost up to about ${usd(offer.overUsd)} more. ${counted}It takes about ${offer.minutes} to ${offer.minutesUpTo} minutes. Nothing exists until you say yes.`,
     ].join("\n\n"),
     options: [
       answer("agree", LABELS.agree, { do: "agree" }, { primary: true }),
