@@ -12,6 +12,7 @@ import { startAmbient } from "./ambient";
 import { mockArchivedPage } from "./archived";
 import { mockAutomationsApi } from "./automations";
 import { scriptedCompaction } from "./compact";
+import { mockDenApi } from "./den";
 import { mockExportSession } from "./export-session";
 import { mockFactoryApi } from "./factory";
 import { startFactoryDemo } from "./factory-demo";
@@ -26,6 +27,7 @@ import { mockProjectApi } from "./projects";
 import { MockQueue } from "./queue";
 import { respond } from "./responses";
 import { mockSearch } from "./search";
+import { mockTutorialApi } from "./tutorial";
 import { workbenchApi } from "./workbench-api";
 import { MockWorld } from "./world";
 
@@ -104,6 +106,7 @@ export function createMockClient(opts: MockClientOptions = {}): CodeDenClient {
     return id;
   };
 
+  const factory = mockFactoryApi(world);
   const client: CodeDenClient = {
     kind: "mock",
     getSnapshot: () => delay(world.snapshot, 150),
@@ -465,7 +468,9 @@ export function createMockClient(opts: MockClientOptions = {}): CodeDenClient {
     ...mockProjectApi(world),
     ...mockGiteaApi(world),
     automations: mockAutomationsApi(world),
-    factory: mockFactoryApi(world),
+    factory,
+    ...mockDenApi(world, factory),
+    tutorial: mockTutorialApi(world, factory),
 
     async updateSettings(patch: SettingsPatch) {
       const settings = Settings.parse(deepMerge(world.snapshot.settings, patch));

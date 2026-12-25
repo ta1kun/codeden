@@ -25,6 +25,7 @@ import { deepMerge } from "../settings-store";
 import { agentConfigRoutes, sessionAgentConfigRoutes } from "./agent-config";
 import { automationRoutes, projectAutomationRoutes } from "./automations";
 import { browserRoutes, sessionBrowserRoutes } from "./browser";
+import { denRoutes } from "./den";
 import { executionRoutes } from "./execution";
 import { factoryRoutes, projectFactoryRoutes } from "./factory";
 import { giteaForkRoutes } from "./gitea.fork";
@@ -41,6 +42,7 @@ import { sessionFileRoutes } from "./session-files";
 import { sessionRoutes } from "./sessions";
 import { artifactRoutes, fileRoutes, providerRoutes, secretRoutes, setupRoutes } from "./system";
 import { systemUsageRoutes } from "./system-usage";
+import { tutorialRoutes } from "./tutorial";
 import { updateRoutes } from "./updates";
 import { usageRoutes } from "./usage";
 import { errorResponse, queryOf } from "./validate";
@@ -116,6 +118,8 @@ export function createApi(ctx: ApiContext) {
       .route("/projects", projectGithubRoutes(s))
       .route("/projects", projectFactoryRoutes(s))
       .route("/factory", factoryRoutes(s))
+      .route("/den", denRoutes(s))
+      .route("/tutorial", tutorialRoutes(s))
       .route("/prs", prRoutes(s))
       .route("/github", githubRoutes(s))
       .route("/sessions", sessionGithubRoutes(s))
