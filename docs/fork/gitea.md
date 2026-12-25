@@ -36,6 +36,19 @@ Only you choose the host: agents, the PM and issue text can't change it, and Cod
   - not a server on plain `http://` (CodeDen sends your token only over https), on `localhost` or `127.0.0.1` (inside a container that is the container itself), or with a self-signed or private-CA certificate (the container trusts only public authorities, and CodeDen never turns certificate checks off). Names only in this machine's `/etc/hosts` don't resolve in a container either.
   - Upstash Box sandboxes stay GitHub-only.
 
+### GitHub only (since v0.14.0)
+
+A Gitea project works as a factory as before, stopping and starting it from the Den included. These
+new parts exist for GitHub only, and say so instead of trying:
+
+- **Creating a repository** in the guided setup. Make it on your server, push to it, and pick
+  **Gitea / Forgejo** under **Settings → Repository host**. The check that refuses to push files that
+  look like secrets is part of that step, so it doesn't run for your own push.
+- **The Den's tutorial**, which builds a small app in a GitHub repository of its own.
+
+The guided setup's other steps (status, vision, mode and budget) work, and read your sign-in on the
+project's own server.
+
 ### Troubleshooting
 
 Log in again when the setup checklist or **Settings → Repository host** says CodeDen can't reach the server:
