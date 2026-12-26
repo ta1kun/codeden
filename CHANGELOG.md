@@ -6,6 +6,34 @@ All notable changes to CodeDen are documented here. The format follows [Keep a C
 
 The notes for the next release are in [`changes/`](changes/README.md), one file per change. The release moves them into a version section here.
 
+## [0.16.0] - 2026-12-26
+
+### Added
+
+- **Factories work without GitHub.** A software or dark factory now needs only git, a vision and a budget. In a project without a GitHub repository CodeDen keeps the issues and pull requests on your computer, on the new **Work** tab, runs the project's `checks` on each change merged with your latest main branch, and merges what passes into it. Your uncommitted changes are never touched, and **Undo merge** takes a change back. GitHub is still recommended: setup, the orchestrator and the tutorial offer it, and take no for an answer.
+- **Connect GitHub whenever you like.** Give a project a GitHub repository later and its factory finishes what is in progress, moves its open issues there and goes on with GitHub's issues and pull requests.
+
+## [0.15.0] - 2026-12-25
+
+### Added
+
+- **Choose who does what.** First-run setup now asks which agent and model does each job: orchestrator, project managers, coding agents, documentation writers, reviewers and scouts. It suggests one for all of them from what you have set up: the newest Opus in Claude Code, else the newest Astra in Codex, else the newest Neon in Antigravity CLI, on high effort. Take it, change every job at once, or change single ones. The same list is in **Settings → Providers → Defaults per role**, and a project can still choose its own.
+- **The tutorial and the factory setup say who works for you.** Both name the agent that builds and the one that reviews before you say yes. In the tutorial, **Choose the agents** changes them on the spot.
+- **Antigravity CLI's models are listed from the start.** CodeDen asks the CLI for them, so you can pick one before your first session.
+
+### Changed
+
+- **One subscription is enough for a factory.** With the reviewer on Automatic, the agent that built a change now also reviews it, in a fresh session. Before, CodeDen looked for a second provider first. If you have one, choose it for **Reviewers** in **Settings → Providers → Defaults per role**, or for one project in its factory settings.
+- **Automatic takes an agent that is ready.** Where nothing is chosen, new sessions start on the first provider that is installed and signed in, instead of the first one by name.
+
+### Fixed
+
+- **Lights out can be heard.** Its sound was so quiet that it got lost on ordinary speakers. The hall now has a deeper, moving air, and every sound in it is much louder.
+- **A review no longer gets stuck when the reviewing agent can't work.** If the agent you chose for reviews is at its usage limit, the agent that built the change reviews it in a fresh session, instead of any other agent that happens to be installed. An agent that keeps failing for another reason is tried twice, then skipped for that review. When nothing helps, the work stops and waits for your **Retry**, instead of starting reviewer after reviewer.
+- **An empty balance counts as a limit.** An agent whose account has no credit left is now recognised and passed over. A usage limit from Codex is also remembered until the time Codex gives.
+- **A failed review says why.** It names the agent and gives the reason in the provider's own words, instead of only "The reviewer session failed 4 times". The Den says that a piece of work is tried again, or which agent it waits for and until when.
+- **Reviewers and scouts run on their own model.** One left on its provider's default no longer takes the model and effort chosen for coding agents.
+
 ## [0.14.1] - 2026-12-25
 
 ### Changed

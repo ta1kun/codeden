@@ -15,7 +15,10 @@ import { LABELS } from "./labels";
 export type GuideAct =
   | { do: "answer"; answer: TutorialAnswer }
   /** Opens something beside the question, which stays open. */
-  | { do: "open"; what: "app" | "fix" | "panel" | "settings" | "full_app" | { url: string } }
+  | {
+      do: "open";
+      what: "app" | "agents" | "fix" | "panel" | "settings" | "full_app" | { url: string };
+    }
   /** Starts the factory again, as the Den's own control does. */
   | { do: "resume" }
   /** Ends the tutorial, then says this to the orchestrator as the person's own words. */
@@ -87,11 +90,21 @@ export function settingsQuestion(t: Tutorial): GuideQuestion {
 /** The end of a path, which is enough to find it: "codeden-projects\\little-list". */
 export const placeOf = (path: string) => path.match(/[^\\/]+[\\/][^\\/]+$/)?.[0] ?? path;
 
+/** Who builds and who checks, as the settings are now. */
+function crewLine({ offer: { crew, agents } }: Tutorial): string {
+  if (!crew) {
+    const who = agents.length > 0 ? list(agents) : "Your own coding agent";
+    return `${who} ${agents.length > 1 ? "improve it" : "improves it"}`;
+  }
+  const { builder, reviewer } = crew;
+  return reviewer && reviewer !== builder
+    ? `${builder} builds the changes and ${reviewer} checks them`
+    : `${builder} builds the changes and checks them in a session of its own`;
+}
+
 /** Exactly what the yes is to, before anything exists, in as few words as say it. */
 export function offerQuestion(t: Tutorial): GuideQuestion {
   const { offer } = t;
-  const who = offer.agents.length > 0 ? list(offer.agents) : "Your own coding agent";
-  const improve = offer.agents.length > 1 ? "improve it" : "improves it";
   const { unpriced } = offer;
   // Only said to someone it is about.
   const counted =
@@ -101,10 +114,11 @@ export function offerQuestion(t: Tutorial): GuideQuestion {
   return {
     text: [
       "Shall we build your first factory? A factory is an app with coding agents behind it: you ask for a change, and they plan it, build it and check it.",
-      `Ours is a small to-do app on this computer, in ${placeOf(offer.folder)}, with a private repository on your GitHub. ${who} ${improve}, and what passes review merges by itself. After ${offered(t)} in a day it starts nothing new; finishing what is under way can cost up to about ${usd(offer.overUsd)} more. ${counted}It takes about ${offer.minutes} to ${offer.minutesUpTo} minutes. Nothing exists until you say yes.`,
+      `Ours is a small to-do app on this computer, in ${placeOf(offer.folder)}. If you like, it also gets a private repository on your GitHub, and I ask you about that first. ${crewLine(t)}, and what passes review merges by itself. After ${offered(t)} in a day it starts nothing new; finishing what is under way can cost up to about ${usd(offer.overUsd)} more. ${counted}It takes about ${offer.minutes} to ${offer.minutesUpTo} minutes. Nothing exists until you say yes.`,
     ].join("\n\n"),
     options: [
       answer("agree", LABELS.agree, { do: "agree" }, { primary: true }),
+      { id: "agents", label: "Choose the agents", act: { do: "open", what: "agents" } },
       answer("decline", LABELS.decline, { do: "decline" }),
     ],
   };
@@ -128,14 +142,29 @@ export function visionQuestion({ goals }: Tutorial): GuideQuestion {
   };
 }
 
-/** The exact repository, for the person's yes to exactly that. */
+/** GitHub is worth having, and nothing here waits for it. */
+const WHERE = [
+  "Now, where shall your app be kept? What you ask for becomes an issue, and what the agents build becomes a pull request. Both can be on GitHub, or only on this computer.",
+  "I recommend GitHub: you have a copy off this computer, the whole history in one place, and others can join in. You don't need it, though, and you can connect it later.",
+];
+
+/** The app stays here, with everything about it. As good an answer as GitHub, wherever that is one. */
+export const keepHere = answer("keep-here", LABELS.keepHere, { do: "keep_local" });
+
+/** The choice itself, while it can't be said yet what GitHub would get, such as signed out. */
+export const whereQuestion = (): GuideQuestion => ({
+  text: [...WHERE, "Which would you like?"].join("\n\n"),
+  options: [answer("github", LABELS.onGithub, { do: "propose" }, { primary: true }), keepHere],
+});
+
+/** The choice with the exact repository, for the person's yes to exactly that. */
 export function repositoryQuestion(p: RepositoryProposal): GuideQuestion {
   const repository = `${p.owner}/${p.name}`;
   const isPrivate = p.visibility === "private";
   const other = isPrivate ? "public" : "private";
   return {
     text: [
-      "A factory works through GitHub: what you ask for becomes an issue there, and every change a pull request. So the app needs a repository.",
+      ...WHERE,
       `Shall I create the ${p.visibility} GitHub repository ${repository} and push the app to it: ${plural(p.commits, "commit")} on ${p.branch}, ${plural(p.files, "file")}? ${isPrivate ? "Only you and people you invite can see it." : "Anyone on the internet can see the code, its history and its issues."} For another name, type it.`,
     ].join("\n\n"),
     options: [
@@ -145,6 +174,7 @@ export function repositoryQuestion(p: RepositoryProposal): GuideQuestion {
         { do: "create_repository", proposal: p },
         { primary: true },
       ),
+      keepHere,
       answer("visibility", `Make it ${other}`, { do: "propose", visibility: other }),
     ],
     write: (text) => {
@@ -155,6 +185,15 @@ export function repositoryQuestion(p: RepositoryProposal): GuideQuestion {
     },
   };
 }
+
+/** Where the app is kept: with the repository it would get, once that is known. */
+export const placeQuestion = ({ proposal }: Tutorial): GuideQuestion =>
+  proposal ? repositoryQuestion(proposal) : whereQuestion();
+
+/** Whether the person keeps the app on this computer, by their last word on it. */
+export const isKeptHere = ({ moments }: Tutorial): boolean =>
+  moments.findLast(({ kind }) => kind === "kept_local" || kind.startsWith("repository_"))?.kind ===
+  "kept_local";
 
 /** It is on GitHub already, connected in the full app: nothing is created, so this is asked. */
 export function connectedQuestion({ repository }: { repository: string }): GuideQuestion {
@@ -314,7 +353,9 @@ export function endQuestion(t: Tutorial): GuideQuestion {
   const yours =
     made && "url" in made
       ? ` ${made.url.replace(/^https:\/\//, "")} stays yours, whatever you choose.`
-      : "";
+      : isKeptHere(t)
+        ? ` The app stays yours, in ${placeOf(t.offer.folder)}, whatever you choose.`
+        : "";
   return {
     text: `That's the whole tour. You have a factory that builds what you ask for${dark ? " and finds work by itself" : ""}, and you know how to stop it.${cost ? costLine(cost) : ""}${yours} What shall happen to it now?`,
     options: [
@@ -333,7 +374,11 @@ export function endQuestion(t: Tutorial): GuideQuestion {
         "remove",
         LABELS.finish.remove,
         { do: "finish", choice: "remove" },
-        { hint: "The folder and the repository aren't touched" },
+        {
+          hint: isKeptHere(t)
+            ? "The folder isn't touched"
+            : "The folder and the repository aren't touched",
+        },
       ),
       {
         id: "real",

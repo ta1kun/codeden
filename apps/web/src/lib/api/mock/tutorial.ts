@@ -17,9 +17,9 @@ import type { MockWorld } from "./world";
 /**
  * The factory tutorial in the mock UI (§13): the same steps and moments as the server's, with the
  * waiting cut short, so the whole of it can be seen in a few minutes without GitHub or an agent.
- * `?stumble=github` finds GitHub signed out first and `?stumble=build` has the change turned down
- * once. With `?stumble=repository` it can't be pushed and with `?stumble=work` its build stops,
- * until the tutorial is started over.
+ * `?stumble=github` finds nobody signed in to GitHub and `?stumble=build` has the change turned
+ * down once. With `?stumble=repository` it can't be pushed and with `?stumble=work` its build
+ * stops, until the tutorial is started over.
  */
 
 const GOALS = [
@@ -94,7 +94,7 @@ export function mockTutorialApi(world: MockWorld, api: FactoryApi): TutorialApi 
         3_600,
         () => {
           factory.plan();
-          save({}, { kind: "picked_up" });
+          save({}, { kind: "picked_up", item: null });
         },
       ],
       [
@@ -187,6 +187,8 @@ export function mockTutorialApi(world: MockWorld, api: FactoryApi): TutorialApi 
   world.subscribe(world.seq, (message) => {
     if (message.type !== "events") return;
     for (const { type, payload } of message.events) {
+      if (type === "settings.updated" && t?.status === "active" && t.step === "offer")
+        queueMicrotask(() => t && save({ offer: { ...t.offer, crew: crew() } }));
       if (type !== "project.updated" || t?.status !== "active") continue;
       const { project } = payload as { project: Project };
       if (project.id !== factory.projectId) continue;
@@ -219,6 +221,23 @@ export function mockTutorialApi(world: MockWorld, api: FactoryApi): TutorialApi 
     ...patch,
   });
 
+  /** Who does the work, by the settings as they are. */
+  const crew = (): Tutorial["offer"]["crew"] => {
+    const { providers, factory: jobs } = world.snapshot.settings;
+    const name = (
+      { provider, model }: { provider: string; model: string | null },
+      auto: string,
+    ) => {
+      const known = world.snapshot.runner.providers.find((p) => p.id === provider);
+      if (!known) return auto;
+      const label = model && (known.models.find((m) => m.id === model)?.label ?? model);
+      return label ? `${known.displayName} (${label})` : known.displayName;
+    };
+    const builder = name(providers.agent, "Claude Code");
+    const reviewer = name(jobs.reviewer, builder);
+    return { builder, reviewer, scout: name(jobs.scout, builder) };
+  };
+
   const offer = (): Tutorial => {
     const at = new Date().toISOString();
     return {
@@ -235,6 +254,7 @@ export function mockTutorialApi(world: MockWorld, api: FactoryApi): TutorialApi 
         minutes: 20,
         minutesUpTo: 30,
         agents: ["Claude Code", "Codex"],
+        crew: crew(),
       },
       projectId: null,
       goals: [],
@@ -259,12 +279,27 @@ export function mockTutorialApi(world: MockWorld, api: FactoryApi): TutorialApi 
     fix: { kind: "login", command: "gh auth login", url: null },
   };
   const makeApp = () => {
-    if (!signedIn) return save({ step: "ready", problem: github });
     if (t) factory.create(t.offer);
     return save(
       { step: "vision", projectId: factory.projectId, goals: GOALS },
       { kind: "app_made" },
     );
+  };
+
+  /** The factory on, wherever the app is kept, and the app coming up. */
+  const switchOn = async (kept: NewMoment): Promise<Tutorial> => {
+    await factory.switchTo("software_factory");
+    const on = { kind: "factory_on" as const, limits: null, own: false };
+    const next = save({ busy: false, step: "switch_on" }, kept, on);
+    tell([
+      [
+        2_500,
+        async () => {
+          save({ step: "ask", appUrl: await appPage([]) }, { kind: "app_running" });
+        },
+      ],
+    ]);
+    return next;
   };
 
   const answer = async (a: TutorialAnswer): Promise<Tutorial> => {
@@ -280,13 +315,18 @@ export function mockTutorialApi(world: MockWorld, api: FactoryApi): TutorialApi 
       case "check":
         if (t.problem?.kind === "github") signedIn = true;
         await wait(500);
+        if (t.step === "repository") return save({ proposal: propose({}) });
         return t.step === "ready" ? makeApp() : save({});
       case "add_goal":
         return save({ goals: [a.goal, ...t.goals] }, { kind: "goal_added", goal: a.goal });
       case "keep_vision":
         await wait(500);
-        return save({ step: "repository", proposal: propose({}) }, { kind: "vision_kept" });
+        return save(
+          { step: "repository", proposal: signedIn ? propose({}) : null },
+          { kind: "vision_kept" },
+        );
       case "propose": {
+        if (!signedIn) return save({ problem: github });
         const { do: _do, ...wanted } = a;
         return save({ proposal: propose(wanted) });
       }
@@ -301,23 +341,12 @@ export function mockTutorialApi(world: MockWorld, api: FactoryApi): TutorialApi 
         const repository = `${owner}/${name}`;
         const url = `https://github.com/${repository}`;
         factory.connect(owner, name);
-        await factory.switchTo("software_factory");
-        const made = { kind: "repository_created" as const, repository, url, visibility };
-        save({ busy: false, step: "switch_on" }, made, {
-          kind: "factory_on",
-          limits: null,
-          own: false,
-        });
-        tell([
-          [
-            2_500,
-            async () => {
-              save({ step: "ask", appUrl: await appPage([]) }, { kind: "app_running" });
-            },
-          ],
-        ]);
-        return t;
+        return switchOn({ kind: "repository_created", repository, url, visibility });
       }
+      case "keep_local":
+        save({ busy: true });
+        await wait(600);
+        return switchOn({ kind: "kept_local" });
       case "ask":
         save({ step: "change" }, { kind: "asked", text: a.text });
         change(a.text);
